@@ -1,0 +1,71 @@
+{
+  "common": {
+    "unexpected_error": "An unexpected error occurred. Please try again later."
+  },
+  "validation": {},
+  "vault": {
+    "invalid_launch_token": "This request did not come from the application window.",
+    "locked": "The vault is locked. Unlock it to continue.",
+    "already_setup": "A master password is already set. Use change-password to update it.",
+    "not_protected": "No master password is set.",
+    "incorrect_password": "Incorrect master password.",
+    "weak_password": "Password must be at least 8 characters.",
+    "password_protected": "Remove the master password first, then turn on the Windows lock.",
+    "windows_lock_enabled": "Turn off the Windows lock first, then set a master password.",
+    "windows_lock_not_enabled": "The Windows lock is not turned on.",
+    "windows_unavailable": "Windows Hello is not set up on this PC. Set up a PIN, fingerprint or face in Windows Settings, then try again.",
+    "windows_denied": "Windows could not confirm that it is you.",
+    "key_unreadable": "The vault key cannot be read for this Windows account."
+  },
+  "autostart": {
+    "unavailable": "Starting with Windows is only available in the installed app.",
+    "failed": "Could not update the Windows startup setting."
+  },
+  "projects": {
+    "not_found": "Project not found.",
+    "already_exists": "A project with this name already exists.",
+    "monitoring_not_enabled": "Monitoring is not enabled on this project.",
+    "monitoring_already_enabled": "Monitoring is already enabled on this project.",
+    "environment_not_found": "Environment not found on this project.",
+    "duplicate_environment_name": "An environment with this name already exists on this project.",
+    "environment_in_use": "This environment is still used by one or more endpoints."
+  },
+  "endpoints": {
+    "not_found": "Endpoint not found.",
+    "already_exists": "An endpoint with this name already exists in this project.",
+    "invalid_expected_response": "The expected response definition is not valid for the selected match mode."
+  },
+  "cron_jobs": {
+    "not_found": "Cron job not found.",
+    "invalid_trigger_config": "The schedule configuration is not valid for the selected trigger type.",
+    "invalid_scope": "The selected scope is not valid — check that a project or endpoints are selected."
+  },
+  "check_runs": {
+    "not_found": "Check run not found."
+  },
+  "data_transfer": {
+    "invalid_file": "This file is not a valid Uptime export, or it is damaged.",
+    "unsupported_version": "This export was created by a newer version of Uptime. Update the app to import it.",
+    "password_required": "This file is encrypted. Enter its password to continue.",
+    "decryption_failed": "Wrong password, or the file has been modified or damaged.",
+    "nothing_selected": "Select at least one kind of data.",
+    "category_not_in_file": "The file does not contain one of the selected kinds of data.",
+    "credentials_require_password": "Email credentials can only be exported in a password-encrypted file.",
+    "import_conflict": "The import was cancelled because it conflicts with existing data. Nothing was changed."
+  },
+  "backup": {
+    "invalid_file": "This file is not a valid Uptime backup, or it is damaged.",
+    "unsupported_version": "This backup was created by a newer version of Uptime. Update the app to restore it.",
+    "decryption_failed": "Wrong password, or the backup has been modified or damaged.",
+    "password_required": "This backup is encrypted. Enter its password to continue.",
+    "schema_mismatch": "This backup's data layout is not recognised, so it cannot be restored safely.",
+    "integrity_failed": "The backup's database failed its integrity check. Nothing was changed.",
+    "invalid_path": "Choose an existing folder, or an existing .uptimebackup file.",
+    "file_too_large": "This backup is too large to restore.",
+    "io_failed": "The backup file could not be read or written. Check the location and your permissions.",
+    "restore_failed": "The restore could not be completed. Your previous data was kept.",
+    "in_progress": "Another backup or restore is already running.",
+    "newer_schema": "This backup was made by a newer version of Uptime. Update the app to restore it.",
+    "migration_failed": "This backup could not be upgraded to the current version. Nothing was changed."
+  }
+}

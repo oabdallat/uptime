@@ -1,0 +1,50 @@
+{
+  "app": {
+    "name": "Uptime",
+    "short_name": "Uptime",
+    "version": "0.1.0",
+    "default_language_code": "en",
+    "description": "A personal control panel for your projects: scheduled health checks, dev tooling, and more",
+    "environment": "development"
+  },
+  "network": {
+    "host": "127.0.0.1",
+    "port": 47291,
+    "allowed_origins": [
+      "http://127.0.0.1:47291",
+      "http://localhost:47291",
+      "http://127.0.0.1:47292",
+      "http://localhost:47292"
+    ],
+    "allowed_headers": ["*"],
+    "allowed_credentials": true,
+    "enable_cors": true,
+    "enable_rate_limiting": false,
+    "enable_swagger": false,
+    "reload": true
+  },
+  "database": {
+    "echo": false,
+    "pool_size": 1,
+    "max_overflow": 5,
+    "pool_pre_ping": true
+  },
+  "logging": {
+    "level": "DEBUG",
+    "max_size": "10 MB",
+    "backup_count": 5,
+    "log_to_console": true,
+    "diagnose": true,
+    "console_format": "<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>",
+    "file_format": "{time:YYYY-MM-DD HH:mm:ss} | {level: <8} | {name}:{function}:{line} - {message}",
+    "third_party": {
+      "apscheduler": "WARNING",
+      "sqlalchemy_engine": "ERROR"
+    }
+  },
+  "scheduler": {
+    "misfire_grace_time_seconds": null,
+    "coalesce": true,
+    "default_timezone": "UTC"
+  }
+}

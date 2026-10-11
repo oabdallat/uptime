@@ -1,0 +1,332 @@
+@if (project(); as proj) {
+  <div class="page-header-row">
+    <div>
+      <a routerLink="/monitoring/projects" class="back-link"><i class="pi pi-arrow-left"></i> {{ 'common.back' | translate }}</a>
+      <h1 class="page-title">{{ proj.name }}</h1>
+    </div>
+    <p-tag
+      [severity]="proj.isActive ? 'success' : 'secondary'"
+      [value]="(proj.isActive ? 'common.active' : 'common.inactive') | translate"
+    />
+  </div>
+
+  <!-- ============ DETAILS ============ -->
+  <section class="card">
+    <div class="card-header">
+      <h2>{{ 'projects.details' | translate }}</h2>
+    </div>
+    <form [formGroup]="projectForm" (ngSubmit)="saveProject()" class="form-grid">
+      <div class="form-row details-row">
+        <div class="form-field grow">
+          <label>{{ 'projects.projectName' | translate }}</label>
+          <input pInputText formControlName="name" />
+          <app-validation-message [fcontrol]="projectForm.get('name')" />
+        </div>
+        <div class="form-field status-field">
+          <label>{{ 'common.status' | translate }}</label>
+          <p-select
+            formControlName="isActive"
+            appendTo="body"
+            [options]="[
+              { label: ('common.active' | translate), value: true },
+              { label: ('common.inactive' | translate), value: false },
+            ]"
+            optionLabel="label"
+            optionValue="value"
+          />
+        </div>
+      </div>
+      <div class="form-field">
+        <label>{{ 'common.description' | translate }} ({{ 'common.optional' | translate }})</label>
+        <textarea pTextarea formControlName="description" rows="2"></textarea>
+      </div>
+      <div class="form-actions">
+        <button pButton type="submit" [loading]="isSaving()">{{ 'common.save' | translate }}</button>
+        <button pButton type="button" class="p-button-outlined p-button-danger" (click)="confirmDeleteProject()">
+          {{ 'common.delete' | translate }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ============ ENVIRONMENTS ============ -->
+  <section class="card">
+    <div class="card-header">
+      <h2>{{ 'projects.environments' | translate }}</h2>
+      <button pButton type="button" class="p-button-sm" (click)="openAddEnvironment()">
+        <i class="pi pi-plus"></i>{{ 'projects.addEnvironment' | translate }}
+      </button>
+    </div>
+    <p-table [value]="environments()" dataKey="id">
+      <ng-template #header>
+        <tr>
+          <th>{{ 'projects.environment' | translate }}</th>
+          <th>{{ 'projects.baseUrl' | translate }}</th>
+          <th>{{ 'projects.authSection' | translate }}</th>
+          <th></th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-item>
+        <tr>
+          <td>
+            {{ item.name }}
+            @if (item.isDefault) {
+              <p-tag class="default-tag" severity="success" [value]="'projects.isDefault' | translate" />
+            }
+          </td>
+          <td class="mono">{{ item.baseUrl }}</td>
+          <td>
+            @if (item.hasTokenRequest) {
+              <p-tag severity="info" [value]="'projects.authConfigured' | translate" />
+            } @else {
+              <button pButton type="button" class="p-button-text p-button-sm" (click)="openEditEnvironment(item, true)">
+                {{ 'projects.authSetUp' | translate }}
+              </button>
+            }
+          </td>
+          <td class="actions-cell">
+            <button pButton type="button" class="p-button-text p-button-rounded" (click)="openEditEnvironment(item)">
+              <i class="pi pi-pencil"></i>
+            </button>
+            <button
+              pButton
+              type="button"
+              class="p-button-text p-button-rounded p-button-danger"
+              (click)="confirmRemoveEnvironment(item)"
+            ><i class="pi pi-trash"></i></button>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="4" class="empty-hint">{{ 'projects.firstEnvironmentHint' | translate }}</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </section>
+}
+
+<!-- ===================== ENVIRONMENT DIALOG ===================== -->
+
+<p-dialog
+  [visible]="showEnvironmentModal()"
+  (visibleChange)="showEnvironmentModal.set($event)"
+  (onShow)="onDialogShow()"
+  [header]="(editEnvironment() ? 'projects.editEnvironment' : 'projects.addEnvironment') | translate"
+  [modal]="true"
+  [style]="{ width: '44rem' }"
+>
+  <form [formGroup]="environmentForm" class="form-grid">
+    <div class="form-row env-row">
+      <div class="form-field">
+        <label>{{ 'projects.environment' | translate }}</label>
+        <input pInputText formControlName="name" placeholder="Production" />
+        <app-validation-message [fcontrol]="environmentForm.get('name')" />
+      </div>
+      <div class="form-field grow">
+        <label>{{ 'projects.baseUrl' | translate }}</label>
+        <input pInputText formControlName="baseUrl" placeholder="https://api.example.com" />
+        <app-validation-message [fcontrol]="environmentForm.get('baseUrl')" />
+      </div>
+    </div>
+    @if (environments().length > 0) {
+      <div class="form-field checkbox-field">
+        <p-checkbox formControlName="isDefault" [binary]="true" inputId="isDefault" />
+        <label for="isDefault">{{ 'projects.isDefault' | translate }}</label>
+      </div>
+    }
+
+    <!-- ============ Authentication ============ -->
+    <div class="auth-block">
+      <div class="form-field checkbox-field">
+        <p-checkbox formControlName="requiresLogin" [binary]="true" inputId="requiresLogin" />
+        <label for="requiresLogin">{{ 'projects.requiresLogin' | translate }}</label>
+      </div>
+      <span class="field-hint">{{ 'projects.requiresLoginHint' | translate }}</span>
+
+      @if (environmentForm.value.requiresLogin) {
+        <div class="auth-section">
+          <div class="section-header">
+            <h3>{{ 'projects.loginRequest' | translate }}</h3>
+          </div>
+          <span class="field-hint">{{ 'projects.loginRequestHint' | translate }}</span>
+
+          <div class="form-row request-row">
+            <div class="form-field method-field">
+              <label>{{ 'endpoints.method' | translate }}</label>
+              <p-select
+                formControlName="tokenRequestMethod"
+                appendTo="body"
+                [options]="[
+                  { label: 'POST', value: 'POST' },
+                  { label: 'GET', value: 'GET' },
+                ]"
+                optionLabel="label"
+                optionValue="value"
+              />
+            </div>
+            <div class="form-field grow">
+              <label>{{ 'projects.loginPath' | translate }}</label>
+              <input pInputText formControlName="tokenRequestPath" placeholder="/oauth/token" />
+              <app-validation-message [fcontrol]="environmentForm.get('tokenRequestPath')" />
+            </div>
+          </div>
+          <div class="form-field">
+            <label>{{ 'endpoints.headers' | translate }}</label>
+            <app-key-value-editor formControlName="tokenRequestHeaders" keyPlaceholder="Header name" valuePlaceholder="Value" />
+          </div>
+          <div class="form-field">
+            <label>{{ 'projects.queryParams' | translate }} ({{ 'common.optional' | translate }})</label>
+            <app-key-value-editor formControlName="tokenRequestQueryParams" keyPlaceholder="Param name" valuePlaceholder="Value" />
+          </div>
+          @if (environmentForm.value.tokenRequestMethod !== 'GET') {
+            <div class="form-field">
+              <label>{{ 'endpoints.body' | translate }} ({{ 'common.optional' | translate }})</label>
+              <textarea pTextarea formControlName="tokenRequestBody" rows="3" class="mono"></textarea>
+            </div>
+          }
+          <div class="form-actions">
+            <button
+              pButton
+              type="button"
+              class="p-button-outlined p-button-sm"
+              [loading]="isTesting() && testTarget() === 'login'"
+              [disabled]="!environmentForm.value.baseUrl || !environmentForm.value.tokenRequestPath"
+              (click)="sendTestRequest('login')"
+            ><i class="pi pi-send"></i>{{ 'projects.sendTestRequest' | translate }}</button>
+          </div>
+
+          @if (testTarget() === 'login' && testResult(); as result) {
+            <div class="test-response">
+              <div class="test-response-head">
+                @if (result.error) {
+                  <p-tag severity="danger" [value]="result.error" />
+                } @else {
+                  <p-tag
+                    [severity]="result.statusCode && result.statusCode < 400 ? 'success' : 'danger'"
+                    [value]="'HTTP ' + result.statusCode"
+                  />
+                }
+                <span class="field-hint">{{ result.durationMs }} ms</span>
+              </div>
+              @if (result.body) {
+                <pre class="mono test-response-body">{{ testResponsePretty() }}</pre>
+              }
+            </div>
+          }
+
+          <div class="section-header">
+            <h3>{{ 'projects.tokenFields' | translate }}</h3>
+          </div>
+          <span class="field-hint">{{ 'projects.tokenFieldsHint' | translate }}</span>
+          <div class="form-row">
+            <div class="form-field grow">
+              <label>{{ 'projects.tokenAccessField' | translate }}</label>
+              <input pInputText formControlName="tokenAccessField" placeholder="access_token" />
+              @if (testTarget() === 'login' && suggestedFields().length) {
+                <div class="chip-row">
+                  @for (field of suggestedFields(); track field) {
+                    <button pButton type="button" class="p-button-sm p-button-text" (click)="useAsAccessField(field)">{{ field }}</button>
+                  }
+                </div>
+              }
+            </div>
+            <div class="form-field grow">
+              <label>{{ 'projects.tokenRefreshField' | translate }} ({{ 'common.optional' | translate }})</label>
+              <input pInputText formControlName="tokenRefreshField" placeholder="refresh_token" />
+              @if (testTarget() === 'login' && suggestedFields().length) {
+                <div class="chip-row">
+                  @for (field of suggestedFields(); track field) {
+                    <button pButton type="button" class="p-button-sm p-button-text" (click)="useAsRefreshField(field)">{{ field }}</button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- ============ Refresh ============ -->
+          <div class="form-field checkbox-field refresh-toggle">
+            <p-checkbox formControlName="canRefresh" [binary]="true" inputId="canRefresh" />
+            <label for="canRefresh">{{ 'projects.canRefresh' | translate }}</label>
+          </div>
+          <span class="field-hint">{{ 'projects.canRefreshHint' | translate }}</span>
+
+          @if (environmentForm.value.canRefresh) {
+            <div class="section-header">
+              <h3>{{ 'projects.refreshRequest' | translate }}</h3>
+            </div>
+            <div class="form-row request-row">
+              <div class="form-field method-field">
+                <label>{{ 'endpoints.method' | translate }}</label>
+                <p-select
+                  formControlName="refreshRequestMethod"
+                  appendTo="body"
+                  [options]="[
+                    { label: 'POST', value: 'POST' },
+                    { label: 'GET', value: 'GET' },
+                  ]"
+                  optionLabel="label"
+                  optionValue="value"
+                />
+              </div>
+              <div class="form-field grow">
+                <label>{{ 'projects.refreshPath' | translate }}</label>
+                <input pInputText formControlName="refreshRequestPath" [placeholder]="'projects.refreshEndpointPlaceholder' | translate" />
+                <app-validation-message [fcontrol]="environmentForm.get('refreshRequestPath')" />
+              </div>
+            </div>
+            <div class="form-field">
+              <label>{{ 'endpoints.headers' | translate }}</label>
+              <app-key-value-editor formControlName="refreshRequestHeaders" keyPlaceholder="Header name" valuePlaceholder="Value" />
+            </div>
+            <div class="form-field">
+              <label>{{ 'projects.queryParams' | translate }} ({{ 'common.optional' | translate }})</label>
+              <app-key-value-editor formControlName="refreshRequestQueryParams" keyPlaceholder="Param name" valuePlaceholder="Value" />
+            </div>
+            @if (environmentForm.value.refreshRequestMethod !== 'GET') {
+              <div class="form-field">
+                <label>{{ 'endpoints.body' | translate }} ({{ 'common.optional' | translate }})</label>
+                <textarea pTextarea formControlName="refreshRequestBody" rows="3" class="mono"></textarea>
+              </div>
+            }
+            <div class="form-actions">
+              <button
+                pButton
+                type="button"
+                class="p-button-outlined p-button-sm"
+                [loading]="isTesting() && testTarget() === 'refresh'"
+                [disabled]="!environmentForm.value.baseUrl || !environmentForm.value.refreshRequestPath"
+                (click)="sendTestRequest('refresh')"
+              ><i class="pi pi-send"></i>{{ 'projects.sendTestRequest' | translate }}</button>
+            </div>
+
+            @if (testTarget() === 'refresh' && testResult(); as result) {
+              <div class="test-response">
+                <div class="test-response-head">
+                  @if (result.error) {
+                    <p-tag severity="danger" [value]="result.error" />
+                  } @else {
+                    <p-tag
+                      [severity]="result.statusCode && result.statusCode < 400 ? 'success' : 'danger'"
+                      [value]="'HTTP ' + result.statusCode"
+                    />
+                  }
+                  <span class="field-hint">{{ result.durationMs }} ms</span>
+                </div>
+                @if (result.body) {
+                  <pre class="mono test-response-body">{{ testResponsePretty() }}</pre>
+                }
+              </div>
+            }
+          }
+        </div>
+      }
+    </div>
+  </form>
+  <ng-template #footer>
+    <button pButton type="button" class="p-button-text" (click)="showEnvironmentModal.set(false)">
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button pButton type="button" [loading]="isSaving()" (click)="saveEnvironment()">{{ 'common.save' | translate }}</button>
+  </ng-template>
+</p-dialog>

@@ -1,0 +1,121 @@
+<p-dialog
+  [(visible)]="visible"
+  [header]="'settings.transfer.exportTitle' | translate"
+  [modal]="true"
+  [closable]="!isExporting()"
+  [style]="{ width: '36rem' }"
+  (onHide)="onHide()"
+>
+  <form [formGroup]="form" (ngSubmit)="export()" class="form-grid">
+    <fieldset class="category-list">
+      <legend>{{ 'settings.transfer.whatToExport' | translate }}</legend>
+
+      @for (category of categories; track category) {
+        <div class="category-row">
+          <p-checkbox
+            [formControlName]="category"
+            [binary]="true"
+            [inputId]="'export-' + category"
+            (onChange)="category === DataCategory.EmailCredentials && onEmailCredentialsToggled()"
+          />
+          <div class="category-text">
+            <label [for]="'export-' + category">{{
+              'settings.transfer.category.' + category | translate
+            }}</label>
+            <span class="field-hint">
+              @if (form.get(category)?.disabled) {
+                {{ 'settings.transfer.nothingToExport' | translate }}
+              } @else {
+                @switch (category) {
+                  @case (DataCategory.Projects) {
+                    {{
+                      'settings.transfer.detailProjectsFull'
+                        | translate
+                          : {
+                              projects: summary()?.projects ?? 0,
+                              environments: summary()?.environments ?? 0,
+                              endpoints: summary()?.endpoints ?? 0,
+                            }
+                    }}
+                  }
+                  @case (DataCategory.CronJobs) {
+                    {{
+                      'settings.transfer.detailCronJobsFull'
+                        | translate: { count: summary()?.cronJobs ?? 0 }
+                    }}
+                  }
+                  @default {
+                    {{ 'settings.transfer.detail.' + category | translate }}
+                  }
+                }
+              }
+            </span>
+          </div>
+        </div>
+      }
+    </fieldset>
+
+    <div class="category-row">
+      <p-checkbox
+        formControlName="encrypt"
+        [binary]="true"
+        inputId="export-encrypt"
+        (onChange)="onEncryptToggled()"
+      />
+      <div class="category-text">
+        <label for="export-encrypt">{{ 'settings.transfer.encrypt' | translate }}</label>
+        <span class="field-hint">{{ 'settings.transfer.encryptHint' | translate }}</span>
+      </div>
+    </div>
+
+    @if (form.value.encrypt) {
+      <div class="password-block">
+        <div class="form-row">
+          <div class="form-field">
+            <label>{{ 'settings.transfer.password' | translate }}</label>
+            <input
+              pInputText
+              type="password"
+              formControlName="password"
+              autocomplete="new-password"
+            />
+            <app-validation-message [fcontrol]="form.get('password')" />
+          </div>
+          <div class="form-field">
+            <label>{{ 'settings.transfer.confirmPassword' | translate }}</label>
+            <input
+              pInputText
+              type="password"
+              formControlName="confirmPassword"
+              autocomplete="new-password"
+            />
+            <app-validation-message [fcontrol]="form.get('confirmPassword')" />
+          </div>
+        </div>
+        <span class="field-hint">{{
+          'settings.transfer.passwordHint' | translate: { min: minPasswordLength }
+        }}</span>
+      </div>
+    } @else {
+      <p class="warning-note">
+        <i class="pi pi-exclamation-triangle"></i>
+        <span>{{ 'settings.transfer.unencryptedWarning' | translate }}</span>
+      </p>
+    }
+
+    <div class="dialog-actions">
+      <button
+        pButton
+        type="button"
+        class="p-button-text"
+        [disabled]="isExporting()"
+        (click)="visible.set(false)"
+      >
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button pButton type="submit" [loading]="isExporting()" [disabled]="!hasSelection()">
+        <i class="pi pi-download"></i>{{ 'settings.transfer.exportButton' | translate }}
+      </button>
+    </div>
+  </form>
+</p-dialog>

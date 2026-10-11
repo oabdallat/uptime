@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+  <head><meta charset="utf-8" /></head>
+  <body style="font-family: -apple-system, Segoe UI, Roboto, sans-serif; color: #1f2937; margin: 0; padding: 24px; background: #f3f4f6;">
+    <div style="max-width: 640px; margin: 0 auto; background: #ffffff; border-radius: 8px; overflow: hidden; border: 1px solid #e5e7eb;">
+      <div style="background: #dc2626; color: #ffffff; padding: 20px 24px;">
+        <h1 style="margin: 0; font-size: 18px;">{{ notification.project_name }} is down</h1>
+      </div>
+      <div style="padding: 24px;">
+        <p style="margin-top: 0;">
+          {{ notification.failed_endpoints | length }} endpoint(s) failed their check at
+          {{ notification.detected_at.strftime("%Y-%m-%d %H:%M UTC") }}.
+        </p>
+        <table style="width: 100%; border-collapse: collapse; margin-top: 16px;">
+          <thead>
+            <tr style="text-align: left; border-bottom: 2px solid #e5e7eb;">
+              <th style="padding: 8px 4px;">Endpoint</th>
+              <th style="padding: 8px 4px;">Environment</th>
+              <th style="padding: 8px 4px;">URL</th>
+              <th style="padding: 8px 4px;">Status</th>
+              <th style="padding: 8px 4px;">Error</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for e in notification.failed_endpoints %}
+            <tr style="border-bottom: 1px solid #f3f4f6;">
+              <td style="padding: 8px 4px; font-weight: 600;">{{ e.endpoint_name }}</td>
+              <td style="padding: 8px 4px;">{{ e.environment_name }}</td>
+              <td style="padding: 8px 4px; color: #6b7280; font-size: 13px;">{{ e.url }}</td>
+              <td style="padding: 8px 4px; color: #dc2626; text-transform: uppercase; font-size: 12px;">{{ e.status.value }}</td>
+              <td style="padding: 8px 4px; color: #6b7280; font-size: 13px;">{{ e.error or "—" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </body>
+</html>

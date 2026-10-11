@@ -1,0 +1,39 @@
+@if (isDesktopMode) {
+  <div class="path-picker" [class.is-disabled]="disabled" [class.has-value]="!!value()">
+    <button
+      type="button"
+      class="path-picker-main"
+      [disabled]="disabled"
+      [attr.title]="value() || null"
+      (click)="browse()"
+    >
+      <span class="path-picker-icon">
+        <i [class]="mode === 'directory' ? 'pi pi-folder-open' : 'pi pi-file'"></i>
+      </span>
+      <span class="path-picker-text" [class.is-placeholder]="!value()">
+        {{ value() || placeholder || ('common.browse' | translate) }}
+      </span>
+    </button>
+    @if (value() && !disabled) {
+      <button
+        type="button"
+        class="path-picker-clear"
+        [attr.aria-label]="'common.clear' | translate"
+        [pTooltip]="'common.clear' | translate"
+        (click)="clear()"
+      >
+        <i class="pi pi-times"></i>
+      </button>
+    }
+  </div>
+} @else {
+  <!-- No native dialog in a plain browser (ng serve) — typing is the only way in. -->
+  <input
+    pInputText
+    class="path-input-field"
+    [ngModel]="value()"
+    (ngModelChange)="onInput($event)"
+    [placeholder]="placeholder"
+    [disabled]="disabled"
+  />
+}

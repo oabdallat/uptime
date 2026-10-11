@@ -1,0 +1,37 @@
+<p-toolbar styleClass="topbar">
+  <div class="p-toolbar-group-start topbar-brand">
+    <app-logo size="1.4rem" />
+    <span>{{ 'common.appName' | translate }}</span>
+  </div>
+  <div class="p-toolbar-group-end topbar-actions">
+    @if (vaultState.status()?.isProtected) {
+      <button
+        pButton
+        type="button"
+        class="p-button-text p-button-rounded"
+        [pTooltip]="'nav.lock' | translate"
+        (click)="lock()"
+      ><i class="pi pi-lock"></i></button>
+    }
+    <button
+      pButton
+      type="button"
+      class="p-button-text p-button-rounded"
+      (click)="theme.toggle()"
+    ><i [class]="theme.isDark() ? 'pi pi-sun' : 'pi pi-moon'"></i></button>
+    <button
+      pButton
+      type="button"
+      class="p-button-text p-button-rounded lang-toggle"
+      (click)="toggleLanguage()"
+    >
+      {{ language.current() === 'en' ? 'AR' : 'EN' }}
+    </button>
+    <a
+      pButton
+      routerLink="/settings"
+      class="p-button-text p-button-rounded"
+      [pTooltip]="'nav.settings' | translate"
+    ><i class="pi pi-cog"></i></a>
+  </div>
+</p-toolbar>

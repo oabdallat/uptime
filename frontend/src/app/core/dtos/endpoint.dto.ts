@@ -1,0 +1,91 @@
+export enum ResponseMatchMode {
+  StatusOnly = 'status_only',
+  JsonShape = 'json_shape',
+  JsonSchema = 'json_schema',
+}
+
+export enum EndpointStatus {
+  Unknown = 'unknown',
+  Healthy = 'healthy',
+  Corrupted = 'corrupted',
+  Unreachable = 'unreachable',
+}
+
+export interface EndpointListItemDto {
+  readonly id: string;
+  readonly projectId: string;
+  readonly environmentId: string;
+  readonly name: string;
+  readonly method: string;
+  readonly path: string;
+  readonly expectedStatus: number;
+  readonly matchMode: ResponseMatchMode;
+  readonly requiresAuth: boolean;
+  readonly encryptRequestData: boolean;
+  readonly isActive: boolean;
+  readonly status: EndpointStatus;
+  readonly lastCheckedAt: string | null;
+  readonly lastError: string | null;
+  readonly createdAt: string;
+}
+
+export interface EndpointDetailsDto {
+  readonly id: string;
+  readonly projectId: string;
+  readonly environmentId: string;
+  readonly name: string;
+  readonly method: string;
+  readonly path: string;
+  readonly headers: Record<string, string>;
+  readonly queryParams: Record<string, string>;
+  readonly body: unknown;
+  readonly encryptRequestData: boolean;
+  readonly requiresAuth: boolean;
+  readonly timeoutSeconds: number;
+  readonly verifySsl: boolean;
+  readonly expectedStatus: number;
+  readonly matchMode: ResponseMatchMode;
+  readonly expectedResponse: unknown;
+  readonly isActive: boolean;
+  readonly status: EndpointStatus;
+  readonly lastCheckedAt: string | null;
+  readonly lastCheckAttemptedAt: string | null;
+  readonly lastError: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface CreateEndpointDto {
+  projectId: string;
+  environmentId: string;
+  name: string;
+  method: string;
+  path: string;
+  headers?: Record<string, string>;
+  queryParams?: Record<string, string>;
+  body?: unknown;
+  encryptRequestData?: boolean;
+  requiresAuth?: boolean;
+  timeoutSeconds?: number;
+  verifySsl?: boolean;
+  expectedStatus?: number;
+  matchMode?: ResponseMatchMode;
+  expectedResponse?: unknown;
+}
+
+export interface UpdateEndpointDto {
+  name: string;
+  method: string;
+  path: string;
+  headers?: Record<string, string>;
+  queryParams?: Record<string, string>;
+  body?: unknown;
+  encryptRequestData?: boolean;
+  requiresAuth?: boolean;
+  timeoutSeconds?: number;
+  verifySsl?: boolean;
+  expectedStatus?: number;
+  matchMode?: ResponseMatchMode;
+  expectedResponse?: unknown;
+  isActive: boolean;
+}

@@ -1,0 +1,203 @@
+<div class="settings-page">
+  <header class="page-head">
+    <div class="page-head-row">
+      <h1 class="page-title">{{ 'settings.securitySection' | translate }}</h1>
+      @if (vaultStatus(); as v) {
+        <p-tag
+          [severity]="v.isProtected ? 'success' : 'warn'"
+          [value]="
+            (v.isProtected ? 'settings.statusProtected' : 'settings.statusNotProtected') | translate
+          "
+        />
+      }
+    </div>
+    <p class="page-subtitle">{{ 'settings.securitySubtitle' | translate }}</p>
+  </header>
+
+  <section class="settings-card">
+    <h2 class="card-title">{{ 'settings.unlockMethodTitle' | translate }}</h2>
+
+    <div class="action-row">
+      <span class="action-icon"><i class="pi pi-key"></i></span>
+      <div class="action-text">
+        <span class="action-title">{{ 'settings.securityPasswordTitle' | translate }}</span>
+        <span class="field-hint">
+          @if (hasWindowsLock()) {
+            {{ 'settings.passwordNeedsNoWindowsLock' | translate }}
+          } @else {
+            {{
+              (hasPassword() ? 'settings.vaultProtected' : 'settings.vaultNotProtected') | translate
+            }}
+          }
+        </span>
+      </div>
+      <div class="action-buttons">
+        @if (hasPassword()) {
+          <button
+            pButton
+            type="button"
+            class="p-button-outlined"
+            (click)="openPasswordDialog('change')"
+          >
+            {{ 'settings.changePassword' | translate }}
+          </button>
+          <button
+            pButton
+            type="button"
+            class="p-button-outlined p-button-danger"
+            (click)="openPasswordDialog('remove')"
+          >
+            {{ 'settings.removePassword' | translate }}
+          </button>
+        } @else {
+          <button
+            pButton
+            type="button"
+            [disabled]="hasWindowsLock()"
+            (click)="openPasswordDialog('set')"
+          >
+            {{ 'settings.setPasswordAction' | translate }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="action-row">
+      <span class="action-icon"><i class="pi pi-microsoft"></i></span>
+      <div class="action-text">
+        <span class="action-title">{{ 'settings.windowsLockTitle' | translate }}</span>
+        <span class="field-hint">{{ 'settings.windowsLockHint' | translate }}</span>
+        @if (hasWindowsLock()) {
+          <span class="field-hint">{{ 'settings.windowsLockOn' | translate }}</span>
+        } @else if (hasPassword()) {
+          <span class="field-hint">{{ 'settings.windowsLockNeedsNoPassword' | translate }}</span>
+        } @else if (windowsLock()?.isAvailable === false) {
+          <span class="field-hint">{{ 'settings.windowsLockUnavailable' | translate }}</span>
+        }
+      </div>
+      <div class="action-buttons">
+        <button
+          pButton
+          type="button"
+          [class.p-button-outlined]="hasWindowsLock()"
+          [class.p-button-danger]="hasWindowsLock()"
+          [loading]="isSavingWindowsLock()"
+          [disabled]="!hasWindowsLock() && (hasPassword() || windowsLock()?.isAvailable !== true)"
+          (click)="toggleWindowsLock()"
+        >
+          {{
+            (hasWindowsLock() ? 'settings.windowsLockDisable' : 'settings.windowsLockEnable')
+              | translate
+          }}
+        </button>
+      </div>
+    </div>
+  </section>
+
+  @if (vaultStatus()?.isProtected) {
+    <form [formGroup]="autoLockForm" (ngSubmit)="saveAutoLock()">
+      <section class="settings-card form-grid">
+        <h2 class="card-title">{{ 'settings.autoLockTitle' | translate }}</h2>
+        <p class="field-hint">{{ 'settings.autoLockHint' | translate }}</p>
+        <div class="form-field">
+          <label>{{ 'settings.autoLockMode' | translate }}</label>
+          <p-select
+            formControlName="mode"
+            [options]="autoLockOptions"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+          />
+        </div>
+        @if (autoLockForm.value.mode === 'after_idle') {
+          <div class="form-field">
+            <label>{{ 'settings.autoLockMinutes' | translate }}</label>
+            <p-inputnumber formControlName="minutes" [useGrouping]="false" [min]="1" [max]="1440" />
+            <app-validation-message [fcontrol]="autoLockForm.get('minutes')" />
+          </div>
+        }
+        <div class="form-actions">
+          <button pButton type="submit" [loading]="isSavingAutoLock()">
+            {{ 'common.save' | translate }}
+          </button>
+        </div>
+      </section>
+    </form>
+  }
+</div>
+
+<p-dialog
+  [(visible)]="passwordDialogOpen"
+  [header]="passwordDialogTitleKey() | translate"
+  [modal]="true"
+  [closable]="!isSaving()"
+  [style]="{ width: '30rem' }"
+>
+  <form [formGroup]="form" (ngSubmit)="submitPassword()" class="form-grid">
+    @if (passwordMode() === 'remove') {
+      <p class="warning-note">
+        <i class="pi pi-exclamation-triangle"></i>
+        <span>{{ 'settings.removePasswordMessage' | translate }}</span>
+      </p>
+    }
+    @if (passwordMode() !== 'set') {
+      <div class="form-field">
+        <label>{{ 'settings.currentPassword' | translate }}</label>
+        <input
+          pInputText
+          type="password"
+          formControlName="currentPassword"
+          autocomplete="current-password"
+        />
+        <app-validation-message [fcontrol]="form.get('currentPassword')" />
+      </div>
+    }
+    @if (passwordMode() !== 'remove') {
+      <div class="form-field">
+        <label>{{
+          (passwordMode() === 'change' ? 'settings.newPassword' : 'settings.masterPassword')
+            | translate
+        }}</label>
+        <input
+          pInputText
+          type="password"
+          formControlName="newPassword"
+          autocomplete="new-password"
+        />
+        <app-validation-message [fcontrol]="form.get('newPassword')" />
+      </div>
+      <div class="form-field">
+        <label>{{ 'settings.confirmNewPassword' | translate }}</label>
+        <input
+          pInputText
+          type="password"
+          formControlName="confirmPassword"
+          autocomplete="new-password"
+        />
+        <app-validation-message [fcontrol]="form.get('confirmPassword')" />
+      </div>
+      <span class="field-hint">{{
+        'settings.passwordMinHint' | translate: { min: minPasswordLength }
+      }}</span>
+    }
+    <div class="dialog-actions">
+      <button
+        pButton
+        type="button"
+        class="p-button-text"
+        [disabled]="isSaving()"
+        (click)="passwordDialogOpen.set(false)"
+      >
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button
+        pButton
+        type="submit"
+        [class.p-button-danger]="passwordMode() === 'remove'"
+        [loading]="isSaving()"
+      >
+        {{ passwordDialogTitleKey() | translate }}
+      </button>
+    </div>
+  </form>
+</p-dialog>

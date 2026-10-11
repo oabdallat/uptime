@@ -1,0 +1,419 @@
+<div class="page-header-row">
+  <h1 class="page-title">{{ 'endpoints.title' | translate }}</h1>
+  @if (totalCount() > 0) {
+    <button pButton (click)="openCreate()">
+      <i class="pi pi-plus"></i>{{ 'endpoints.addEndpoint' | translate }}
+    </button>
+  }
+</div>
+
+@if (projectFilter) {
+  <p-tag
+    severity="info"
+    styleClass="filter-tag"
+    [value]="('endpoints.project' | translate) + ': ' + projectName(projectFilter)"
+  >
+    <i
+      class="pi pi-times"
+      style="cursor: pointer; margin-inline-start: 0.4rem"
+      (click)="clearProjectFilter()"
+    ></i>
+  </p-tag>
+}
+
+@if (!isLoading() && totalCount() === 0) {
+  <div class="empty-state">
+    <i class="pi pi-sitemap empty-state-icon"></i>
+    <h2>{{ 'endpoints.emptyTitle' | translate }}</h2>
+    <p>{{ 'endpoints.emptyHint' | translate }}</p>
+    <button pButton (click)="openCreate()"><i class="pi pi-plus"></i>{{ 'endpoints.addEndpoint' | translate }}</button>
+  </div>
+} @else {
+  <p-table
+    [value]="items()"
+    [loading]="isLoading()"
+    [paginator]="true"
+    [rows]="pageSize"
+    [totalRecords]="totalCount()"
+    [lazy]="true"
+    (onLazyLoad)="onPageChange($event)"
+    dataKey="id"
+  >
+    <ng-template #header>
+      <tr>
+        <th>{{ 'common.name' | translate }}</th>
+        <th>{{ 'endpoints.project' | translate }}</th>
+        <th>{{ 'projects.environment' | translate }}</th>
+        <th>{{ 'endpoints.method' | translate }}</th>
+        <th>{{ 'endpoints.path' | translate }}</th>
+        <th>{{ 'common.status' | translate }}</th>
+        <th>{{ 'endpoints.lastChecked' | translate }}</th>
+        <th></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-item>
+      <tr>
+        <td>
+          {{ item.name }}
+          @if (item.requiresAuth) {
+            <i class="pi pi-lock" [pTooltip]="'endpoints.requiresAuth' | translate"></i>
+          }
+          @if (item.encryptRequestData) {
+            <i class="pi pi-shield" [pTooltip]="'endpoints.encryptRequestData' | translate"></i>
+          }
+        </td>
+        <td>{{ projectName(item.projectId) }}</td>
+        <td>{{ environmentName(item.environmentId) }}</td>
+        <td>
+          <span class="method-badge">{{ item.method }}</span>
+        </td>
+        <td class="mono">{{ item.path }}</td>
+        <td>
+          <p-tag
+            [severity]="statusSeverity(item.status)"
+            [value]="statusLabelKey(item.status) | translate"
+          />
+        </td>
+        <td>{{ item.lastCheckedAt ? (item.lastCheckedAt | date: 'short') : '—' }}</td>
+        <td class="actions-cell">
+          <button
+            pButton
+            type="button"
+            class="p-button-text p-button-rounded"
+            [loading]="isTesting() === item.id"
+            [pTooltip]="'endpoints.testNow' | translate"
+            (click)="testNow(item)"
+          >
+            <i class="pi pi-play"></i>
+          </button>
+          <button
+            pButton
+            type="button"
+            class="p-button-text p-button-rounded"
+            [pTooltip]="'endpoints.history' | translate"
+            (click)="openHistory(item)"
+          >
+            <i class="pi pi-history"></i>
+          </button>
+          <button
+            pButton
+            type="button"
+            class="p-button-text p-button-rounded"
+            (click)="openEdit(item)"
+          >
+            <i class="pi pi-pencil"></i>
+          </button>
+          <button
+            pButton
+            type="button"
+            class="p-button-text p-button-rounded p-button-danger"
+            (click)="confirmDelete(item)"
+          >
+            <i class="pi pi-trash"></i>
+          </button>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      @if (!isLoading()) {
+        <tr>
+          <td colspan="8" class="empty-hint">{{ 'common.noResults' | translate }}</td>
+        </tr>
+      }
+    </ng-template>
+  </p-table>
+}
+
+<p-dialog
+  [visible]="showModal()"
+  (visibleChange)="showModal.set($event)"
+  (onShow)="onDialogShow()"
+  [header]="(editTarget() ? 'endpoints.editEndpoint' : 'endpoints.addEndpoint') | translate"
+  [modal]="true"
+  [style]="{ width: '36rem' }"
+>
+  <form [formGroup]="form" (ngSubmit)="save()" class="form-grid">
+    @if (!editTarget()) {
+      <div class="form-field">
+        <label>{{ 'endpoints.project' | translate }}</label>
+        <p-select
+          formControlName="projectId"
+          [options]="projects()"
+          optionLabel="name"
+          optionValue="id"
+          appendTo="body"
+        />
+        <app-validation-message [fcontrol]="form.get('projectId')" />
+      </div>
+      <div class="form-field">
+        <label>{{ 'projects.environment' | translate }}</label>
+        <p-select
+          formControlName="environmentId"
+          appendTo="body"
+          [options]="environments()"
+          optionLabel="name"
+          optionValue="id"
+          [loading]="isLoadingEnvironments()"
+        />
+        <app-validation-message [fcontrol]="form.get('environmentId')" />
+        @if (form.value.projectId && !isLoadingEnvironments() && !environments().length) {
+          <span class="field-hint">{{ 'endpoints.noEnvironmentsHint' | translate }}</span>
+        }
+      </div>
+    } @else {
+      <div class="form-field">
+        <label>{{ 'projects.environment' | translate }}</label>
+        <span class="field-hint">{{ environmentName(form.value.environmentId) }}</span>
+      </div>
+    }
+    <div class="form-field">
+      <label>{{ 'common.name' | translate }}</label>
+      <input pInputText formControlName="name" />
+      <app-validation-message [fcontrol]="form.get('name')" />
+    </div>
+    <div class="form-row">
+      <div class="form-field">
+        <label>{{ 'endpoints.method' | translate }}</label>
+        <p-select
+          formControlName="method"
+          [options]="methodOptions"
+          optionLabel="label"
+          optionValue="value"
+          appendTo="body"
+        />
+        <app-validation-message [fcontrol]="form.get('method')" />
+      </div>
+      <div class="form-field">
+        <label>{{ 'endpoints.path' | translate }}</label>
+        <input pInputText formControlName="path" placeholder="/health" />
+        <app-validation-message [fcontrol]="form.get('path')" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-field">
+        <label>{{ 'endpoints.expectedStatus' | translate }}</label>
+        <p-inputnumber formControlName="expectedStatus" [useGrouping]="false" />
+        <app-validation-message [fcontrol]="form.get('expectedStatus')" />
+      </div>
+      <div class="form-field">
+        <label>{{ 'endpoints.timeoutSeconds' | translate }}</label>
+        <p-inputnumber formControlName="timeoutSeconds" [useGrouping]="false" />
+      </div>
+    </div>
+    <div class="form-field">
+      <label>{{ 'endpoints.headers' | translate }} ({{ 'common.optional' | translate }})</label>
+      <app-key-value-editor
+        formControlName="headers"
+        keyPlaceholder="Header name"
+        valuePlaceholder="Value"
+      />
+    </div>
+    <div class="form-field">
+      <label>{{ 'projects.queryParams' | translate }} ({{ 'common.optional' | translate }})</label>
+      <app-key-value-editor
+        formControlName="queryParams"
+        keyPlaceholder="Param name"
+        valuePlaceholder="Value"
+      />
+    </div>
+    @if (form.value.method !== 'GET') {
+      <div class="form-field">
+        <label>{{ 'endpoints.body' | translate }} ({{ 'common.optional' | translate }})</label>
+        <textarea
+          pTextarea
+          formControlName="bodyText"
+          rows="4"
+          class="mono"
+          [placeholder]="'endpoints.bodyPlaceholder' | translate"
+        ></textarea>
+      </div>
+    }
+    <div class="form-field checkbox-field">
+      <p-checkbox formControlName="requiresAuth" [binary]="true" inputId="requiresAuth" />
+      <label for="requiresAuth">{{ 'endpoints.requiresAuth' | translate }}</label>
+    </div>
+    <span class="field-hint">{{ 'endpoints.requiresAuthHint' | translate }}</span>
+    <div class="form-field checkbox-field">
+      <p-checkbox
+        formControlName="encryptRequestData"
+        [binary]="true"
+        inputId="encryptRequestData"
+      />
+      <label for="encryptRequestData">{{ 'endpoints.encryptRequestData' | translate }}</label>
+    </div>
+    <span class="field-hint">{{ 'endpoints.encryptRequestDataHint' | translate }}</span>
+    <div class="form-field checkbox-field">
+      <p-checkbox formControlName="verifySsl" [binary]="true" inputId="verifySsl" />
+      <label for="verifySsl">{{ 'endpoints.verifySsl' | translate }}</label>
+    </div>
+    <span class="field-hint">{{ 'endpoints.verifySslHint' | translate }}</span>
+
+    <!-- Send Test Request -->
+    <div class="form-field">
+      <div class="form-actions">
+        <button
+          pButton
+          type="button"
+          class="p-button-outlined"
+          [loading]="isSendingTestRequest()"
+          [disabled]="!form.value.environmentId || !form.value.path"
+          (click)="sendTestRequest()"
+        >
+          <i class="pi pi-send"></i>{{ 'endpoints.sendTestRequest' | translate }}
+        </button>
+        @if (!form.value.environmentId || !form.value.path) {
+          <span class="field-hint">{{ 'endpoints.sendTestRequestHint' | translate }}</span>
+        }
+      </div>
+    </div>
+
+    @if (testResult(); as result) {
+      <div class="test-response">
+        <div class="section-header">
+          @if (result.error) {
+            <p-tag severity="danger" [value]="result.error" />
+          } @else {
+            <p-tag
+              [severity]="result.statusCode && result.statusCode < 400 ? 'success' : 'danger'"
+              [value]="'HTTP ' + result.statusCode"
+            />
+          }
+          <span class="field-hint">{{ result.durationMs }} ms</span>
+        </div>
+        @if (result.certificateError) {
+          <div class="form-actions">
+            <span class="field-hint">{{ 'endpoints.certificateErrorHint' | translate }}</span>
+            <button
+              pButton
+              type="button"
+              class="p-button-sm p-button-outlined p-button-warn"
+              (click)="retryWithoutVerification()"
+            >
+              <i class="pi pi-lock-open"></i>{{ 'endpoints.retryWithoutVerification' | translate }}
+            </button>
+          </div>
+        }
+        @if (result.body) {
+          <pre class="mono test-response-body">{{ testResponsePretty() }}</pre>
+          <div class="form-actions">
+            <button
+              pButton
+              type="button"
+              class="p-button-sm p-button-outlined"
+              (click)="useResponseAsShape()"
+            >
+              {{ 'endpoints.useAsShape' | translate }}
+            </button>
+            <button
+              pButton
+              type="button"
+              class="p-button-sm p-button-outlined"
+              (click)="useResponseAsSchema()"
+            >
+              {{ 'endpoints.useAsSchema' | translate }}
+            </button>
+          </div>
+        }
+      </div>
+    }
+
+    <div class="form-field">
+      <label>{{ 'endpoints.matchMode' | translate }}</label>
+      <p-select
+        formControlName="matchMode"
+        [options]="matchModeOptions"
+        optionLabel="label"
+        optionValue="value"
+        appendTo="body"
+      />
+      <app-validation-message [fcontrol]="form.get('matchMode')" />
+    </div>
+    @if (form.value.matchMode !== ResponseMatchMode.StatusOnly) {
+      <div class="form-field">
+        <label>{{ 'endpoints.expectedResponse' | translate }}</label>
+        <textarea
+          pTextarea
+          formControlName="expectedResponseText"
+          rows="8"
+          class="mono"
+          [placeholder]="
+            (form.value.matchMode === ResponseMatchMode.JsonShape
+              ? 'endpoints.expectedResponseShapePlaceholder'
+              : 'endpoints.expectedResponseSchemaPlaceholder'
+            ) | translate
+          "
+        ></textarea>
+        <span class="field-hint">
+          {{
+            (form.value.matchMode === ResponseMatchMode.JsonShape
+              ? 'endpoints.expectedResponseShapeHint'
+              : 'endpoints.expectedResponseSchemaHint'
+            ) | translate
+          }}
+          {{ 'endpoints.expectedResponseFromTestHint' | translate }}
+        </span>
+      </div>
+    }
+    @if (editTarget()) {
+      <div class="form-field">
+        <label>{{ 'common.status' | translate }}</label>
+        <p-select
+          formControlName="isActive"
+          appendTo="body"
+          [options]="[
+            { label: ('common.active' | translate), value: true },
+            { label: ('common.inactive' | translate), value: false },
+          ]"
+          optionLabel="label"
+          optionValue="value"
+        />
+      </div>
+    }
+    @if (jsonError()) {
+      <p class="field-error">{{ jsonError() }}</p>
+    }
+  </form>
+  <ng-template #footer>
+    <button pButton type="button" class="p-button-text" (click)="closeModal()">
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button pButton type="button" [loading]="isSaving()" (click)="save()">
+      {{ 'common.save' | translate }}
+    </button>
+  </ng-template>
+</p-dialog>
+
+<p-dialog
+  [visible]="showHistoryModal()"
+  (visibleChange)="showHistoryModal.set($event)"
+  [header]="('endpoints.history' | translate) + ' — ' + (historyTarget()?.name ?? '')"
+  [modal]="true"
+  [style]="{ width: '40rem' }"
+  (onHide)="closeHistoryModal()"
+>
+  <p-table [value]="historyItems()" [loading]="isLoadingHistory()">
+    <ng-template #header>
+      <tr>
+        <th>{{ 'common.status' | translate }}</th>
+        <th>{{ 'endpoints.httpStatus' | translate }}</th>
+        <th>{{ 'endpoints.duration' | translate }}</th>
+        <th>{{ 'common.createdAt' | translate }}</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-result>
+      <tr>
+        <td><p-tag [severity]="historyResultSeverity(result.status)" [value]="result.status" /></td>
+        <td>{{ result.httpStatus ?? '—' }}</td>
+        <td>{{ result.durationMs !== null ? result.durationMs + ' ms' : '—' }}</td>
+        <td>{{ result.createdAt | date: 'short' }}</td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      @if (!isLoadingHistory()) {
+        <tr>
+          <td colspan="4" class="empty-hint">{{ 'endpoints.noHistory' | translate }}</td>
+        </tr>
+      }
+    </ng-template>
+  </p-table>
+</p-dialog>

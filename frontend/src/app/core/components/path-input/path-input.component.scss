@@ -1,0 +1,110 @@
+:host {
+  display: block;
+}
+
+.path-input-field {
+  width: 100%;
+}
+
+.path-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border-radius: var(--p-inputtext-border-radius);
+  background: var(--app-field-bg);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+
+  &:hover:not(.is-disabled) {
+    background: color-mix(in srgb, var(--app-field-bg) 85%, var(--p-primary-color));
+  }
+
+  &:focus-within {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--p-primary-color) 22%, transparent);
+  }
+
+  &.is-disabled {
+    opacity: 0.6;
+  }
+}
+
+.path-picker-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.3rem 0.6rem;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  border-radius: inherit;
+  outline: none;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.path-picker-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: calc(var(--p-inputtext-border-radius) - 2px);
+  background: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
+  color: var(--p-primary-color);
+  font-size: 1rem;
+}
+
+.path-picker-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  direction: ltr; // paths are always LTR, even in the Arabic UI
+  text-align: start;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.85rem;
+
+  &.is-placeholder {
+    font-family: inherit;
+    font-size: 0.9rem;
+    color: var(--p-inputtext-placeholder-color);
+  }
+}
+
+.path-picker-clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-inline-end: 0.4rem;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--p-text-muted-color);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+
+  &:hover {
+    background: var(--p-content-hover-background);
+    color: var(--p-red-500);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 1px;
+  }
+}

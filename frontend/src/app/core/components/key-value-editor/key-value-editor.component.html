@@ -1,0 +1,32 @@
+<div class="kv-editor">
+  @for (row of rows(); track $index) {
+    <div class="kv-row">
+      <input
+        pInputText
+        class="kv-key"
+        [(ngModel)]="row.key"
+        (ngModelChange)="onRowChange()"
+        [placeholder]="keyPlaceholder"
+        [disabled]="disabled"
+      />
+      <input
+        pInputText
+        class="kv-value"
+        [(ngModel)]="row.value"
+        (ngModelChange)="onRowChange()"
+        [placeholder]="valuePlaceholder"
+        [disabled]="disabled"
+      />
+      <button
+        pButton
+        type="button"
+        class="p-button-text p-button-rounded p-button-danger"
+        [disabled]="disabled"
+        (click)="removeRow($index)"
+      ><i class="pi pi-trash"></i></button>
+    </div>
+  }
+  <button pButton type="button" class="p-button-text kv-add" [disabled]="disabled" (click)="addRow()">
+    <i class="pi pi-plus"></i>{{ 'common.addRow' | translate }}
+  </button>
+</div>

@@ -1,0 +1,209 @@
+<input
+  #fileInput
+  type="file"
+  class="visually-hidden"
+  accept=".uptime,.json,application/json"
+  (change)="onFileSelected($event)"
+/>
+
+<p-dialog
+  [visible]="stage() !== 'closed'"
+  (visibleChange)="!$event && close()"
+  [header]="
+    (stage() === 'password'
+      ? 'settings.transfer.passwordDialogTitle'
+      : stage() === 'result'
+        ? 'settings.transfer.resultTitle'
+        : 'settings.transfer.reviewTitle'
+    ) | translate
+  "
+  [modal]="true"
+  [closable]="!isImporting() && !isInspecting()"
+  [style]="{ width: '36rem' }"
+>
+  @switch (stage()) {
+    <!-- ---------- Password (only for encrypted files) ---------- -->
+    @case ('password') {
+      <form [formGroup]="passwordForm" (ngSubmit)="submitPassword()" class="form-grid">
+        <p class="field-hint">{{ 'settings.transfer.passwordDialogHint' | translate }}</p>
+        <div class="form-field">
+          <label>{{ 'settings.transfer.password' | translate }}</label>
+          <input
+            pInputText
+            type="password"
+            formControlName="password"
+            autocomplete="off"
+            autofocus
+          />
+          <app-validation-message [fcontrol]="passwordForm.get('password')" />
+        </div>
+        <div class="dialog-actions">
+          <button pButton type="button" class="p-button-text" (click)="close()">
+            {{ 'common.cancel' | translate }}
+          </button>
+          <button pButton type="submit" [loading]="isInspecting()">
+            {{ 'settings.transfer.unlockFile' | translate }}
+          </button>
+        </div>
+      </form>
+    }
+
+    <!-- ---------- Review ---------- -->
+    @case ('review') {
+      @if (preview(); as preview) {
+        <form [formGroup]="importForm" (ngSubmit)="run()" class="form-grid">
+          @if (preview.exportedAt) {
+            <p class="field-hint file-meta">
+              {{
+                'settings.transfer.exportedOn'
+                  | translate
+                    : { date: (preview.exportedAt | date: 'medium'), version: preview.appVersion }
+              }}
+              @if (preview.encrypted) {
+                <p-tag
+                  severity="secondary"
+                  [value]="'settings.transfer.encryptedFile' | translate"
+                />
+              }
+            </p>
+          }
+
+          <fieldset class="category-list">
+            <legend>{{ 'settings.transfer.whatToImport' | translate }}</legend>
+            @for (item of preview.items; track item.category) {
+              <div class="category-row">
+                <p-checkbox
+                  [formControlName]="item.category"
+                  [binary]="true"
+                  [inputId]="'import-' + item.category"
+                />
+                <div class="category-text">
+                  <label [for]="'import-' + item.category">
+                    {{ 'settings.transfer.category.' + item.category | translate }}
+                  </label>
+                  <span class="field-hint">
+                    @switch (item.category) {
+                      @case (DataCategory.Projects) {
+                        {{
+                          'settings.transfer.detailProjects'
+                            | translate: { count: item.count, endpoints: item.detailCount }
+                        }}
+                      }
+                      @case (DataCategory.CronJobs) {
+                        {{
+                          'settings.transfer.detailCronJobsFull' | translate: { count: item.count }
+                        }}
+                      }
+                      @default {
+                        {{ 'settings.transfer.detail.' + item.category | translate }}
+                      }
+                    }
+                    @if (item.existingCount > 0) {
+                      ·
+                      <p-tag
+                        severity="warn"
+                        [value]="
+                          'settings.transfer.alreadyHere' | translate: { count: item.existingCount }
+                        "
+                      />
+                    }
+                  </span>
+                </div>
+              </div>
+            }
+          </fieldset>
+
+          @if (hasConflicts()) {
+            <fieldset class="category-list">
+              <legend>{{ 'settings.transfer.conflictStrategy' | translate }}</legend>
+              <div class="category-row">
+                <p-radiobutton
+                  formControlName="strategy"
+                  [value]="ImportConflictStrategy.Skip"
+                  inputId="strategy-skip"
+                />
+                <label for="strategy-skip">{{
+                  'settings.transfer.strategySkip' | translate
+                }}</label>
+              </div>
+              <div class="category-row">
+                <p-radiobutton
+                  formControlName="strategy"
+                  [value]="ImportConflictStrategy.Overwrite"
+                  inputId="strategy-overwrite"
+                />
+                <label for="strategy-overwrite">{{
+                  'settings.transfer.strategyOverwrite' | translate
+                }}</label>
+              </div>
+            </fieldset>
+          }
+
+          <p class="field-hint">{{ 'settings.transfer.importSafetyNote' | translate }}</p>
+
+          <div class="dialog-actions">
+            <button
+              pButton
+              type="button"
+              class="p-button-text"
+              [disabled]="isImporting()"
+              (click)="close()"
+            >
+              {{ 'common.cancel' | translate }}
+            </button>
+            <button pButton type="submit" [loading]="isImporting()" [disabled]="!hasSelection()">
+              {{ 'settings.transfer.importButton' | translate }}
+            </button>
+          </div>
+        </form>
+      }
+    }
+
+    <!-- ---------- Result ---------- -->
+    @case ('result') {
+      @if (result(); as result) {
+        <table class="result-table">
+          <thead>
+            <tr>
+              <th></th>
+              <th>{{ 'settings.transfer.resultCreated' | translate }}</th>
+              <th>{{ 'settings.transfer.resultUpdated' | translate }}</th>
+              <th>{{ 'settings.transfer.resultSkipped' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of result.counts; track row.kind) {
+              <tr>
+                <td>{{ 'settings.transfer.kind.' + row.kind | translate }}</td>
+                <td>{{ row.created }}</td>
+                <td>{{ row.updated }}</td>
+                <td>{{ row.skipped }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        @if (result.warnings.length > 0) {
+          <div class="warnings">
+            <h3>{{ 'settings.transfer.warningsTitle' | translate }}</h3>
+            <ul>
+              @for (warning of result.warnings; track $index) {
+                <li>
+                  {{
+                    'settings.transfer.warning.' + warning.code | translate: { item: warning.item }
+                  }}
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
+        <div class="dialog-actions">
+          <button pButton type="button" (click)="close()">
+            {{ 'settings.transfer.done' | translate }}
+          </button>
+        </div>
+      }
+    }
+  }
+</p-dialog>
