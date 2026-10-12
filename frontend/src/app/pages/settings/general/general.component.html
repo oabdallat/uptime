@@ -1,0 +1,29 @@
+<div class="settings-page">
+  <header class="page-head">
+    <h1 class="page-title">{{ 'settings.generalSection' | translate }}</h1>
+    <p class="page-subtitle">{{ 'settings.generalSubtitle' | translate }}</p>
+  </header>
+
+  <section class="settings-card form-grid">
+    <h2 class="card-title">{{ 'settings.startupTitle' | translate }}</h2>
+
+    @if (autostart(); as a) {
+      <div class="checkbox-row">
+        <p-checkbox
+          [ngModel]="a.isEnabled"
+          (onChange)="setAutostart($event.checked)"
+          [binary]="true"
+          [disabled]="!a.isAvailable || isSaving()"
+          inputId="autostart"
+        />
+        <label for="autostart">{{ 'settings.startWithWindows' | translate }}</label>
+      </div>
+      <p class="field-hint">{{ 'settings.startWithWindowsHint' | translate }}</p>
+      @if (!a.isAvailable) {
+        <p-message severity="info">{{
+          'settings.startWithWindowsUnavailable' | translate
+        }}</p-message>
+      }
+    }
+  </section>
+</div>

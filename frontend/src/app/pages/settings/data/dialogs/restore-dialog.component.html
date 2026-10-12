@@ -1,0 +1,136 @@
+<p-dialog
+  [visible]="visible()"
+  (visibleChange)="onVisibleChange($event)"
+  [header]="
+    (stage() === 'done'
+      ? 'settings.restore.doneTitle'
+      : stage() === 'review'
+        ? 'settings.restore.reviewTitle'
+        : 'settings.restore.title'
+    ) | translate
+  "
+  [modal]="true"
+  [closable]="stage() !== 'done' && !isInspecting() && !isRestoring()"
+  [style]="{ width: '36rem' }"
+  (onHide)="onHide()"
+>
+  @switch (stage()) {
+    <!-- ---------- Choose file ---------- -->
+    @case ('select') {
+      <form [formGroup]="form" (ngSubmit)="review()" class="form-grid">
+        <p class="field-hint">{{ 'settings.restore.hint' | translate }}</p>
+        <div class="form-field">
+          <label>{{ 'settings.restore.file' | translate }}</label>
+          <app-path-input
+            formControlName="path"
+            mode="file"
+            [fileTypes]="fileTypes"
+            [placeholder]="'settings.restore.filePlaceholder' | translate"
+          />
+          <app-validation-message [fcontrol]="form.get('path')" />
+        </div>
+        @if (needsPassword()) {
+          <div class="form-field">
+            <label>{{ 'settings.restore.password' | translate }}</label>
+            <input
+              pInputText
+              type="password"
+              formControlName="password"
+              autocomplete="off"
+              autofocus
+            />
+            <span class="field-hint">{{ 'settings.restore.passwordRequired' | translate }}</span>
+          </div>
+        }
+        <div class="dialog-actions">
+          <button pButton type="button" class="p-button-text" (click)="visible.set(false)">
+            {{ 'common.cancel' | translate }}
+          </button>
+          <button pButton type="submit" [loading]="isInspecting()">
+            <i class="pi pi-search"></i>{{ 'settings.restore.reviewButton' | translate }}
+          </button>
+        </div>
+      </form>
+    }
+
+    <!-- ---------- Review ---------- -->
+    @case ('review') {
+      @if (preview(); as p) {
+        <dl class="summary">
+          <dt>{{ 'settings.restore.createdAt' | translate }}</dt>
+          <dd>{{ p.createdAt | date: 'medium' }}</dd>
+          <dt>{{ 'settings.restore.appVersion' | translate }}</dt>
+          <dd>{{ p.appVersion }}</dd>
+          @if (p.counts; as counts) {
+            <dt>{{ 'settings.restore.contains' | translate }}</dt>
+            <dd>
+              {{
+                'settings.restore.counts'
+                  | translate
+                    : {
+                        projects: counts.projects,
+                        endpoints: counts.endpoints,
+                        cronJobs: counts.cronJobs,
+                        checkRuns: counts.checkRuns,
+                      }
+              }}
+            </dd>
+          }
+        </dl>
+
+        <p class="warning-note">
+          <i class="pi pi-exclamation-triangle"></i>
+          <span>{{ 'settings.restore.replaceWarning' | translate }}</span>
+        </p>
+        @if (p.willUpgrade) {
+          <p class="field-hint">{{ 'settings.restore.upgradeNote' | translate }}</p>
+        }
+        @if (p.vaultProtected) {
+          <p class="field-hint">{{ 'settings.restore.vaultProtectedNote' | translate }}</p>
+        }
+
+        <div class="dialog-actions">
+          <button
+            pButton
+            type="button"
+            class="p-button-text"
+            [disabled]="isRestoring()"
+            (click)="back()"
+          >
+            {{ 'common.back' | translate }}
+          </button>
+          <button
+            pButton
+            type="button"
+            severity="danger"
+            [loading]="isRestoring()"
+            (click)="confirm()"
+          >
+            <i class="pi pi-history"></i>{{ 'settings.restore.confirmButton' | translate }}
+          </button>
+        </div>
+      }
+    }
+
+    <!-- ---------- Done ---------- -->
+    @case ('done') {
+      @if (result(); as r) {
+        <p>{{ 'settings.restore.doneMessage' | translate }}</p>
+        @if (r.requiresUnlock) {
+          <p class="field-hint">{{ 'settings.restore.unlockNote' | translate }}</p>
+        }
+        @if (r.safetyBackupPath) {
+          <p class="field-hint">
+            {{ 'settings.restore.undoNote' | translate }}
+            <code class="mono">{{ r.safetyBackupPath }}</code>
+          </p>
+        }
+        <div class="dialog-actions">
+          <button pButton type="button" (click)="reloadApp()">
+            <i class="pi pi-refresh"></i>{{ 'settings.restore.reloadButton' | translate }}
+          </button>
+        </div>
+      }
+    }
+  }
+</p-dialog>

@@ -1,0 +1,109 @@
+<h1 class="page-title">{{ 'dashboard.title' | translate }}</h1>
+
+@if (summary(); as s) {
+  <div class="stat-grid">
+    <p-card styleClass="stat-card">
+      <div class="stat-value">{{ s.totalEndpoints }}</div>
+      <div class="stat-label">{{ 'dashboard.totalEndpoints' | translate }}</div>
+    </p-card>
+    <p-card styleClass="stat-card stat-success">
+      <div class="stat-value">{{ s.healthyCount }}</div>
+      <div class="stat-label">{{ 'dashboard.healthy' | translate }}</div>
+    </p-card>
+    <p-card styleClass="stat-card stat-danger">
+      <div class="stat-value">{{ s.corruptedCount }}</div>
+      <div class="stat-label">{{ 'dashboard.corrupted' | translate }}</div>
+    </p-card>
+    <p-card styleClass="stat-card stat-warn">
+      <div class="stat-value">{{ s.unreachableCount }}</div>
+      <div class="stat-label">{{ 'dashboard.unreachable' | translate }}</div>
+    </p-card>
+    <p-card styleClass="stat-card">
+      <div class="stat-value">{{ s.activeProjects }}/{{ s.totalProjects }}</div>
+      <div class="stat-label">{{ 'dashboard.totalProjects' | translate }}</div>
+    </p-card>
+    <p-card styleClass="stat-card">
+      <div class="stat-value">{{ s.enabledCronJobs }}</div>
+      <div class="stat-label">{{ 'dashboard.activeCronJobs' | translate }}</div>
+    </p-card>
+  </div>
+
+  <div class="section-header">
+    <h2>{{ 'dashboard.endpointUptime' | translate }}</h2>
+  </div>
+
+  @if (uptimeRows().length === 0) {
+    <p class="empty-hint">{{ 'common.noResults' | translate }}</p>
+  } @else {
+    <p-table [value]="uptimeRows()" dataKey="endpointId" class="uptime-table">
+      <ng-template #header>
+        <tr>
+          <th>{{ 'dashboard.endpoint' | translate }}</th>
+          <th>{{ 'dashboard.uptime24h' | translate }}</th>
+          <th>{{ 'dashboard.uptime7d' | translate }}</th>
+          <th>{{ 'dashboard.uptime30d' | translate }}</th>
+          <th>{{ 'dashboard.latency24h' | translate }}</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-row>
+        <tr>
+          <td>{{ row.name }}</td>
+          <td [class]="uptimeClass(row.uptimeDay)">
+            {{ row.uptimeDay === null ? '—' : row.uptimeDay + '%' }}
+          </td>
+          <td [class]="uptimeClass(row.uptimeWeek)">
+            {{ row.uptimeWeek === null ? '—' : row.uptimeWeek + '%' }}
+          </td>
+          <td [class]="uptimeClass(row.uptimeMonth)">
+            {{ row.uptimeMonth === null ? '—' : row.uptimeMonth + '%' }}
+          </td>
+          <td class="latency-cell">
+            @if (row.sparkline) {
+              <svg class="sparkline" viewBox="0 0 120 28" aria-hidden="true">
+                <polyline
+                  [attr.points]="row.sparkline"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+              </svg>
+              <span>{{ row.avgLatencyMs }} ms</span>
+            } @else {
+              —
+            }
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  }
+
+  <div class="section-header">
+    <h2>{{ 'dashboard.recentRuns' | translate }}</h2>
+    <a routerLink="/monitoring/check-runs">{{ 'dashboard.viewAll' | translate }}</a>
+  </div>
+
+  @if (s.recentCheckRuns.length === 0) {
+    <p class="empty-hint">{{ 'common.noResults' | translate }}</p>
+  } @else {
+    <div class="run-list">
+      @for (run of s.recentCheckRuns; track run.id) {
+        <div class="run-row">
+          <p-tag [severity]="resultSeverity(run)" [value]="(run.startedAt | date: 'short') ?? ''" />
+          <span class="run-summary">
+            {{ run.healthyCount }}/{{ run.totalCount }} {{ 'dashboard.healthy' | translate }}
+          </span>
+          @if (run.corruptedCount > 0) {
+            <span class="run-detail run-detail-danger"
+              >{{ run.corruptedCount }} {{ 'checkRuns.resultCorrupted' | translate }}</span
+            >
+          }
+          @if (run.unreachableCount > 0) {
+            <span class="run-detail run-detail-danger"
+              >{{ run.unreachableCount }} {{ 'checkRuns.resultUnreachable' | translate }}</span
+            >
+          }
+        </div>
+      }
+    </div>
+  }
+}

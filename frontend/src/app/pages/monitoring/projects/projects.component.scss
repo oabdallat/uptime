@@ -1,0 +1,24 @@
+.actions-cell {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.1rem;
+  white-space: nowrap;
+}
+
+.clickable-row {
+  cursor: pointer;
+}
+
+.project-name {
+  font-weight: 600;
+}
+
+.project-description {
+  color: var(--p-text-muted-color);
+  font-size: 0.85rem;
+  margin-block-start: 0.15rem;
+}
+
+.form-row.env-row {
+  grid-template-columns: 1fr 2fr;
+}

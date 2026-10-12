@@ -1,0 +1,22 @@
+.uptime-good {
+  color: var(--p-green-500);
+}
+.uptime-warn {
+  color: var(--p-orange-500);
+}
+.uptime-bad {
+  color: var(--p-red-500);
+}
+
+.latency-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--p-text-muted-color);
+}
+
+.sparkline {
+  width: 120px;
+  height: 28px;
+  color: var(--p-primary-color);
+}

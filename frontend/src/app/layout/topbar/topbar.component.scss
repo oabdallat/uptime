@@ -1,0 +1,26 @@
+:host {
+  display: block;
+}
+
+::ng-deep .topbar {
+  padding: 0.4rem 1rem;
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.lang-toggle {
+  font-weight: 700;
+  font-size: 0.8rem;
+}

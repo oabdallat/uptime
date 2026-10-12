@@ -1,0 +1,21 @@
+@if (snapshot().invalid && snapshot().touched) {
+  <span class="field-error">
+    @if (snapshot().errors?.['required']) {
+      {{ 'validations.required' | translate }}
+    } @else if (snapshot().errors?.['email']) {
+      {{ 'validations.email' | translate }}
+    } @else if (snapshot().errors?.['min']) {
+      {{ 'validations.min' | translate: { min: snapshot().errors?.['min']?.min } }}
+    } @else if (snapshot().errors?.['max']) {
+      {{ 'validations.max' | translate: { max: snapshot().errors?.['max']?.max } }}
+    } @else if (snapshot().errors?.['minlength']) {
+      {{ 'validations.minlength' | translate: { requiredLength: snapshot().errors?.['minlength']?.requiredLength } }}
+    } @else if (snapshot().errors?.['maxlength']) {
+      {{ 'validations.maxlength' | translate: { requiredLength: snapshot().errors?.['maxlength']?.requiredLength } }}
+    } @else if (snapshot().errors?.['pattern']) {
+      {{ 'validations.pattern' | translate }}
+    } @else if (snapshot().errors?.['mismatch']) {
+      {{ 'validations.mismatch' | translate }}
+    }
+  </span>
+}

@@ -1,0 +1,93 @@
+<p-dialog
+  [(visible)]="visible"
+  [header]="'settings.backup.title' | translate"
+  [modal]="true"
+  [closable]="!isCreating()"
+  [style]="{ width: '36rem' }"
+  (onHide)="onHide()"
+>
+  @if (created(); as file) {
+    <p class="success-note">
+      <i class="pi pi-check-circle"></i>
+      <span>
+        {{ 'settings.backup.created' | translate }}<br />
+        <code class="mono">{{ file.path }}</code>
+      </span>
+    </p>
+    <div class="dialog-actions">
+      <button pButton type="button" (click)="visible.set(false)">
+        {{ 'settings.transfer.done' | translate }}
+      </button>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="create()" class="form-grid">
+      <p class="field-hint">{{ 'settings.backup.hint' | translate }}</p>
+
+      <div class="form-field">
+        <label>{{ 'settings.backup.folder' | translate }}</label>
+        <app-path-input
+          formControlName="directory"
+          mode="directory"
+          [placeholder]="'settings.backup.folderPlaceholder' | translate"
+        />
+        <app-validation-message [fcontrol]="form.get('directory')" />
+      </div>
+
+      <div class="category-row">
+        <p-checkbox formControlName="encrypt" [binary]="true" inputId="backup-encrypt" />
+        <div class="category-text">
+          <label for="backup-encrypt">{{ 'settings.backup.encrypt' | translate }}</label>
+          <span class="field-hint">{{ 'settings.backup.encryptHint' | translate }}</span>
+        </div>
+      </div>
+
+      @if (form.value.encrypt) {
+      <div class="form-row">
+        <div class="form-field">
+          <label>{{ 'settings.transfer.password' | translate }}</label>
+          <input
+            pInputText
+            type="password"
+            formControlName="password"
+            autocomplete="new-password"
+          />
+          <app-validation-message [fcontrol]="form.get('password')" />
+        </div>
+        <div class="form-field">
+          <label>{{ 'settings.transfer.confirmPassword' | translate }}</label>
+          <input
+            pInputText
+            type="password"
+            formControlName="confirmPassword"
+            autocomplete="new-password"
+          />
+          <app-validation-message [fcontrol]="form.get('confirmPassword')" />
+        </div>
+      </div>
+      <span class="field-hint">{{
+        'settings.backup.passwordHint' | translate: { min: minPasswordLength }
+      }}</span>
+      } @else {
+        <p class="warning-note">
+          <i class="pi pi-exclamation-triangle"></i>
+          <span>{{ 'settings.backup.unencryptedWarning' | translate }}</span>
+        </p>
+      }
+
+      <div class="dialog-actions">
+        <button
+          pButton
+          type="button"
+          class="p-button-text"
+          [disabled]="isCreating()"
+          (click)="visible.set(false)"
+        >
+          {{ 'common.cancel' | translate }}
+        </button>
+        <button pButton type="submit" [loading]="isCreating()">
+          <i class="pi pi-download"></i>{{ 'settings.backup.createButton' | translate }}
+        </button>
+      </div>
+    </form>
+  }
+</p-dialog>

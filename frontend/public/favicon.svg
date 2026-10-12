@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>Uptime</title>
+  <path fill="#10b981" d="M224,128 A96,96 0 1 1 128,32 A18,18 0 0 1 128,68 A60,60 0 1 0 188,128 A18,18 0 0 1 224,128 Z"/>
+  <circle fill="#10b981" cx="183.15" cy="72.85" r="24"/>
+</svg>

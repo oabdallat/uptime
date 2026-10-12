@@ -1,0 +1,39 @@
+<div class="settings-page">
+  <header class="page-head">
+    <h1 class="page-title">{{ 'settings.monitoringSection' | translate }}</h1>
+    <p class="page-subtitle">{{ 'settings.monitoringSubtitle' | translate }}</p>
+  </header>
+
+  <form [formGroup]="form" (ngSubmit)="save()" class="form-grid">
+    <section class="settings-card form-grid">
+      <h2 class="card-title">{{ 'settings.monitoringHistoryTitle' | translate }}</h2>
+      <div class="form-row">
+        <div class="form-field">
+          <label>{{ 'settings.retentionDays' | translate }}</label>
+          <p-inputnumber formControlName="checkRunRetentionDays" [min]="1" [useGrouping]="false" />
+          <app-validation-message [fcontrol]="form.get('checkRunRetentionDays')" />
+        </div>
+        <div class="form-field">
+          <label>{{ 'settings.defaultTimeout' | translate }}</label>
+          <p-inputnumber
+            formControlName="defaultEndpointTimeoutSeconds"
+            [min]="1"
+            [useGrouping]="false"
+          />
+          <app-validation-message [fcontrol]="form.get('defaultEndpointTimeoutSeconds')" />
+        </div>
+      </div>
+    </section>
+
+    @if (isDirty() || isSaving()) {
+      <div class="save-bar">
+        <span class="save-status is-dirty" aria-live="polite">
+          <i class="pi pi-circle-fill"></i>{{ 'settings.unsavedChanges' | translate }}
+        </span>
+        <button pButton type="submit" [loading]="isSaving()">
+          {{ 'settings.saveMonitoring' | translate }}
+        </button>
+      </div>
+    }
+  </form>
+</div>

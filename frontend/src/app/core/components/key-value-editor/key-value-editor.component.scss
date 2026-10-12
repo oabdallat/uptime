@@ -1,0 +1,24 @@
+.kv-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.kv-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+
+  .kv-key {
+    flex: 0 0 35%;
+  }
+
+  .kv-value {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+.kv-add {
+  align-self: flex-start;
+}

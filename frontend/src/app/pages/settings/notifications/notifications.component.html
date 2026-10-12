@@ -1,0 +1,221 @@
+<div class="settings-page">
+  <header class="page-head">
+    <h1 class="page-title">{{ 'settings.notificationsSection' | translate }}</h1>
+    <p class="page-subtitle">{{ 'settings.notificationsSubtitle' | translate }}</p>
+  </header>
+
+  <form [formGroup]="form" (ngSubmit)="save()" class="form-grid">
+    <section class="settings-card form-grid">
+      <h2 class="card-title">{{ 'settings.notificationChannelsTitle' | translate }}</h2>
+
+      <div class="form-field">
+        <div class="checkbox-row">
+          <p-checkbox formControlName="osEnabled" [binary]="true" inputId="osEnabled" />
+          <label for="osEnabled">{{ 'settings.osNotifications' | translate }}</label>
+        </div>
+        <span class="field-hint">{{ 'settings.osNotificationsHint' | translate }}</span>
+        <div>
+          <button
+            pButton
+            type="button"
+            class="p-button-outlined"
+            [loading]="isTestingOs()"
+            (click)="sendTestOs()"
+          >
+            {{ 'settings.sendTestOs' | translate }}
+          </button>
+        </div>
+        @if (osTestResult(); as r) {
+          <p-message [severity]="r.ok ? 'success' : 'warn'">{{ r.message }}</p-message>
+        }
+      </div>
+
+      <div class="form-field">
+        <div class="checkbox-row">
+          <p-checkbox formControlName="emailEnabled" [binary]="true" inputId="emailEnabled" />
+          <label for="emailEnabled">{{ 'settings.emailNotifications' | translate }}</label>
+        </div>
+        <label>{{ 'settings.recipients' | translate }}</label>
+        <p-inputtags
+          formControlName="emailRecipients"
+          [placeholder]="'settings.recipientsPlaceholder' | translate"
+          class="full-width"
+        />
+      </div>
+    </section>
+
+    <section class="settings-card form-grid">
+      <h2 class="card-title">{{ 'settings.notificationRepeatTitle' | translate }}</h2>
+      <div class="form-field">
+        <label>{{ 'settings.renotifyAfterHours' | translate }}</label>
+        <p-inputnumber
+          formControlName="renotifyAfterHours"
+          [min]="1"
+          [max]="720"
+          [useGrouping]="false"
+        />
+        <span class="field-hint">{{ 'settings.renotifyHint' | translate }}</span>
+        <app-validation-message [fcontrol]="form.get('renotifyAfterHours')" />
+      </div>
+    </section>
+
+    <section class="settings-card">
+      <h2 class="card-title">{{ 'settings.emailSection' | translate }}</h2>
+      <div class="action-row">
+        <span class="action-icon"><i class="pi pi-envelope"></i></span>
+        <div class="action-text">
+          <span class="action-title">
+            @if (settings()?.smtpHost; as host) {
+              <span class="mono">{{ host }}:{{ settings()?.smtpPort }}</span>
+            } @else {
+              {{ 'settings.statusNotConfigured' | translate }}
+            }
+          </span>
+          <span class="field-hint">{{ 'settings.emailHint' | translate }}</span>
+        </div>
+        @if (settings(); as s) {
+          <p-tag
+            [severity]="s.isEmailConfigured ? 'success' : 'secondary'"
+            [value]="
+              (s.isEmailConfigured ? 'settings.statusConfigured' : 'settings.statusNotConfigured')
+                | translate
+            "
+          />
+        }
+        <button pButton type="button" class="p-button-outlined" (click)="openEmailDialog()">
+          {{ 'settings.configureEmail' | translate }}
+        </button>
+      </div>
+    </section>
+
+    @if (isDirty() || isSaving()) {
+      <div class="save-bar">
+        <span class="save-status is-dirty" aria-live="polite">
+          <i class="pi pi-circle-fill"></i>{{ 'settings.unsavedChanges' | translate }}
+        </span>
+        <button pButton type="submit" [loading]="isSaving()">
+          {{ 'settings.saveNotifications' | translate }}
+        </button>
+      </div>
+    }
+  </form>
+</div>
+
+<p-dialog
+  [(visible)]="emailDialogOpen"
+  [header]="'settings.emailSection' | translate"
+  [modal]="true"
+  [closable]="!isSavingEmail()"
+  [style]="{ width: '40rem' }"
+>
+  <form [formGroup]="emailForm" (ngSubmit)="saveEmail()" class="form-grid">
+    <div class="dialog-group">
+      <span class="field-hint">{{ 'settings.emailHint' | translate }}</span>
+      <div class="form-row">
+        <div class="form-field">
+          <label>{{ 'settings.smtpHost' | translate }}</label>
+          <input
+            pInputText
+            formControlName="smtpHost"
+            placeholder="smtp.example.com"
+            autocomplete="off"
+          />
+        </div>
+        <div class="form-field">
+          <label>{{ 'settings.smtpPort' | translate }}</label>
+          <p-inputnumber formControlName="smtpPort" [useGrouping]="false" [min]="1" [max]="65535" />
+          <app-validation-message [fcontrol]="emailForm.get('smtpPort')" />
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label>{{ 'settings.smtpSecurity' | translate }}</label>
+        <p-select
+          formControlName="smtpSecurity"
+          [options]="securityOptions"
+          optionLabel="label"
+          optionValue="value"
+          appendTo="body"
+        />
+      </div>
+    </div>
+
+    <div class="dialog-group">
+      <h2 class="card-title">{{ 'settings.emailAuthTitle' | translate }}</h2>
+      <div class="form-row">
+        <div class="form-field">
+          <label>{{ 'settings.smtpUsername' | translate }}</label>
+          <input pInputText formControlName="smtpUsername" autocomplete="off" />
+        </div>
+        <div class="form-field">
+          <label>{{ 'settings.smtpPassword' | translate }}</label>
+          <input
+            pInputText
+            type="password"
+            formControlName="smtpPassword"
+            autocomplete="new-password"
+            [placeholder]="
+              (settings()?.hasSmtpPassword ? 'settings.smtpPasswordPlaceholder' : '') | translate
+            "
+          />
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label>{{ 'settings.senderEmail' | translate }}</label>
+        <input pInputText formControlName="senderEmail" placeholder="alerts@example.com" />
+        <span class="field-hint">{{ 'settings.senderEmailHint' | translate }}</span>
+        <app-validation-message [fcontrol]="emailForm.get('senderEmail')" />
+      </div>
+    </div>
+
+    <div class="dialog-group">
+      <h2 class="card-title">{{ 'settings.testEmailTitle' | translate }}</h2>
+      <span class="field-hint">{{ 'settings.testEmailHint' | translate }}</span>
+      <div class="form-row">
+        <div class="form-field">
+          <input
+            pInputText
+            formControlName="testRecipient"
+            [placeholder]="'settings.testRecipient' | translate"
+          />
+          <app-validation-message [fcontrol]="emailForm.get('testRecipient')" />
+        </div>
+        <button
+          pButton
+          type="button"
+          class="p-button-outlined align-start"
+          [loading]="isTesting()"
+          (click)="sendTest()"
+        >
+          {{ 'settings.sendTestEmail' | translate }}
+        </button>
+      </div>
+      @if (testResult(); as r) {
+        <p-message [severity]="r.ok ? 'success' : 'error'">
+          {{ r.message }}
+          @if (r.detail) {
+            <span class="field-hint mono"
+              >{{ 'settings.serverSaid' | translate }} {{ r.detail }}</span
+            >
+          }
+        </p-message>
+      }
+    </div>
+
+    <div class="dialog-actions">
+      <button
+        pButton
+        type="button"
+        class="p-button-text"
+        [disabled]="isSavingEmail()"
+        (click)="emailDialogOpen.set(false)"
+      >
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button pButton type="submit" [loading]="isSavingEmail()">
+        {{ 'common.save' | translate }}
+      </button>
+    </div>
+  </form>
+</p-dialog>

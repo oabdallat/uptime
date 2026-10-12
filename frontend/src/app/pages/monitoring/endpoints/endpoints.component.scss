@@ -1,0 +1,73 @@
+.mono {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.85rem;
+}
+
+.actions-cell {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.1rem;
+  white-space: nowrap;
+}
+
+.method-badge {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  background: var(--p-content-hover-background);
+}
+
+.filter-tag {
+  display: inline-block;
+  margin-bottom: 1rem;
+}
+
+.checkbox-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: 1.5rem 0.75rem;
+
+  h2, h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0;
+  }
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-start: 0.5rem;
+}
+
+.test-response {
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-content-border-radius);
+  padding: 0.75rem 1rem;
+  margin-block: 0.75rem;
+
+  .section-header {
+    margin-block-start: 0;
+  }
+}
+
+.test-response-body {
+  max-height: 16rem;
+  overflow: auto;
+  background: var(--p-content-background);
+  border-radius: var(--p-content-border-radius);
+  padding: 0.75rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

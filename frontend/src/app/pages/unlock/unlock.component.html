@@ -1,0 +1,102 @@
+<div class="unlock-page">
+  <div class="unlock-card">
+    <div class="brand">
+      <app-logo size="1.75rem" />
+      <span>{{ 'common.appName' | translate }}</span>
+    </div>
+
+    @if (connectionError()) {
+      <h1>{{ 'unlock.connectionErrorTitle' | translate }}</h1>
+      <p class="subtitle">{{ 'unlock.connectionErrorSubtitle' | translate }}</p>
+      <button pButton type="button" class="full-width" (click)="loadStatus()">
+        {{ 'common.refresh' | translate }}
+      </button>
+    } @else if (status()?.keyError) {
+      <h1>{{ 'unlock.keyErrorTitle' | translate }}</h1>
+      <p class="subtitle">{{ 'unlock.keyErrorMessage' | translate }}</p>
+      <button pButton type="button" class="full-width" (click)="loadStatus()">
+        {{ 'common.refresh' | translate }}
+      </button>
+    } @else if (status()?.unlockMethod === 'windows') {
+      <h1>{{ 'unlock.windowsTitle' | translate }}</h1>
+      <p class="subtitle">{{ 'unlock.windowsSubtitle' | translate }}</p>
+      <button
+        pButton
+        type="button"
+        class="full-width"
+        [loading]="isBusy()"
+        (click)="unlockWithWindows()"
+      >
+        {{ 'unlock.windowsButton' | translate }}
+      </button>
+    } @else if (status()?.isProtected) {
+      <h1>{{ 'unlock.title' | translate }}</h1>
+      <p class="subtitle">{{ 'unlock.subtitle' | translate }}</p>
+
+      <form [formGroup]="unlockForm" (ngSubmit)="unlock()">
+        <p-password
+          formControlName="password"
+          [feedback]="false"
+          [toggleMask]="true"
+          [placeholder]="'unlock.passwordPlaceholder' | translate"
+          styleClass="full-width"
+          inputStyleClass="full-width"
+        />
+        <app-validation-message [fcontrol]="unlockForm.get('password')" />
+
+        @if (errorMessage()) {
+          <p-message severity="error" styleClass="full-width">{{
+            errorMessage()! | translate
+          }}</p-message>
+        }
+
+        <button pButton type="submit" class="full-width" [loading]="isBusy()">
+          {{ 'unlock.unlockButton' | translate }}
+        </button>
+      </form>
+    } @else {
+      <h1>{{ 'unlock.setupTitle' | translate }}</h1>
+      <p class="subtitle">{{ 'unlock.setupSubtitle' | translate }}</p>
+
+      <form [formGroup]="setupForm" (ngSubmit)="setupPassword()">
+        <p-password
+          formControlName="newPassword"
+          [toggleMask]="true"
+          [placeholder]="'unlock.newPasswordPlaceholder' | translate"
+          styleClass="full-width"
+          inputStyleClass="full-width"
+        />
+        <app-validation-message [fcontrol]="setupForm.get('newPassword')" />
+
+        @if (errorMessage()) {
+          <p-message severity="error" styleClass="full-width">{{
+            errorMessage()! | translate
+          }}</p-message>
+        }
+
+        <button pButton type="submit" class="full-width" [loading]="isBusy()">
+          {{ 'unlock.setupButton' | translate }}
+        </button>
+        @if (windowsLock()?.isAvailable) {
+          <div class="or-divider">
+            <span>{{ 'unlock.or' | translate }}</span>
+          </div>
+          <button
+            pButton
+            type="button"
+            class="p-button-outlined full-width"
+            [disabled]="isBusy()"
+            (click)="setupWindowsLock()"
+          >
+            <i class="pi pi-microsoft"></i>{{ 'unlock.useWindowsLock' | translate }}
+          </button>
+          <p class="hint">{{ 'unlock.useWindowsLockHint' | translate }}</p>
+        }
+        <button pButton type="button" class="p-button-text full-width" (click)="skipSetup()">
+          {{ 'unlock.skipSetup' | translate }}
+        </button>
+        <p class="hint">{{ 'unlock.skipHint' | translate }}</p>
+      </form>
+    }
+  </div>
+</div>

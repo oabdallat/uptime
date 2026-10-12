@@ -1,0 +1,81 @@
+<div class="settings-page">
+  <header class="page-head">
+    <h1 class="page-title">{{ 'settings.dataSection' | translate }}</h1>
+    <p class="page-subtitle">{{ 'settings.dataSubtitle' | translate }}</p>
+  </header>
+
+  <section class="settings-card">
+    <h2 class="card-title">{{ 'settings.dataGroup.transfer' | translate }}</h2>
+    <div class="action-list">
+      <div class="action-row">
+        <span class="action-icon"><i class="pi pi-file-export"></i></span>
+        <div class="action-text">
+          <span class="action-title">{{ 'settings.transfer.exportTitle' | translate }}</span>
+          <span class="field-hint">{{ 'settings.transfer.exportHint' | translate }}</span>
+        </div>
+        <button pButton type="button" class="p-button-outlined" (click)="exportOpen.set(true)">
+          {{ 'settings.transfer.exportButton' | translate }}
+        </button>
+      </div>
+
+      <div class="action-row">
+        <span class="action-icon"><i class="pi pi-file-import"></i></span>
+        <div class="action-text">
+          <span class="action-title">{{ 'settings.transfer.importTitle' | translate }}</span>
+          <span class="field-hint">{{ 'settings.transfer.importHint' | translate }}</span>
+        </div>
+        <button pButton type="button" class="p-button-outlined" (click)="startImport()">
+          {{ 'settings.transfer.importAction' | translate }}
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="settings-card">
+    <h2 class="card-title">{{ 'settings.dataGroup.backup' | translate }}</h2>
+    <div class="action-list">
+      <div class="action-row">
+        <span class="action-icon"><i class="pi pi-shield"></i></span>
+        <div class="action-text">
+          <span class="action-title">{{ 'settings.backup.title' | translate }}</span>
+          <span class="field-hint">{{ 'settings.backup.summary' | translate }}</span>
+        </div>
+        <button pButton type="button" class="p-button-outlined" (click)="backupOpen.set(true)">
+          {{ 'settings.backup.createButton' | translate }}
+        </button>
+      </div>
+
+      <div class="action-row">
+        <span class="action-icon"><i class="pi pi-history"></i></span>
+        <div class="action-text">
+          <span class="action-title">{{ 'settings.restore.title' | translate }}</span>
+          <span class="field-hint">{{ 'settings.restore.summary' | translate }}</span>
+        </div>
+        <button pButton type="button" class="p-button-outlined" (click)="restoreOpen.set(true)">
+          {{ 'settings.restore.action' | translate }}
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="settings-card">
+    <h2 class="card-title">{{ 'settings.dataGroup.storage' | translate }}</h2>
+    <div class="action-list">
+      <div class="action-row">
+        <span class="action-icon"><i class="pi pi-folder-open"></i></span>
+        <div class="action-text">
+          <span class="action-title">{{ 'settings.openDataFolder' | translate }}</span>
+          <span class="field-hint">{{ 'settings.openDataFolderHint' | translate }}</span>
+        </div>
+        <button pButton type="button" class="p-button-outlined" (click)="openDataFolder()">
+          {{ 'settings.openDataFolderAction' | translate }}
+        </button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<app-export-dialog [(visible)]="exportOpen" [summary]="summary()" />
+<app-import-dialog (imported)="loadSummary()" />
+<app-backup-dialog [(visible)]="backupOpen" />
+<app-restore-dialog [(visible)]="restoreOpen" />

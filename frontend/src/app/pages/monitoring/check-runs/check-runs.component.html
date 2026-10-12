@@ -1,0 +1,75 @@
+<h1 class="page-title">{{ 'checkRuns.title' | translate }}</h1>
+
+<p-table
+  [value]="items()"
+  [loading]="isLoading()"
+  [paginator]="true"
+  [rows]="pageSize"
+  [totalRecords]="totalCount()"
+  [lazy]="true"
+  (onLazyLoad)="onPageChange($event)"
+  dataKey="id"
+  styleClass="clickable-rows"
+>
+  <ng-template #header>
+    <tr>
+      <th>{{ 'checkRuns.startedAt' | translate }}</th>
+      <th>{{ 'checkRuns.cronJob' | translate }}</th>
+      <th>{{ 'checkRuns.totalChecked' | translate }}</th>
+      <th>{{ 'dashboard.healthy' | translate }}</th>
+      <th>{{ 'dashboard.corrupted' | translate }}</th>
+      <th>{{ 'dashboard.unreachable' | translate }}</th>
+      <th></th>
+    </tr>
+  </ng-template>
+  <ng-template #body let-item>
+    <tr (click)="openDetail(item)">
+      <td>{{ item.startedAt | date: 'medium' }}</td>
+      <td>{{ item.cronJobId ? cronJobName(item.cronJobId) : ('checkRuns.adHoc' | translate) }}</td>
+      <td>{{ item.totalCount }}</td>
+      <td>{{ item.healthyCount }}</td>
+      <td>{{ item.corruptedCount }}</td>
+      <td>{{ item.unreachableCount }}</td>
+      <td>
+        <p-tag [severity]="runSeverity(item)" [value]="runSeverity(item) === 'success' ? ('dashboard.healthy' | translate) : ('!' + (item.corruptedCount + item.unreachableCount))" />
+      </td>
+    </tr>
+  </ng-template>
+  <ng-template #emptymessage>
+    @if (!isLoading()) {
+      <tr>
+        <td colspan="7" class="empty-hint">{{ 'common.noResults' | translate }}</td>
+      </tr>
+    }
+  </ng-template>
+</p-table>
+
+<p-dialog
+  [visible]="showDetail()"
+  (visibleChange)="showDetail.set($event)"
+  [header]="'checkRuns.results' | translate"
+  [modal]="true"
+  [style]="{ width: '40rem' }"
+>
+  @if (detail(); as d) {
+    <div class="detail-summary">
+      <span>{{ d.startedAt | date: 'medium' }}</span>
+      <span>{{ d.healthyCount }}/{{ d.totalCount }} {{ 'dashboard.healthy' | translate }}</span>
+    </div>
+    <div class="result-list">
+      @for (result of d.results; track result.id) {
+        <div class="result-row">
+          <p-tag [severity]="resultSeverity(result.status)" [value]="resultLabelKey(result.status) | translate" />
+          <span class="result-endpoint">{{ endpointName(result.endpointId) }}</span>
+          <span class="result-meta">{{ result.httpStatus ?? '—' }} · {{ result.durationMs ?? '—' }} ms</span>
+          @if (result.error) {
+            <span class="result-error">{{ result.error }}</span>
+          }
+        </div>
+      }
+    </div>
+  }
+  <ng-template #footer>
+    <button pButton type="button" (click)="closeDetail()">{{ 'common.close' | translate }}</button>
+  </ng-template>
+</p-dialog>

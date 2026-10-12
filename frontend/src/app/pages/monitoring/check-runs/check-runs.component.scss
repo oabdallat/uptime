@@ -1,0 +1,45 @@
+::ng-deep .clickable-rows tbody tr {
+  cursor: pointer;
+}
+
+.detail-summary {
+  display: flex;
+  justify-content: space-between;
+  color: var(--p-text-muted-color);
+  font-size: 0.875rem;
+  margin-bottom: 1rem;
+}
+
+.result-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.result-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-content-border-radius);
+  font-size: 0.875rem;
+  flex-wrap: wrap;
+}
+
+.result-endpoint {
+  font-weight: 600;
+}
+
+.result-meta {
+  color: var(--p-text-muted-color);
+  font-size: 0.8rem;
+}
+
+.result-error {
+  flex-basis: 100%;
+  color: var(--p-red-500);
+  font-size: 0.8rem;
+}
