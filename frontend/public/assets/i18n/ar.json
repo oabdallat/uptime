@@ -51,6 +51,12 @@
     "pattern": "هذه القيمة ليست بالتنسيق المتوقع.",
     "mismatch": "القيمتان غير متطابقتين."
   },
+  "window": {
+    "minimize": "تصغير",
+    "maximize": "تكبير",
+    "restore": "استعادة",
+    "close": "إغلاق"
+  },
   "nav": {
     "sectionMonitoring": "المراقبة",
     "sectionSettings": "الإعدادات",
@@ -65,8 +71,21 @@
     "settingsNotifications": "الإشعارات",
     "settingsSecurity": "الأمان",
     "settingsGeneral": "عام",
+    "settingsAbout": "حول",
     "lock": "قفل الخزنة",
     "backToMonitoring": "العودة إلى المراقبة"
+  },
+  "about": {
+    "title": "حول",
+    "subtitle": "الإصدار والشيفرة المصدرية والترخيص.",
+    "tagline": "لوحة تحكم شخصية لمشاريعك.",
+    "version": "الإصدار",
+    "projectTitle": "المشروع",
+    "source": "الشيفرة المصدرية",
+    "issues": "الملاحظات",
+    "issuesLink": "أبلغ عن مشكلة أو اقترح فكرة",
+    "license": "الترخيص",
+    "licenseName": "رخصة PolyForm للاستخدام غير التجاري 1.0.0"
   },
   "unlock": {
     "connectionErrorTitle": "تعذّر الاتصال بالخادم",
@@ -107,7 +126,20 @@
     "uptime24h": "الجاهزية 24 ساعة",
     "uptime7d": "الجاهزية 7 أيام",
     "uptime30d": "الجاهزية 30 يوماً",
-    "latency24h": "زمن الاستجابة (24 ساعة)"
+    "latency24h": "زمن الاستجابة (24 ساعة)",
+    "lastCheck": "آخر فحص",
+    "allOperational": "جميع الأنظمة تعمل",
+    "needAttention": "تحتاج إلى انتباه: {{count}}",
+    "setupTitle": "ابدأ من هنا",
+    "setupSubtitle": "ثلاث خطوات حتى أول فحص للحالة.",
+    "stepProject": "أنشئ مشروعاً",
+    "stepProjectHint": "اجمع البيئات ونقاط النهاية التي تريد مراقبتها.",
+    "stepEndpoint": "أضف نقطة نهاية",
+    "stepEndpointHint": "حدّد العنوان والحالة المتوقعة وطريقة التحقق من الاستجابة.",
+    "stepSchedule": "جدول الفحوصات",
+    "stepScheduleHint": "شغّلها على فترات أو في أوقات محددة، وسيصلك تنبيه عند فشل أي منها.",
+    "stepOpen": "فتح",
+    "stepDone": "تم"
   },
   "projects": {
     "title": "المشاريع",
@@ -266,6 +298,7 @@
     "resultHealthy": "سليمة",
     "resultCorrupted": "معطوبة",
     "resultUnreachable": "غير متاحة",
+    "runFailed": "فشل {{count}}",
     "resultSkippedLocked": "تم التخطي (الخزنة مقفلة)"
   },
   "settings": {
@@ -285,16 +318,30 @@
     "notificationChannelsTitle": "طريقة التنبيه",
     "osNotifications": "عرض إشعار في ويندوز",
     "osNotificationsHint": "يظهر من أيقونة Uptime في شريط المهام. إن لم يظهر، تحقق من أن إشعارات ويندوز ومساعد التركيز تسمح بذلك.",
-    "sendTestOs": "إرسال إشعار تجريبي",
-    "testOsSent": "أُرسل الإشعار. إن لم يظهر، تحقق من إعدادات إشعارات ويندوز.",
-    "testOsUnavailable": "تعذّر على Uptime عرض الإشعار. تعمل الإشعارات فقط في تطبيق سطح المكتب.",
     "emailNotifications": "إرسال بريد إلكتروني",
+    "emailNotificationsHint": "تُرسل التنبيهات من حساب SMTP المضبوط أدناه.",
+    "emailNotificationsNeedsSetup": "اضبط خادم البريد أدناه لتفعيل هذا الخيار.",
+    "preferencesTitle": "التفضيلات",
+    "themeLabel": "السمة",
+    "themeHint": "اختر مظهر Uptime.",
+    "themeLight": "فاتحة",
+    "themeDark": "داكنة",
+    "fontSize": {
+      "label": "حجم الخط",
+      "hint": "يغيّر حجم النصوص والأزرار والمسافات في التطبيق.",
+      "small": "صغير",
+      "medium": "متوسط",
+      "large": "كبير"
+    },
+    "languageLabel": "اللغة",
+    "languageHint": "اختيار العربية يحوّل التخطيط أيضاً إلى الاتجاه من اليمين إلى اليسار.",
     "notificationRepeatTitle": "تكرار الإشعارات",
     "renotifyAfterHours": "بعد الإعلان عن مشروع، التزم الصمت بشأنه لمدة (ساعات)",
     "renotifyHint": "تُتجاهل أعطال ذلك المشروع حتى تمر هذه المدة، فلا يغمرك انقطاع طويل بالإشعارات.",
     "saveNotifications": "حفظ إعدادات الإشعارات",
     "recipients": "المستلمون",
     "recipientsPlaceholder": "أضف بريدًا إلكترونيًا واضغط Enter",
+    "recipientsHint": "تُرسل تنبيهات الأعطال إلى هذه العناوين عند تفعيل «إرسال بريد إلكتروني».",
     "retentionDays": "الاحتفاظ بسجل الفحوصات لمدة (أيام)",
     "defaultTimeout": "المهلة الافتراضية لنقطة النهاية (ثوانٍ)",
     "configureEmail": "إعداد…",

@@ -1,0 +1,66 @@
+<div class="settings-page">
+  <header class="page-head">
+    <h1 class="page-title">{{ 'about.title' | translate }}</h1>
+    <p class="page-subtitle">{{ 'about.subtitle' | translate }}</p>
+  </header>
+
+  <section class="settings-card about-hero">
+    <app-logo size="3rem" />
+    <div class="about-id">
+      <h2 class="about-name">{{ 'common.appName' | translate }}</h2>
+      <p class="about-tagline">{{ 'about.tagline' | translate }}</p>
+    </div>
+    <span class="about-version"
+      >{{ 'about.version' | translate }} <bdi dir="ltr">{{ version }}</bdi></span
+    >
+  </section>
+
+  <section class="settings-card">
+    <h2 class="card-title">{{ 'about.projectTitle' | translate }}</h2>
+    <dl class="about-list">
+      <div class="about-row">
+        <dt>{{ 'about.source' | translate }}</dt>
+        <dd>
+          <a
+            class="link"
+            [href]="links.repository"
+            target="_blank"
+            rel="noopener noreferrer"
+            (click)="open($event, links.repository)"
+          >
+            <i class="pi pi-github" aria-hidden="true"></i>
+            <bdi dir="ltr">github.com/oabdallat/uptime</bdi>
+          </a>
+        </dd>
+      </div>
+      <div class="about-row">
+        <dt>{{ 'about.issues' | translate }}</dt>
+        <dd>
+          <a
+            class="link"
+            [href]="links.issues"
+            target="_blank"
+            rel="noopener noreferrer"
+            (click)="open($event, links.issues)"
+          >
+            {{ 'about.issuesLink' | translate }}
+          </a>
+        </dd>
+      </div>
+      <div class="about-row">
+        <dt>{{ 'about.license' | translate }}</dt>
+        <dd>
+          <a
+            class="link"
+            [href]="links.license"
+            target="_blank"
+            rel="noopener noreferrer"
+            (click)="open($event, links.license)"
+          >
+            {{ 'about.licenseName' | translate }}
+          </a>
+        </dd>
+      </div>
+    </dl>
+  </section>
+</div>

@@ -1,40 +1,109 @@
-<h1 class="page-title">{{ 'dashboard.title' | translate }}</h1>
+<header class="dash-head">
+  <div>
+    <h1 class="page-title">{{ 'dashboard.title' | translate }}</h1>
+    @if (lastRun(); as run) {
+      <p class="page-subtitle">
+        {{ 'dashboard.lastCheck' | translate }}
+        <bdi dir="ltr">{{ run.startedAt | date: 'medium' }}</bdi>
+      </p>
+    }
+  </div>
+
+  @if (overall(); as o) {
+    <div
+      class="overall"
+      [class.overall-ok]="o.state === 'ok'"
+      [class.overall-bad]="o.state === 'bad'"
+      role="status"
+    >
+      <span
+        class="dot"
+        [class.dot-ok]="o.state === 'ok'"
+        [class.dot-bad]="o.state === 'bad'"
+      ></span>
+      @if (o.state === 'ok') {
+        {{ 'dashboard.allOperational' | translate }}
+      } @else {
+        {{ 'dashboard.needAttention' | translate: { count: o.failing } }}
+      }
+    </div>
+  }
+</header>
 
 @if (summary(); as s) {
-  <div class="stat-grid">
-    <p-card styleClass="stat-card">
-      <div class="stat-value">{{ s.totalEndpoints }}</div>
-      <div class="stat-label">{{ 'dashboard.totalEndpoints' | translate }}</div>
-    </p-card>
-    <p-card styleClass="stat-card stat-success">
-      <div class="stat-value">{{ s.healthyCount }}</div>
-      <div class="stat-label">{{ 'dashboard.healthy' | translate }}</div>
-    </p-card>
-    <p-card styleClass="stat-card stat-danger">
-      <div class="stat-value">{{ s.corruptedCount }}</div>
-      <div class="stat-label">{{ 'dashboard.corrupted' | translate }}</div>
-    </p-card>
-    <p-card styleClass="stat-card stat-warn">
-      <div class="stat-value">{{ s.unreachableCount }}</div>
-      <div class="stat-label">{{ 'dashboard.unreachable' | translate }}</div>
-    </p-card>
-    <p-card styleClass="stat-card">
-      <div class="stat-value">{{ s.activeProjects }}/{{ s.totalProjects }}</div>
-      <div class="stat-label">{{ 'dashboard.totalProjects' | translate }}</div>
-    </p-card>
-    <p-card styleClass="stat-card">
-      <div class="stat-value">{{ s.enabledCronJobs }}</div>
-      <div class="stat-label">{{ 'dashboard.activeCronJobs' | translate }}</div>
-    </p-card>
-  </div>
+  <section class="metrics" [attr.aria-label]="'dashboard.title' | translate">
+    <div class="metric">
+      <span class="metric-value">{{ s.totalEndpoints }}</span>
+      <span class="metric-label">{{ 'dashboard.totalEndpoints' | translate }}</span>
+    </div>
+    <div class="metric">
+      <span class="metric-value">{{ s.healthyCount }}</span>
+      <span class="metric-label"
+        ><span class="dot dot-ok"></span>{{ 'dashboard.healthy' | translate }}</span
+      >
+    </div>
+    <div class="metric">
+      <span class="metric-value" [class.is-bad]="s.corruptedCount > 0">{{ s.corruptedCount }}</span>
+      <span class="metric-label"
+        ><span class="dot dot-bad"></span>{{ 'dashboard.corrupted' | translate }}</span
+      >
+    </div>
+    <div class="metric">
+      <span class="metric-value" [class.is-warn]="s.unreachableCount > 0">{{
+        s.unreachableCount
+      }}</span>
+      <span class="metric-label"
+        ><span class="dot dot-warn"></span>{{ 'dashboard.unreachable' | translate }}</span
+      >
+    </div>
+    <div class="metric">
+      <span class="metric-value"
+        >{{ s.activeProjects }}<span class="metric-of">/{{ s.totalProjects }}</span></span
+      >
+      <span class="metric-label">{{ 'dashboard.totalProjects' | translate }}</span>
+    </div>
+    <div class="metric">
+      <span class="metric-value">{{ s.enabledCronJobs }}</span>
+      <span class="metric-label">{{ 'dashboard.activeCronJobs' | translate }}</span>
+    </div>
+  </section>
 
-  <div class="section-header">
-    <h2>{{ 'dashboard.endpointUptime' | translate }}</h2>
-  </div>
+  @if (needsSetup()) {
+    <section class="onboarding" aria-labelledby="setup-title">
+      <h2 id="setup-title">{{ 'dashboard.setupTitle' | translate }}</h2>
+      <p>{{ 'dashboard.setupSubtitle' | translate }}</p>
+      <ol class="steps">
+        @for (step of steps(); track step.route; let i = $index) {
+          <li class="step" [class.is-done]="step.done">
+            <span class="step-mark" aria-hidden="true">
+              @if (step.done) {
+                <i class="pi pi-check"></i>
+              } @else {
+                {{ i + 1 }}
+              }
+            </span>
+            <div class="step-text">
+              <span class="step-title">{{ step.titleKey | translate }}</span>
+              <span class="step-hint">{{ step.hintKey | translate }}</span>
+            </div>
+            @if (step.done) {
+              <span class="step-done">{{ 'dashboard.stepDone' | translate }}</span>
+            } @else {
+              <a class="step-action" [routerLink]="step.route">{{
+                'dashboard.stepOpen' | translate
+              }}</a>
+            }
+          </li>
+        }
+      </ol>
+    </section>
+  }
 
-  @if (uptimeRows().length === 0) {
-    <p class="empty-hint">{{ 'common.noResults' | translate }}</p>
-  } @else {
+  @if (uptimeRows().length > 0) {
+    <div class="section-header">
+      <h2>{{ 'dashboard.endpointUptime' | translate }}</h2>
+    </div>
+
     <p-table [value]="uptimeRows()" dataKey="endpointId" class="uptime-table">
       <ng-template #header>
         <tr>
@@ -47,63 +116,73 @@
       </ng-template>
       <ng-template #body let-row>
         <tr>
-          <td>{{ row.name }}</td>
+          <td>
+            <span class="endpoint-name">
+              <span class="dot" [class]="'dot ' + rowDot(row)" aria-hidden="true"></span>
+              {{ row.name }}
+            </span>
+          </td>
           <td [class]="uptimeClass(row.uptimeDay)">
-            {{ row.uptimeDay === null ? '—' : row.uptimeDay + '%' }}
+            <bdi dir="ltr">{{ row.uptimeDay === null ? '—' : row.uptimeDay + '%' }}</bdi>
           </td>
           <td [class]="uptimeClass(row.uptimeWeek)">
-            {{ row.uptimeWeek === null ? '—' : row.uptimeWeek + '%' }}
+            <bdi dir="ltr">{{ row.uptimeWeek === null ? '—' : row.uptimeWeek + '%' }}</bdi>
           </td>
           <td [class]="uptimeClass(row.uptimeMonth)">
-            {{ row.uptimeMonth === null ? '—' : row.uptimeMonth + '%' }}
+            <bdi dir="ltr">{{ row.uptimeMonth === null ? '—' : row.uptimeMonth + '%' }}</bdi>
           </td>
-          <td class="latency-cell">
-            @if (row.sparkline) {
-              <svg class="sparkline" viewBox="0 0 120 28" aria-hidden="true">
-                <polyline
-                  [attr.points]="row.sparkline"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                />
-              </svg>
-              <span>{{ row.avgLatencyMs }} ms</span>
-            } @else {
-              —
-            }
+          <td>
+            <div class="latency-cell">
+              @if (row.sparkline) {
+                <svg class="sparkline" viewBox="0 0 120 28" aria-hidden="true">
+                  <polyline
+                    [attr.points]="row.sparkline"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linejoin="round"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              }
+              @if (row.avgLatencyMs !== null) {
+                <bdi dir="ltr">{{ row.avgLatencyMs }} ms</bdi>
+              } @else {
+                —
+              }
+            </div>
           </td>
         </tr>
       </ng-template>
     </p-table>
   }
 
-  <div class="section-header">
-    <h2>{{ 'dashboard.recentRuns' | translate }}</h2>
-    <a routerLink="/monitoring/check-runs">{{ 'dashboard.viewAll' | translate }}</a>
-  </div>
+  @if (s.recentCheckRuns.length > 0) {
+    <div class="section-header">
+      <h2>{{ 'dashboard.recentRuns' | translate }}</h2>
+      <a routerLink="/monitoring/check-runs">{{ 'dashboard.viewAll' | translate }}</a>
+    </div>
 
-  @if (s.recentCheckRuns.length === 0) {
-    <p class="empty-hint">{{ 'common.noResults' | translate }}</p>
-  } @else {
-    <div class="run-list">
+    <ul class="runs">
       @for (run of s.recentCheckRuns; track run.id) {
-        <div class="run-row">
-          <p-tag [severity]="resultSeverity(run)" [value]="(run.startedAt | date: 'short') ?? ''" />
+        <li class="run">
+          <span class="dot" [class]="'dot ' + runDot(run)" aria-hidden="true"></span>
+          <bdi class="run-time" dir="ltr">{{ run.startedAt | date: 'medium' }}</bdi>
           <span class="run-summary">
             {{ run.healthyCount }}/{{ run.totalCount }} {{ 'dashboard.healthy' | translate }}
           </span>
           @if (run.corruptedCount > 0) {
-            <span class="run-detail run-detail-danger"
+            <span class="run-bad"
               >{{ run.corruptedCount }} {{ 'checkRuns.resultCorrupted' | translate }}</span
             >
           }
           @if (run.unreachableCount > 0) {
-            <span class="run-detail run-detail-danger"
+            <span class="run-bad"
               >{{ run.unreachableCount }} {{ 'checkRuns.resultUnreachable' | translate }}</span
             >
           }
-        </div>
+        </li>
       }
-    </div>
+    </ul>
   }
 }

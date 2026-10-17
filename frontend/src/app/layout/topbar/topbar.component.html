@@ -1,37 +1,20 @@
-<p-toolbar styleClass="topbar">
-  <div class="p-toolbar-group-start topbar-brand">
-    <app-logo size="1.4rem" />
-    <span>{{ 'common.appName' | translate }}</span>
-  </div>
-  <div class="p-toolbar-group-end topbar-actions">
-    @if (vaultState.status()?.isProtected) {
-      <button
-        pButton
-        type="button"
-        class="p-button-text p-button-rounded"
-        [pTooltip]="'nav.lock' | translate"
-        (click)="lock()"
-      ><i class="pi pi-lock"></i></button>
-    }
+<div class="topbar-actions">
+  <a
+    pButton
+    routerLink="/settings"
+    class="p-button-text p-button-rounded"
+    [pTooltip]="'nav.settings' | translate"
+    ><i class="pi pi-cog"></i
+  ></a>
+  @if (vaultState.status()?.isProtected) {
     <button
       pButton
       type="button"
-      class="p-button-text p-button-rounded"
-      (click)="theme.toggle()"
-    ><i [class]="theme.isDark() ? 'pi pi-sun' : 'pi pi-moon'"></i></button>
-    <button
-      pButton
-      type="button"
-      class="p-button-text p-button-rounded lang-toggle"
-      (click)="toggleLanguage()"
+      class="p-button-text p-button-rounded lock-button"
+      [pTooltip]="'nav.lock' | translate"
+      (click)="lock()"
     >
-      {{ language.current() === 'en' ? 'AR' : 'EN' }}
+      <i class="pi pi-lock"></i>
     </button>
-    <a
-      pButton
-      routerLink="/settings"
-      class="p-button-text p-button-rounded"
-      [pTooltip]="'nav.settings' | translate"
-    ><i class="pi pi-cog"></i></a>
-  </div>
-</p-toolbar>
+  }
+</div>

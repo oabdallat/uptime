@@ -1,7 +1,9 @@
 <div class="page-header-row">
   <h1 class="page-title">{{ 'cronJobs.title' | translate }}</h1>
   @if (totalCount() > 0) {
-    <button pButton (click)="openCreate()"><i class="pi pi-plus"></i>{{ 'cronJobs.addCronJob' | translate }}</button>
+    <button pButton (click)="openCreate()">
+      <i class="pi pi-plus"></i>{{ 'cronJobs.addCronJob' | translate }}
+    </button>
   }
 </div>
 
@@ -10,7 +12,9 @@
     <i class="pi pi-clock empty-state-icon"></i>
     <h2>{{ 'cronJobs.emptyTitle' | translate }}</h2>
     <p>{{ 'cronJobs.emptyHint' | translate }}</p>
-    <button pButton (click)="openCreate()"><i class="pi pi-plus"></i>{{ 'cronJobs.addCronJob' | translate }}</button>
+    <button pButton (click)="openCreate()">
+      <i class="pi pi-plus"></i>{{ 'cronJobs.addCronJob' | translate }}
+    </button>
   </div>
 } @else {
   <p-table
@@ -47,8 +51,16 @@
             {{ item.endpointCount }} {{ 'nav.endpoints' | translate }}
           }
         </td>
-        <td>{{ item.nextRunAt ? (item.nextRunAt | date: 'short') : ('cronJobs.notScheduled' | translate) }}</td>
-        <td>{{ item.lastRunAt ? (item.lastRunAt | date: 'short') : '—' }}</td>
+        <td>
+          @if (item.nextRunAt) {
+            <bdi dir="ltr">{{ item.nextRunAt | date: 'short' }}</bdi>
+          } @else {
+            {{ 'cronJobs.notScheduled' | translate }}
+          }
+        </td>
+        <td>
+          <bdi dir="ltr">{{ item.lastRunAt ? (item.lastRunAt | date: 'short') : '—' }}</bdi>
+        </td>
         <td>
           <p-tag
             [severity]="item.isEnabled ? 'success' : 'secondary'"
@@ -63,26 +75,36 @@
             [loading]="isRunning() === item.id"
             [pTooltip]="'cronJobs.runNow' | translate"
             (click)="runNow(item)"
-          ><i class="pi pi-play"></i></button>
+          >
+            <i class="pi pi-play"></i>
+          </button>
           <button
             pButton
             type="button"
             class="p-button-text p-button-rounded"
             [pTooltip]="(item.isEnabled ? 'cronJobs.disable' : 'cronJobs.enable') | translate"
             (click)="toggleEnabled(item)"
-          ><i [class]="item.isEnabled ? 'pi pi-pause' : 'pi pi-check'"></i></button>
+          >
+            <i [class]="item.isEnabled ? 'pi pi-pause' : 'pi pi-check'"></i>
+          </button>
           <button
             pButton
             type="button"
             class="p-button-text p-button-rounded"
+            [pTooltip]="'common.edit' | translate"
             (click)="openEdit(item)"
-          ><i class="pi pi-pencil"></i></button>
+          >
+            <i class="pi pi-pencil"></i>
+          </button>
           <button
             pButton
             type="button"
             class="p-button-text p-button-rounded p-button-danger"
+            [pTooltip]="'common.delete' | translate"
             (click)="confirmDelete(item)"
-          ><i class="pi pi-trash"></i></button>
+          >
+            <i class="pi pi-trash"></i>
+          </button>
         </td>
       </tr>
     </ng-template>
@@ -113,7 +135,13 @@
 
     <div class="form-field">
       <label>{{ 'cronJobs.triggerType' | translate }}</label>
-      <p-select formControlName="triggerType" [options]="triggerTypeOptions" optionLabel="label" optionValue="value" appendTo="body" />
+      <p-select
+        formControlName="triggerType"
+        [options]="triggerTypeOptions"
+        optionLabel="label"
+        optionValue="value"
+        appendTo="body"
+      />
       <app-validation-message [fcontrol]="form.get('triggerType')" />
     </div>
 
@@ -121,7 +149,12 @@
       @case (TriggerType.Once) {
         <div class="form-field">
           <label>{{ 'cronJobs.runAt' | translate }}</label>
-          <p-datepicker formControlName="runAt" [showTime]="true" [showIcon]="true" appendTo="body" />
+          <p-datepicker
+            formControlName="runAt"
+            [showTime]="true"
+            [showIcon]="true"
+            appendTo="body"
+          />
         </div>
       }
       @case (TriggerType.Interval) {
@@ -129,11 +162,23 @@
           <label>{{ 'cronJobs.interval' | translate }}</label>
           <div class="interval-grid">
             <div class="interval-unit">
-              <p-inputnumber formControlName="intervalHours" [min]="0" [max]="8760" [useGrouping]="false" [fluid]="true" />
+              <p-inputnumber
+                formControlName="intervalHours"
+                [min]="0"
+                [max]="8760"
+                [useGrouping]="false"
+                [fluid]="true"
+              />
               <span class="field-hint">{{ 'cronJobs.hours' | translate }}</span>
             </div>
             <div class="interval-unit">
-              <p-inputnumber formControlName="intervalMinutes" [min]="0" [max]="59" [useGrouping]="false" [fluid]="true" />
+              <p-inputnumber
+                formControlName="intervalMinutes"
+                [min]="0"
+                [max]="59"
+                [useGrouping]="false"
+                [fluid]="true"
+              />
               <span class="field-hint">{{ 'cronJobs.minutes' | translate }}</span>
             </div>
           </div>
@@ -145,13 +190,18 @@
                 class="p-button-text p-button-sm"
                 [class.preset-active]="intervalTotalSeconds() === preset"
                 (click)="applyIntervalPreset(preset)"
-              >{{ formatInterval(preset) }}</button>
+              >
+                {{ formatInterval(preset) }}
+              </button>
             }
           </div>
           @if (intervalError()) {
             <span class="field-error">{{ 'cronJobs.intervalMin' | translate }}</span>
           } @else {
-            <span class="field-hint">{{ 'cronJobs.intervalSummary' | translate: { value: formatInterval(intervalTotalSeconds()) } }}</span>
+            <span class="field-hint">{{
+              'cronJobs.intervalSummary'
+                | translate: { value: formatInterval(intervalTotalSeconds()) }
+            }}</span>
           }
         </div>
       }
@@ -159,7 +209,13 @@
         <div class="form-row">
           <div class="form-field">
             <label>{{ 'cronJobs.timeOfDay' | translate }}</label>
-            <p-datepicker formControlName="timeOfDay" [timeOnly]="true" hourFormat="24" [showIcon]="true" appendTo="body" />
+            <p-datepicker
+              formControlName="timeOfDay"
+              [timeOnly]="true"
+              hourFormat="24"
+              [showIcon]="true"
+              appendTo="body"
+            />
           </div>
           <ng-container [ngTemplateOutlet]="timezoneField" />
         </div>
@@ -167,12 +223,24 @@
       @case (TriggerType.Weekly) {
         <div class="form-field">
           <label>{{ 'cronJobs.daysOfWeek' | translate }}</label>
-          <p-multiselect formControlName="daysOfWeek" [options]="dayOptions" optionLabel="label" optionValue="value" appendTo="body" />
+          <p-multiselect
+            formControlName="daysOfWeek"
+            [options]="dayOptions"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+          />
         </div>
         <div class="form-row">
           <div class="form-field">
             <label>{{ 'cronJobs.timeOfDay' | translate }}</label>
-            <p-datepicker formControlName="timeOfDay" [timeOnly]="true" hourFormat="24" [showIcon]="true" appendTo="body" />
+            <p-datepicker
+              formControlName="timeOfDay"
+              [timeOnly]="true"
+              hourFormat="24"
+              [showIcon]="true"
+              appendTo="body"
+            />
           </div>
           <ng-container [ngTemplateOutlet]="timezoneField" />
         </div>
@@ -189,31 +257,64 @@
 
     <div class="form-field">
       <label>{{ 'cronJobs.scopeType' | translate }}</label>
-      <p-select formControlName="scopeType" [options]="scopeTypeOptions" optionLabel="label" optionValue="value" appendTo="body" />
+      <p-select
+        formControlName="scopeType"
+        [options]="scopeTypeOptions"
+        optionLabel="label"
+        optionValue="value"
+        appendTo="body"
+      />
       <app-validation-message [fcontrol]="form.get('scopeType')" />
     </div>
     @if (form.value.scopeType === CronJobScope.Project) {
       <div class="form-field">
         <label>{{ 'endpoints.project' | translate }}</label>
-        <p-select formControlName="projectId" [options]="projects()" optionLabel="name" optionValue="id" appendTo="body" />
+        <p-select
+          formControlName="projectId"
+          [options]="projects()"
+          optionLabel="name"
+          optionValue="id"
+          appendTo="body"
+        />
       </div>
     }
     @if (form.value.scopeType === CronJobScope.Endpoints) {
       <div class="form-field">
         <label>{{ 'nav.endpoints' | translate }}</label>
-        <p-multiselect formControlName="endpointIds" [options]="endpointGroups()" [group]="true" optionGroupLabel="label" optionGroupChildren="items" optionLabel="name" optionValue="id" filter="true" appendTo="body" />
+        <p-multiselect
+          formControlName="endpointIds"
+          [options]="endpointGroups()"
+          [group]="true"
+          optionGroupLabel="label"
+          optionGroupChildren="items"
+          optionLabel="name"
+          optionValue="id"
+          filter="true"
+          appendTo="body"
+        />
       </div>
     }
     <ng-template #timezoneField>
       <div class="form-field">
         <label>{{ 'cronJobs.timezone' | translate }}</label>
-        <p-select formControlName="timezone" [options]="timezoneOptions()" optionLabel="label" optionValue="value" appendTo="body" [filter]="true" />
+        <p-select
+          formControlName="timezone"
+          [options]="timezoneOptions()"
+          optionLabel="label"
+          optionValue="value"
+          appendTo="body"
+          [filter]="true"
+        />
         <app-validation-message [fcontrol]="form.get('timezone')" />
       </div>
     </ng-template>
   </form>
   <ng-template #footer>
-    <button pButton type="button" class="p-button-text" (click)="closeModal()">{{ 'common.cancel' | translate }}</button>
-    <button pButton type="button" [loading]="isSaving()" (click)="save()">{{ 'common.save' | translate }}</button>
+    <button pButton type="button" class="p-button-text" (click)="closeModal()">
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button pButton type="button" [loading]="isSaving()" (click)="save()">
+      {{ 'common.save' | translate }}
+    </button>
   </ng-template>
 </p-dialog>

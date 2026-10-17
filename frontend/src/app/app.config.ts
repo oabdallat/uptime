@@ -9,18 +9,18 @@ import { provideAnimationsAsync } from '@angular/platform-browser/animations/asy
 import { provideRouter, withHashLocation } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
-import Aura from '@primeuix/themes/aura';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 
 import { routes } from './app.routes';
 import { ApiBridgeService } from './core/services/api-bridge.service';
 import { LanguageService } from './core/services/language.service';
+import { FontSizeService } from './core/services/font-size.service';
 import { ThemeService } from './core/services/theme.service';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { launchTokenInterceptor } from './core/interceptors/launch-token.interceptor';
 import { lockedInterceptor } from './core/interceptors/locked.interceptor';
-import { PRIMENG_LICENSE_KEY } from './core/constants/license';
+import { AppPreset } from './core/theme/app-preset';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -31,8 +31,7 @@ export const appConfig: ApplicationConfig = {
     ),
     provideAnimationsAsync(),
     providePrimeNG({
-      theme: { preset: Aura, options: { darkModeSelector: '.app-dark', cssLayer: false } },
-      license: PRIMENG_LICENSE_KEY,
+      theme: { preset: AppPreset, options: { darkModeSelector: '.app-dark', cssLayer: false } },
     }),
     provideTranslateService({
       loader: provideTranslateHttpLoader({ prefix: './assets/i18n/', suffix: '.json' }),
@@ -44,6 +43,7 @@ export const appConfig: ApplicationConfig = {
       const bridge = inject(ApiBridgeService);
       const language = inject(LanguageService);
       inject(ThemeService);
+      inject(FontSizeService);
       return Promise.all([bridge.ready(), language.initialize()]);
     }),
   ],

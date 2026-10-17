@@ -1,0 +1,140 @@
+:host {
+  display: contents;
+}
+
+$height: 2rem;
+$edge: 4px;
+$corner: 10px;
+
+.titlebar {
+  display: flex;
+  align-items: stretch;
+  height: $height;
+  flex-shrink: 0;
+  background: var(--p-content-background);
+  border-block-end: 1px solid var(--p-content-border-color);
+  user-select: none;
+}
+
+.titlebar-drag {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--p-text-muted-color);
+}
+
+.titlebar-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.window-controls {
+  display: flex;
+  direction: ltr;
+}
+
+.window-button {
+  width: 2.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--p-text-color);
+  cursor: default;
+  transition: background-color 0.1s;
+
+  svg {
+    width: 0.62rem;
+    height: 0.62rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
+  }
+
+  &:hover {
+    background: var(--p-content-hover-background);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: -2px;
+  }
+}
+
+.window-close:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+
+.resize-edge {
+  position: fixed;
+  z-index: 10000;
+}
+
+.resize-top,
+.resize-bottom {
+  inset-inline: $corner;
+  height: $edge;
+  cursor: ns-resize;
+}
+
+.resize-left,
+.resize-right {
+  inset-block: $corner;
+  width: $edge;
+  cursor: ew-resize;
+}
+
+.resize-top {
+  top: 0;
+}
+
+.resize-bottom {
+  bottom: 0;
+}
+
+.resize-left {
+  left: 0;
+}
+
+.resize-right {
+  right: 0;
+}
+
+.resize-top-left,
+.resize-top-right,
+.resize-bottom-left,
+.resize-bottom-right {
+  width: $corner;
+  height: $corner;
+}
+
+.resize-top-left {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+
+.resize-bottom-right {
+  bottom: 0;
+  right: 0;
+  cursor: nwse-resize;
+}
+
+.resize-top-right {
+  top: 0;
+  right: 0;
+  cursor: nesw-resize;
+}
+
+.resize-bottom-left {
+  bottom: 0;
+  left: 0;
+  cursor: nesw-resize;
+}

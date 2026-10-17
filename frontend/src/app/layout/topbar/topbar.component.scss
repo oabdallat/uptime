@@ -2,25 +2,31 @@
   display: block;
 }
 
-::ng-deep .topbar {
-  padding: 0.4rem 1rem;
-}
-
-.topbar-brand {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 700;
-  font-size: 0.95rem;
-}
-
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.15rem;
 }
 
-.lang-toggle {
-  font-weight: 700;
-  font-size: 0.8rem;
+.topbar-actions .p-button {
+  color: var(--p-text-muted-color);
+
+  &:hover {
+    color: var(--p-text-color);
+    background: var(--p-content-hover-background);
+  }
+}
+
+.lock-button {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 900px) {
+  .topbar-actions {
+    flex-direction: column;
+  }
+
+  .lock-button {
+    margin-inline-start: 0;
+  }
 }

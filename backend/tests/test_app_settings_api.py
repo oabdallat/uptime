@@ -4,10 +4,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from src.api.dependencies import get_email_test_service, get_os_notifier
+from src.api.dependencies import get_email_test_service
 from src.application.common.app_configurations.email_provider_settings import EmailProviderSettings
 from src.application.interfaces.i_email_test_service import EmailTestResult, IEmailTestService
-from src.application.interfaces.i_os_notifier import IOsNotifier
 
 
 def test_get_default_settings(client: TestClient, launch_headers: dict):
@@ -85,37 +84,6 @@ def test_invalid_monitoring_settings_return_422(client: TestClient, launch_heade
         headers=launch_headers,
     )
     assert response.status_code == 422
-
-
-# region Test OS notification
-
-class _FakeOsNotifier(IOsNotifier):
-    def __init__(self, shown: bool) -> None:
-        self.shown = shown
-        self.calls: list[tuple[str, str]] = []
-
-    async def notify(self, title: str, message: str) -> bool:
-        self.calls.append((title, message))
-        return self.shown
-
-
-@pytest.mark.parametrize("shown", [True, False])
-def test_send_test_os_notification_reports_whether_it_was_shown(
-    client: TestClient, launch_headers: dict, shown: bool
-):
-    notifier = _FakeOsNotifier(shown)
-    app = cast(FastAPI, client.app)
-    app.dependency_overrides[get_os_notifier] = lambda: notifier
-    try:
-        response = client.post("/api/v1/settings/notifications/os/test", headers=launch_headers)
-    finally:
-        app.dependency_overrides.pop(get_os_notifier, None)
-
-    assert response.status_code == 200
-    assert response.json() == {"success": shown}
-    assert len(notifier.calls) == 1
-
-# endregion Test OS notification
 
 
 _EMAIL = {

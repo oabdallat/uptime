@@ -1,0 +1,11 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.app-body {
+  flex: 1;
+  min-height: 0;
+  position: relative; // routed pages are siblings of the outlet and size themselves against this box
+}

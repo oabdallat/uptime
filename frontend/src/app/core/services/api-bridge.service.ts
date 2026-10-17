@@ -13,7 +13,14 @@ declare global {
         pick_file(start_dir?: string | null, file_types?: string[]): Promise<string | null>;
         pick_files(start_dir?: string | null, file_types?: string[]): Promise<string[] | null>;
         open_data_folder(): Promise<boolean>;
+        open_external(url: string): Promise<boolean>;
         save_file(suggested_name: string, content: string): Promise<SaveFileResult>;
+        window_minimize(): Promise<void>;
+        window_toggle_maximize(): Promise<boolean>;
+        window_is_maximized(): Promise<boolean>;
+        window_close(): Promise<void>;
+        window_begin_resize(edge: string): Promise<void>;
+        window_begin_drag(): Promise<void>;
       };
     };
   }
@@ -68,6 +75,40 @@ export class ApiBridgeService {
   saveFile(suggestedName: string, content: string): Promise<SaveFileResult | null> {
     if (!this.isDesktopMode) return Promise.resolve(null);
     return window.pywebview!.api.save_file(suggestedName, content);
+  }
+
+  openExternal(url: string): void {
+    if (!this.isDesktopMode) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    void window.pywebview!.api.open_external(url);
+  }
+
+  minimizeWindow(): void {
+    if (this.isDesktopMode) void window.pywebview!.api.window_minimize();
+  }
+
+  toggleMaximizeWindow(): Promise<boolean> {
+    if (!this.isDesktopMode) return Promise.resolve(false);
+    return window.pywebview!.api.window_toggle_maximize();
+  }
+
+  isWindowMaximized(): Promise<boolean> {
+    if (!this.isDesktopMode) return Promise.resolve(false);
+    return window.pywebview!.api.window_is_maximized();
+  }
+
+  closeWindow(): void {
+    if (this.isDesktopMode) void window.pywebview!.api.window_close();
+  }
+
+  beginWindowDrag(): void {
+    if (this.isDesktopMode) void window.pywebview!.api.window_begin_drag();
+  }
+
+  beginWindowResize(edge: string): void {
+    if (this.isDesktopMode) void window.pywebview!.api.window_begin_resize(edge);
   }
 
   openDataFolder(): Promise<boolean> {

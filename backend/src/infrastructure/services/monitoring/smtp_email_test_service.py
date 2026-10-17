@@ -17,6 +17,8 @@ class SmtpEmailTestService(IEmailTestService):
     async def send_test(self, settings: EmailProviderSettings, recipient: str) -> EmailTestResult:
         message = new_message(settings.sender_email, [recipient], "Uptime — test email")
         message.set_content(
+            "This is a test email from Uptime. Your email settings work and alerts "
+            "will be delivered to this address."
         )
         try:
             response = await deliver_message(

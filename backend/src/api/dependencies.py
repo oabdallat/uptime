@@ -9,7 +9,6 @@ from src.application.commands.app_settings import (
     UpdateMonitoringSettingsCommandHandler,
     UpdateNotificationSettingsCommandHandler,
 )
-from src.application.commands.notification import SendTestOsNotificationCommandHandler
 from src.application.commands.check_run import RunChecksCommandHandler
 from src.application.commands.backup import CreateBackupCommandHandler, RestoreBackupCommandHandler
 from src.application.commands.data_transfer import ImportDataCommandHandler
@@ -57,7 +56,6 @@ from src.application.interfaces.i_backup_service import IBackupService, IRuntime
 from src.application.interfaces.i_export_crypto_service import IExportCryptoService
 from src.application.interfaces.i_http_checker_service import IHttpCheckerService
 from src.application.interfaces.i_email_test_service import IEmailTestService
-from src.application.interfaces.i_os_notifier import IOsNotifier
 from src.application.interfaces.i_http_test_service import IHttpTestService
 from src.application.interfaces.i_scheduler_service import ISchedulerService
 from src.application.interfaces.i_vault_crypto_service import IVaultCryptoService
@@ -119,7 +117,6 @@ from src.infrastructure.services.monitoring.smtp_email_test_service import SmtpE
 from src.infrastructure.services.security.vault_crypto_service import VaultCryptoService
 from src.infrastructure.services.security.windows_hello_verifier import WindowsHelloVerifier
 from src.infrastructure.services.system.autostart_service import WindowsAutostartService
-from src.infrastructure.services.system.os_notifier import OsNotifier
 from src.shared.configuration import get_config
 
 
@@ -219,10 +216,6 @@ def get_http_test_service() -> IHttpTestService:
 
 def get_email_test_service() -> IEmailTestService:
     return SmtpEmailTestService()
-
-
-def get_os_notifier() -> IOsNotifier:
-    return OsNotifier()
 
 
 @lru_cache(maxsize=1)
@@ -498,12 +491,6 @@ def get_update_notification_settings_command(
     return UpdateNotificationSettingsCommandHandler(
         app_configuration_service=app_configuration_service
     )
-
-
-def get_send_test_os_notification_command(
-    os_notifier: Annotated[IOsNotifier, Depends(get_os_notifier)],
-) -> SendTestOsNotificationCommandHandler:
-    return SendTestOsNotificationCommandHandler(os_notifier=os_notifier)
 
 
 def get_set_email_settings_command(

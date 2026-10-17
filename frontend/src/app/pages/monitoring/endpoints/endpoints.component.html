@@ -13,11 +13,14 @@
     styleClass="filter-tag"
     [value]="('endpoints.project' | translate) + ': ' + projectName(projectFilter)"
   >
-    <i
-      class="pi pi-times"
-      style="cursor: pointer; margin-inline-start: 0.4rem"
+    <button
+      type="button"
+      class="filter-clear"
+      [attr.aria-label]="'common.clear' | translate"
       (click)="clearProjectFilter()"
-    ></i>
+    >
+      <i class="pi pi-times"></i>
+    </button>
   </p-tag>
 }
 
@@ -26,7 +29,9 @@
     <i class="pi pi-sitemap empty-state-icon"></i>
     <h2>{{ 'endpoints.emptyTitle' | translate }}</h2>
     <p>{{ 'endpoints.emptyHint' | translate }}</p>
-    <button pButton (click)="openCreate()"><i class="pi pi-plus"></i>{{ 'endpoints.addEndpoint' | translate }}</button>
+    <button pButton (click)="openCreate()">
+      <i class="pi pi-plus"></i>{{ 'endpoints.addEndpoint' | translate }}
+    </button>
   </div>
 } @else {
   <p-table
@@ -67,14 +72,18 @@
         <td>
           <span class="method-badge">{{ item.method }}</span>
         </td>
-        <td class="mono">{{ item.path }}</td>
+        <td class="mono">
+          <bdi dir="ltr">{{ item.path }}</bdi>
+        </td>
         <td>
           <p-tag
             [severity]="statusSeverity(item.status)"
             [value]="statusLabelKey(item.status) | translate"
           />
         </td>
-        <td>{{ item.lastCheckedAt ? (item.lastCheckedAt | date: 'short') : '—' }}</td>
+        <td>
+          <bdi dir="ltr">{{ item.lastCheckedAt ? (item.lastCheckedAt | date: 'short') : '—' }}</bdi>
+        </td>
         <td class="actions-cell">
           <button
             pButton
@@ -99,6 +108,7 @@
             pButton
             type="button"
             class="p-button-text p-button-rounded"
+            [pTooltip]="'common.edit' | translate"
             (click)="openEdit(item)"
           >
             <i class="pi pi-pencil"></i>
@@ -107,6 +117,7 @@
             pButton
             type="button"
             class="p-button-text p-button-rounded p-button-danger"
+            [pTooltip]="'common.delete' | translate"
             (click)="confirmDelete(item)"
           >
             <i class="pi pi-trash"></i>
@@ -405,7 +416,9 @@
         <td><p-tag [severity]="historyResultSeverity(result.status)" [value]="result.status" /></td>
         <td>{{ result.httpStatus ?? '—' }}</td>
         <td>{{ result.durationMs !== null ? result.durationMs + ' ms' : '—' }}</td>
-        <td>{{ result.createdAt | date: 'short' }}</td>
+        <td>
+          <bdi dir="ltr">{{ result.createdAt | date: 'short' }}</bdi>
+        </td>
       </tr>
     </ng-template>
     <ng-template #emptymessage>

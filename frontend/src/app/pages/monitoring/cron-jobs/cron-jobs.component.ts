@@ -21,6 +21,7 @@ import { SelectModule } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
+import { TooltipLabelDirective } from '../../../core/directives/tooltip-label.directive';
 import { ValidationMessageComponent } from '../../../core/components/validation-message/validation-message.component';
 import {
   TIMEZONE_OFFSET_OPTIONS,
@@ -59,6 +60,7 @@ import { validateOnSubmit } from '../../../core/utils/form-validation.util';
     DatePickerModule,
     TagModule,
     TooltipModule,
+    TooltipLabelDirective,
     ValidationMessageComponent,
   ],
   templateUrl: './cron-jobs.component.html',

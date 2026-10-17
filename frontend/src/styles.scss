@@ -5,8 +5,11 @@
 }
 
 :root {
+  --app-success: var(--p-green-700);
+  --app-danger: var(--p-red-700);
+  --app-warn: var(--p-orange-700);
   --app-surface: var(--p-surface-50);
-  --app-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 2px 8px rgb(15 23 42 / 0.04);
+  --app-shadow: none;
   --app-ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -15,45 +18,70 @@
 }
 
 :root.app-dark {
+  --app-success: var(--p-green-500);
+  --app-danger: var(--p-red-500);
+  --app-warn: var(--p-orange-500);
   --app-surface: var(--p-surface-950);
-  --app-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  --app-shadow: none;
   --app-field-bg: var(--p-surface-800);
 }
 
-html:root {
+// Panels filled with --p-content-hover-background (the same shade fields use) would swallow their
+// own inputs. Inside them, fields move to the page surface and get a visible border.
+.auth-section,
+.password-block {
+  --app-field-bg: var(--p-content-background);
+  --app-field-border: var(--p-content-border-color);
+}
+
+html:root,
+.auth-section,
+.password-block {
   --p-inputtext-background: var(--app-field-bg);
   --p-inputtext-disabled-background: var(--app-field-bg);
-  --p-inputtext-border-color: transparent;
-  --p-inputtext-hover-border-color: transparent;
+  --p-inputtext-border-color: var(--app-field-border, transparent);
+  --p-inputtext-hover-border-color: var(--app-field-border, transparent);
   --p-textarea-background: var(--app-field-bg);
-  --p-textarea-border-color: transparent;
-  --p-textarea-hover-border-color: transparent;
+  --p-textarea-border-color: var(--app-field-border, transparent);
+  --p-textarea-hover-border-color: var(--app-field-border, transparent);
   --p-select-background: var(--app-field-bg);
-  --p-select-border-color: transparent;
-  --p-select-hover-border-color: transparent;
+  --p-select-border-color: var(--app-field-border, transparent);
+  --p-select-hover-border-color: var(--app-field-border, transparent);
   --p-multiselect-background: var(--app-field-bg);
-  --p-multiselect-border-color: transparent;
-  --p-multiselect-hover-border-color: transparent;
+  --p-multiselect-border-color: var(--app-field-border, transparent);
+  --p-multiselect-hover-border-color: var(--app-field-border, transparent);
   --p-autocomplete-background: var(--app-field-bg);
-  --p-autocomplete-border-color: transparent;
-  --p-autocomplete-hover-border-color: transparent;
+  --p-autocomplete-border-color: var(--app-field-border, transparent);
+  --p-autocomplete-hover-border-color: var(--app-field-border, transparent);
   --p-inputchips-background: var(--app-field-bg);
-  --p-inputchips-border-color: transparent;
-  --p-inputchips-hover-border-color: transparent;
+  --p-inputchips-border-color: var(--app-field-border, transparent);
+  --p-inputchips-hover-border-color: var(--app-field-border, transparent);
   --p-datepicker-background: var(--app-field-bg);
   --p-datepicker-dropdown-background: var(--app-field-bg);
   --p-datepicker-dropdown-hover-background: var(--app-field-bg);
   --p-datepicker-dropdown-active-background: var(--app-field-bg);
-  --p-datepicker-dropdown-border-color: transparent;
-  --p-datepicker-dropdown-hover-border-color: transparent;
-  --p-datepicker-dropdown-active-border-color: transparent;
+  --p-datepicker-dropdown-border-color: var(--app-field-border, transparent);
+  --p-datepicker-dropdown-hover-border-color: var(--app-field-border, transparent);
+  --p-datepicker-dropdown-active-border-color: var(--app-field-border, transparent);
   --p-datepicker-dropdown-color: var(--p-text-muted-color);
   --p-inputnumber-button-background: var(--app-field-bg);
   --p-inputnumber-button-hover-background: var(--app-field-bg);
-  --p-inputnumber-button-border-color: transparent;
-  --p-inputnumber-button-hover-border-color: transparent;
+  --p-inputnumber-button-border-color: var(--app-field-border, transparent);
+  --p-inputnumber-button-hover-border-color: var(--app-field-border, transparent);
   --p-select-dropdown-color: var(--p-text-muted-color);
   --p-password-background: var(--app-field-bg);
+}
+
+html {
+  --app-font-size: 14.5px;
+
+  &[data-font-size='small'] {
+    --app-font-size: 13px;
+  }
+
+  &[data-font-size='large'] {
+    --app-font-size: 16px;
+  }
 }
 
 html,
@@ -67,7 +95,7 @@ body {
     -apple-system,
     Roboto,
     sans-serif;
-  font-size: 14.5px;
+  font-size: var(--app-font-size);
   line-height: 1.5;
   background: var(--app-surface);
   color: var(--p-text-color);
@@ -77,6 +105,14 @@ body {
 :focus-visible {
   outline: 2px solid var(--p-primary-color);
   outline-offset: 2px;
+}
+
+tr[tabindex]:focus-visible {
+  outline-offset: -2px;
+}
+
+:root:not(.app-dark) {
+  --p-tag-secondary-color: var(--p-surface-700);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -91,9 +127,10 @@ body {
 }
 
 .page-title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: 1.4rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
   margin: 0 0 1.25rem;
 }
 
@@ -113,18 +150,21 @@ body {
   margin: 2rem 0 0.75rem;
 
   h2 {
-    font-size: 0.78rem;
+    font-size: 0.95rem;
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--p-text-muted-color);
+    letter-spacing: -0.005em;
+    color: var(--p-text-color);
     margin: 0;
   }
 
   a {
     color: var(--p-primary-color);
-    font-size: 0.875rem;
+    font-size: 0.85rem;
     text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }
 
@@ -133,92 +173,39 @@ body {
   font-size: 0.9rem;
 }
 
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 1rem;
-}
+.link {
+  color: var(--p-primary-color);
+  text-decoration: none;
+  text-underline-offset: 0.2em;
 
-.stat-card {
-  position: relative;
-  overflow: hidden;
-  box-shadow: var(--app-shadow);
-  border: 1px solid var(--p-content-border-color);
-  --stat-accent: var(--p-primary-color);
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset-inline: 0;
-    top: 0;
-    height: 3px;
-    background: var(--stat-accent);
-    opacity: 0.85;
-  }
-
-  .p-card-body {
-    padding: 0.5rem 0.75rem;
+  &:hover {
+    text-decoration: underline;
   }
 }
 
-.stat-value {
-  font-size: 1.9rem;
-  font-weight: 700;
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
-}
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--p-text-muted-color);
+  opacity: 0.6;
 
-.stat-label {
-  color: var(--p-text-muted-color);
-  font-size: 0.8rem;
-  margin-top: 0.2rem;
-}
+  &.dot-ok {
+    background: var(--app-success);
+    opacity: 1;
+  }
 
-.stat-success {
-  --stat-accent: var(--p-green-500);
-}
-.stat-danger {
-  --stat-accent: var(--p-red-500);
-}
-.stat-warn {
-  --stat-accent: var(--p-orange-500);
-}
-.stat-success .stat-value {
-  color: var(--p-green-500);
-}
-.stat-danger .stat-value {
-  color: var(--p-red-500);
-}
-.stat-warn .stat-value {
-  color: var(--p-orange-500);
-}
+  &.dot-warn {
+    background: var(--app-warn);
+    opacity: 1;
+  }
 
-.run-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.run-row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.6rem 0.9rem;
-  border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-content-border-radius);
-  background: var(--p-content-background);
-  box-shadow: var(--app-shadow);
-  font-size: 0.875rem;
-  flex-wrap: wrap;
-}
-
-.run-summary {
-  color: var(--p-text-muted-color);
-}
-
-.run-detail-danger {
-  color: var(--p-red-500);
-  font-weight: 600;
+  &.dot-bad {
+    background: var(--app-danger);
+    opacity: 1;
+  }
 }
 
 .form-grid {
@@ -249,7 +236,7 @@ body {
 }
 
 .field-error {
-  color: var(--p-red-500);
+  color: var(--app-danger);
   font-size: 0.8rem;
 }
 
@@ -346,19 +333,17 @@ body {
 }
 
 .settings-card {
+  border: 1px solid var(--p-content-border-color);
   border-radius: calc(var(--p-content-border-radius) + 4px);
   background: var(--p-content-background);
-  box-shadow: var(--app-shadow);
   padding: 1.15rem 1.35rem 1.35rem;
   margin-block-end: 1.1rem;
 
   > .card-title {
     margin: 0 0 1rem;
-    font-size: 0.75rem;
+    font-size: 0.9rem;
     font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--p-text-muted-color);
+    color: var(--p-text-color);
   }
 }
 
@@ -451,7 +436,7 @@ body {
   }
 
   &.is-dirty {
-    color: var(--p-orange-500);
+    color: var(--app-warn);
     font-weight: 600;
   }
 }
@@ -520,7 +505,7 @@ body {
   background: color-mix(in srgb, var(--p-orange-400) 12%, transparent);
 
   .pi {
-    color: var(--p-orange-500);
+    color: var(--app-warn);
   }
 }
 
@@ -529,7 +514,7 @@ body {
   background: color-mix(in srgb, var(--p-green-400) 12%, transparent);
 
   .pi {
-    color: var(--p-green-500);
+    color: var(--app-success);
   }
 }
 
@@ -609,17 +594,20 @@ body {
 
 // #region Tables & dialogs
 .p-datatable .p-datatable-thead > tr > th {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
+  font-weight: 500;
   color: var(--p-text-muted-color);
 }
 
 .p-datatable {
+  border: 1px solid var(--p-content-border-color);
   border-radius: calc(var(--p-content-border-radius) + 4px);
   overflow-x: auto;
-  box-shadow: var(--app-shadow);
+  background: var(--p-content-background);
+}
+
+.p-datatable .p-datatable-tbody > tr:not(.p-datatable-empty-message):hover {
+  background: var(--p-content-hover-background);
 }
 
 .p-dialog {
@@ -640,20 +628,14 @@ body {
   align-items: center;
   text-align: center;
   gap: 0.5rem;
-  padding: 4.5rem 1.5rem;
+  padding: 4rem 1.5rem;
+  border: 1px dashed var(--p-content-border-color);
   border-radius: calc(var(--p-content-border-radius) + 6px);
-  background:
-    radial-gradient(
-      28rem 14rem at 50% 0%,
-      color-mix(in srgb, var(--p-primary-color) 9%, transparent),
-      transparent
-    ),
-    var(--p-content-background);
-  box-shadow: var(--app-shadow);
 
   h2 {
     margin: 0.5rem 0 0;
-    font-size: 1.2rem;
+    font-size: 1.1rem;
+    font-weight: 600;
     letter-spacing: -0.01em;
   }
 
@@ -667,12 +649,12 @@ body {
 .empty-state-icon {
   display: grid;
   place-items: center;
-  width: 4rem;
-  height: 4rem;
-  border-radius: 50%;
-  font-size: 1.6rem;
-  color: var(--p-primary-color);
-  background: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.75rem;
+  font-size: 1.25rem;
+  color: var(--p-text-muted-color);
+  background: var(--p-content-hover-background);
 }
 // #endregion
 
@@ -696,11 +678,9 @@ body {
 
   > .card-title {
     margin: 0;
-    font-size: 0.75rem;
+    font-size: 0.9rem;
     font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--p-text-muted-color);
+    color: var(--p-text-color);
   }
 
   & + & {
@@ -727,3 +707,103 @@ body {
   gap: 0.5rem;
   flex: none;
 }
+
+// #region Choice groups
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.switch-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.switch-title {
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: default;
+}
+
+.channel-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--p-content-border-color);
+
+  label {
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+}
+// #endregion
+
+// #region Desktop feel
+body {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+  overscroll-behavior: none;
+}
+
+input,
+textarea,
+td,
+pre,
+code,
+.p-inputtext,
+.selectable {
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+
+td {
+  cursor: default;
+}
+
+.p-button,
+.p-checkbox,
+.p-radiobutton,
+.p-select,
+.p-multiselect,
+.p-datepicker-dropdown,
+.nav-link,
+.p-paginator-page,
+.p-paginator-first,
+.p-paginator-prev,
+.p-paginator-next,
+.p-paginator-last,
+.p-dialog-close-button,
+label {
+  cursor: default;
+}
+
+img,
+svg {
+  -webkit-user-drag: none;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--p-text-muted-color) 45%, transparent) transparent;
+}
+
+.p-datatable .p-button.p-button-text {
+  color: var(--p-text-muted-color);
+
+  &:hover {
+    color: var(--p-text-color);
+    background: var(--p-content-hover-background);
+  }
+
+  &.p-button-danger:hover {
+    color: var(--app-danger);
+  }
+}
+// #endregion

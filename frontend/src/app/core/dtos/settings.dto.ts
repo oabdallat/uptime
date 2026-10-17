@@ -28,10 +28,6 @@ export interface UpdateMonitoringSettingsDto {
   defaultEndpointTimeoutSeconds: number;
 }
 
-export interface OsTestResultDto {
-  readonly success: boolean;
-}
-
 export type EmailTestErrorCode =
   | 'connection_failed'
   | 'timeout'

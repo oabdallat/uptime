@@ -12,9 +12,11 @@ import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
+import { TooltipModule } from 'primeng/tooltip';
 import { KeyValueEditorComponent } from '../../../core/components/key-value-editor/key-value-editor.component';
 import { ValidationMessageComponent } from '../../../core/components/validation-message/validation-message.component';
 import { HTTP_URL_PATTERN } from '../../../core/constants/app.constants';
+import { TooltipLabelDirective } from '../../../core/directives/tooltip-label.directive';
 import { TryHttpRequestResultDto } from '../../../core/dtos/http-test.dto';
 import {
   ProjectDetailsDto,
@@ -65,6 +67,8 @@ const _MAX_SUGGESTED_FIELD_DEPTH = 2;
     SelectModule,
     CheckboxModule,
     TagModule,
+    TooltipModule,
+    TooltipLabelDirective,
     ValidationMessageComponent,
     KeyValueEditorComponent,
   ],

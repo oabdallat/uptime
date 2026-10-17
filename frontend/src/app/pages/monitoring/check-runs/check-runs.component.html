@@ -19,11 +19,11 @@
       <th>{{ 'dashboard.healthy' | translate }}</th>
       <th>{{ 'dashboard.corrupted' | translate }}</th>
       <th>{{ 'dashboard.unreachable' | translate }}</th>
-      <th></th>
+      <th>{{ 'common.status' | translate }}</th>
     </tr>
   </ng-template>
   <ng-template #body let-item>
-    <tr (click)="openDetail(item)">
+    <tr (appRowActivate)="openDetail(item)">
       <td>{{ item.startedAt | date: 'medium' }}</td>
       <td>{{ item.cronJobId ? cronJobName(item.cronJobId) : ('checkRuns.adHoc' | translate) }}</td>
       <td>{{ item.totalCount }}</td>
@@ -31,7 +31,8 @@
       <td>{{ item.corruptedCount }}</td>
       <td>{{ item.unreachableCount }}</td>
       <td>
-        <p-tag [severity]="runSeverity(item)" [value]="runSeverity(item) === 'success' ? ('dashboard.healthy' | translate) : ('!' + (item.corruptedCount + item.unreachableCount))" />
+        @let label = runLabel(item);
+        <p-tag [severity]="runSeverity(item)" [value]="label.key | translate: label.params" />
       </td>
     </tr>
   </ng-template>
@@ -59,9 +60,14 @@
     <div class="result-list">
       @for (result of d.results; track result.id) {
         <div class="result-row">
-          <p-tag [severity]="resultSeverity(result.status)" [value]="resultLabelKey(result.status) | translate" />
+          <p-tag
+            [severity]="resultSeverity(result.status)"
+            [value]="resultLabelKey(result.status) | translate"
+          />
           <span class="result-endpoint">{{ endpointName(result.endpointId) }}</span>
-          <span class="result-meta">{{ result.httpStatus ?? '—' }} · {{ result.durationMs ?? '—' }} ms</span>
+          <span class="result-meta"
+            >{{ result.httpStatus ?? '—' }} · {{ result.durationMs ?? '—' }} ms</span
+          >
           @if (result.error) {
             <span class="result-error">{{ result.error }}</span>
           }

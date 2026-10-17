@@ -10,6 +10,8 @@ import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
+import { RowActivateDirective } from '../../../core/directives/row-activate.directive';
+import { TooltipLabelDirective } from '../../../core/directives/tooltip-label.directive';
 import { ValidationMessageComponent } from '../../../core/components/validation-message/validation-message.component';
 import { HTTP_URL_PATTERN, DEFAULT_PAGE_SIZE } from '../../../core/constants/app.constants';
 import { ProjectListItemDto } from '../../../core/dtos/project.dto';
@@ -20,6 +22,7 @@ import { validateOnSubmit } from '../../../core/utils/form-validation.util';
   selector: 'app-projects',
   standalone: true,
   imports: [
+    RowActivateDirective,
     ReactiveFormsModule,
     TranslatePipe,
     ButtonModule,
@@ -29,6 +32,7 @@ import { validateOnSubmit } from '../../../core/utils/form-validation.util';
     TextareaModule,
     TagModule,
     TooltipModule,
+    TooltipLabelDirective,
     ValidationMessageComponent,
   ],
   templateUrl: './projects.component.html',

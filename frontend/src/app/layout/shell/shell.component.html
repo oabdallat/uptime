@@ -7,16 +7,23 @@
     >
       @if (section() === 'settings') {
         <i class="pi pi-arrow-left brand-back"></i>
+        <span>{{ sectionConfig().titleKey | translate }}</span>
+      } @else {
+        <app-logo size="1.35rem" />
+        <span>{{ 'common.appName' | translate }}</span>
       }
-      <i [class]="sectionConfig().icon"></i>
-      <span>{{ sectionConfig().titleKey | translate }}</span>
     </a>
+
+    @if (section() === 'monitoring') {
+      <p class="nav-label">{{ sectionConfig().titleKey | translate }}</p>
+    }
     <nav class="nav">
       @for (item of navItems(); track item.route) {
         <a
           class="nav-link"
           [routerLink]="item.route"
           routerLinkActive="nav-link-active"
+          ariaCurrentWhenActive="page"
           [attr.title]="item.labelKey | translate"
         >
           <i [class]="item.icon"></i>
@@ -24,13 +31,13 @@
         </a>
       }
     </nav>
+
+    <app-topbar class="sidebar-footer" />
   </aside>
 
-  <div class="main">
-    <app-topbar />
-
-    <main class="content">
+  <main class="content">
+    <div class="content-inner">
       <router-outlet />
-    </main>
-  </div>
+    </div>
+  </main>
 </div>

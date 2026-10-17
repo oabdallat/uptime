@@ -5,6 +5,60 @@
   </header>
 
   <section class="settings-card form-grid">
+    <h2 class="card-title">{{ 'settings.preferencesTitle' | translate }}</h2>
+
+    <div class="switch-row">
+      <div class="switch-text">
+        <span class="switch-title">{{ 'settings.themeLabel' | translate }}</span>
+        <span class="field-hint">{{ 'settings.themeHint' | translate }}</span>
+      </div>
+      <p-select
+        class="preference-select"
+        [options]="themeOptions()"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="theme.isDark() ? 'dark' : 'light'"
+        (ngModelChange)="setTheme($event)"
+        [ariaLabel]="'settings.themeLabel' | translate"
+        appendTo="body"
+      />
+    </div>
+
+    <div class="switch-row">
+      <div class="switch-text">
+        <span class="switch-title">{{ 'settings.fontSize.label' | translate }}</span>
+        <span class="field-hint">{{ 'settings.fontSize.hint' | translate }}</span>
+      </div>
+      <p-selectbutton
+        [options]="fontSizeOptions()"
+        optionLabel="label"
+        optionValue="value"
+        [allowEmpty]="false"
+        [ngModel]="fontSize.current()"
+        (ngModelChange)="setFontSize($event)"
+        [attr.aria-label]="'settings.fontSize.label' | translate"
+      />
+    </div>
+
+    <div class="switch-row">
+      <div class="switch-text">
+        <span class="switch-title">{{ 'settings.languageLabel' | translate }}</span>
+        <span class="field-hint">{{ 'settings.languageHint' | translate }}</span>
+      </div>
+      <p-select
+        class="preference-select"
+        [options]="languageOptions"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="language.current()"
+        (ngModelChange)="setLanguage($event)"
+        [ariaLabel]="'settings.languageLabel' | translate"
+        appendTo="body"
+      />
+    </div>
+  </section>
+
+  <section class="settings-card form-grid">
     <h2 class="card-title">{{ 'settings.startupTitle' | translate }}</h2>
 
     @if (autostart(); as a) {
