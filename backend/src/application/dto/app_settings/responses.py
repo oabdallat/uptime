@@ -30,8 +30,3 @@ class EmailTestResultDTO(BaseModel):
     error_code: EmailTestErrorCode | None
     detail: str | None
 
-
-class OsTestResultDTO(BaseModel):
-    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
-
-    success: bool

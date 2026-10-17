@@ -8,39 +8,30 @@
     <section class="settings-card form-grid">
       <h2 class="card-title">{{ 'settings.notificationChannelsTitle' | translate }}</h2>
 
-      <div class="form-field">
-        <div class="checkbox-row">
-          <p-checkbox formControlName="osEnabled" [binary]="true" inputId="osEnabled" />
-          <label for="osEnabled">{{ 'settings.osNotifications' | translate }}</label>
+      <div class="switch-row">
+        <div class="switch-text">
+          <label class="switch-title" for="osEnabled">{{
+            'settings.osNotifications' | translate
+          }}</label>
+          <span class="field-hint">{{ 'settings.osNotificationsHint' | translate }}</span>
         </div>
-        <span class="field-hint">{{ 'settings.osNotificationsHint' | translate }}</span>
-        <div>
-          <button
-            pButton
-            type="button"
-            class="p-button-outlined"
-            [loading]="isTestingOs()"
-            (click)="sendTestOs()"
-          >
-            {{ 'settings.sendTestOs' | translate }}
-          </button>
-        </div>
-        @if (osTestResult(); as r) {
-          <p-message [severity]="r.ok ? 'success' : 'warn'">{{ r.message }}</p-message>
-        }
+        <p-toggleswitch formControlName="osEnabled" inputId="osEnabled" />
       </div>
 
-      <div class="form-field">
-        <div class="checkbox-row">
-          <p-checkbox formControlName="emailEnabled" [binary]="true" inputId="emailEnabled" />
-          <label for="emailEnabled">{{ 'settings.emailNotifications' | translate }}</label>
+      <div class="switch-row">
+        <div class="switch-text">
+          <label class="switch-title" for="emailEnabled">{{
+            'settings.emailNotifications' | translate
+          }}</label>
+          @if (settings()?.isEmailConfigured) {
+            <span class="field-hint">{{ 'settings.emailNotificationsHint' | translate }}</span>
+          } @else {
+            <span class="field-hint">{{
+              'settings.emailNotificationsNeedsSetup' | translate
+            }}</span>
+          }
         </div>
-        <label>{{ 'settings.recipients' | translate }}</label>
-        <p-inputtags
-          formControlName="emailRecipients"
-          [placeholder]="'settings.recipientsPlaceholder' | translate"
-          class="full-width"
-        />
+        <p-toggleswitch formControlName="emailEnabled" inputId="emailEnabled" />
       </div>
     </section>
 
@@ -85,6 +76,23 @@
         <button pButton type="button" class="p-button-outlined" (click)="openEmailDialog()">
           {{ 'settings.configureEmail' | translate }}
         </button>
+      </div>
+
+      <div class="channel-detail">
+        <label for="emailRecipients">{{ 'settings.recipients' | translate }}</label>
+        <p-autocomplete
+          formControlName="emailRecipients"
+          inputId="emailRecipients"
+          [multiple]="true"
+          [typeahead]="false"
+          [ariaLabel]="'settings.recipients' | translate"
+          [unique]="true"
+          [addOnBlur]="true"
+          separator=","
+          [placeholder]="'settings.recipientsPlaceholder' | translate"
+          class="full-width"
+        />
+        <span class="field-hint">{{ 'settings.recipientsHint' | translate }}</span>
       </div>
     </section>
 

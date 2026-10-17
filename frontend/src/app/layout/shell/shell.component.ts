@@ -10,6 +10,8 @@ import {
 import { TranslatePipe } from '@ngx-translate/core';
 import { TooltipModule } from 'primeng/tooltip';
 import { timer } from 'rxjs';
+import { LogoComponent } from '../../core/components/logo/logo.component';
+import { TooltipLabelDirective } from '../../core/directives/tooltip-label.directive';
 import { NAV_SECTIONS, NavSection } from '../../core/constants/nav.constants';
 import { VaultStateService } from '../../core/services/vault-state.service';
 import { TopbarComponent } from '../topbar/topbar.component';
@@ -25,6 +27,8 @@ const LOCK_CHECK_INTERVAL_MS = 15_000;
     RouterLinkActive,
     TranslatePipe,
     TooltipModule,
+    TooltipLabelDirective,
+    LogoComponent,
     TopbarComponent,
   ],
   templateUrl: './shell.component.html',

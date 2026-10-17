@@ -1,6 +1,6 @@
 ---
 name: frontend-expert
-description: Uptime Angular 22 frontend reference — project map, naming conventions, PrimeNG 22 component patterns, services, i18n, dark mode, RTL, the PyWebView bridge.
+description: Uptime Angular 21 frontend reference — project map, naming conventions, PrimeNG 21 component patterns, services, i18n, dark mode, RTL, the PyWebView bridge.
 ---
 
 ## Use this skill when
@@ -21,7 +21,7 @@ frontend/src/
 ├── public/assets/i18n/   ← en.json, ar.json (nested, lowerCamelCase keys)
 └── app/
     ├── app.config.ts       ← providers: router (hash location), HttpClient + interceptors,
-    │                          PrimeNG (Aura theme + license key), ngx-translate, app initializer
+    │                          PrimeNG (Aura theme), ngx-translate, app initializer
     ├── app.routes.ts
     ├── app.ts / app.html   ← root: <router-outlet/> + <p-toast/> + <p-confirmdialog/>
     ├── core/
@@ -32,7 +32,7 @@ frontend/src/
     │   ├── components/      ← shared building blocks used across pages, e.g.
     │   │                      validation-message/ — see its section below
     │   └── constants/       ← app.constants.ts (ng serve fallbacks), nav.constants.ts (NAV_SECTIONS,
-    │                          keyed by section — see Routing), license.ts (gitignored)
+    │                          keyed by section — see Routing)
     ├── layout/
     │   ├── shell/            ← sidebar shell; resolves which section's nav to show from the
     │   │                        active route's `data.section` (see Routing) — NOT one fixed sidebar
@@ -293,9 +293,52 @@ export class ProjectsComponent implements OnInit {
 
 ## Template Pattern
 
-`pButton` has **no `label`/`icon` inputs** in PrimeNG 22 — use content projection. Same for
-`p-message` (no `text` input). Table pagination uses `TableLazyLoadEvent` (`.first`/`.last`, not
-`.page`) via `(onLazyLoad)`, not a plain `[rows]`/`(onPageChange)` pair.
+**Stay on PrimeNG 21 (MIT).** PrimeNG 22+ requires a PrimeUI license key (community key expires
+yearly and shows a notice in shipped builds), and 21 pins Angular to 21. Don't bump either without
+re-deciding the licensing. 22-only components don't exist here: for a tag/chip input use
+`p-autocomplete` with `[multiple]="true" [typeahead]="false"` (see the notifications recipients
+field), not `p-inputtags`.
+
+`pButton` has **no `label`/`icon` inputs** — use content projection. Same for `p-message` (no
+`text` input). Table pagination uses `TableLazyLoadEvent` (`.first`/`.last`, not `.page`) via
+`(onLazyLoad)`, not a plain `[rows]`/`(onPageChange)` pair.
+
+**Accessibility conventions** (audited against WCAG AA in both themes):
+
+- Icon-only buttons/links get a `[pTooltip]` and import `TooltipLabelDirective`
+  (`core/directives/`); it turns the tooltip text into the `aria-label`. PrimeNG's tooltip alone is
+  visual only.
+- A table row that opens something on click uses `(appRowActivate)` (`RowActivateDirective`)
+  instead of `(click)`, so it is focusable and works with Enter/Space.
+- Status text uses `--app-success` / `--app-danger` / `--app-warn` (AA in light and dark), never
+  `--p-green-500`/`--p-red-500` directly. The light primary comes from `core/theme/app-preset.ts`.
+- Dates, URLs, paths and `n ms` values inside RTL (Arabic) pages go in `<bdi dir="ltr">`, otherwise
+  `/login` renders as `login/` and `10/12/26, 11:59 PM` is scrambled.
+
+**Visual language** (flat, quiet, desktop-like):
+
+- Panels are `--p-content-background` with a 1px `--p-content-border-color`; no shadows, no coloured
+  top bars. Colour means state only: use `.dot` (`dot-ok`/`dot-warn`/`dot-bad`) and the
+  `--app-success/danger/warn` tokens, and leave healthy values neutral.
+- Section and card titles are sentence case, not tracked uppercase.
+- Settings rows use a switch on the right (`.switch-row` + `p-toggleswitch`) rather than checkboxes;
+  options that only apply while it is on go in a `.channel-detail` block under the row.
+- The shell has no top bar: brand, nav and the footer buttons (settings, lock) live in the sidebar.
+  Theme and language are preferences, under Settings > General. Page content is capped at 78rem inside `.content-inner`.
+- Desktop feel lives in `styles.scss` ("Desktop feel"): arrow cursor on controls, UI text not
+  selectable (inputs, cells and `pre`/`code` still are), thin scrollbars.
+- The window is frameless: `app-titlebar` (`layout/titlebar/`) draws the title bar, the minimize/maximize/close
+  buttons and the 8 resize edges, and only renders in the desktop app. Dragging is our own
+  (`beginWindowDrag`, started on the first real mouse move so double-click still maximizes, and a
+  maximized window restores under the cursor); the buttons are siblings of the drag area, never children.
+  Window actions go through `ApiBridgeService` (`minimizeWindow`, `toggleMaximizeWindow`, ...).
+- External links (GitHub etc.) go through `ApiBridgeService.openExternal(url)`, which hands them to the
+  default browser from the desktop window; never rely on a bare `target="_blank"` there. The About page
+  shows the version from `package.json` (kept in sync by `sync_version.py`).
+- A setting that depends on another being configured (the email switch needs an SMTP server) is
+  disabled and forced off until it is; explain why in its hint instead of hiding it.
+- A panel filled with the hover surface that holds inputs must be added to the `.auth-section` /
+  `.password-block` scope in `styles.scss`, or its fields vanish into it.
 
 **Field errors always go through `<app-validation-message>`** (`core/components/validation-message/`),
 never a hand-rolled `@if (form.get('x')?.invalid && ...)` block:

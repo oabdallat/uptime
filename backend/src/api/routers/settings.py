@@ -5,7 +5,6 @@ from fastapi import APIRouter, Depends
 from src.api.dependencies import (
     get_app_settings_query,
     get_send_test_email_command,
-    get_send_test_os_notification_command,
     get_set_email_settings_command,
     get_update_monitoring_settings_command,
     get_update_notification_settings_command,
@@ -20,10 +19,6 @@ from src.application.commands.app_settings import (
     UpdateNotificationSettingsCommand,
     UpdateNotificationSettingsCommandHandler,
 )
-from src.application.commands.notification import (
-    SendTestOsNotificationCommand,
-    SendTestOsNotificationCommandHandler,
-)
 from src.application.dto.app_settings.requests import (
     SendTestEmailRequest,
     SetEmailSettingsRequest,
@@ -33,7 +28,6 @@ from src.application.dto.app_settings.requests import (
 from src.application.dto.app_settings.responses import (
     AppSettingsDTO,
     EmailTestResultDTO,
-    OsTestResultDTO,
 )
 from src.application.queries.app_settings import GetAppSettingsQuery, GetAppSettingsQueryHandler
 
@@ -77,15 +71,6 @@ async def update_notification_settings(
             renotify_after_hours=body.renotify_after_hours,
         )
     )
-
-
-@router.post("/notifications/os/test", response_model=OsTestResultDTO)
-async def send_test_os_notification(
-    handler: Annotated[
-        SendTestOsNotificationCommandHandler, Depends(get_send_test_os_notification_command)
-    ],
-) -> OsTestResultDTO:
-    return await handler.handle(SendTestOsNotificationCommand())
 
 
 @router.put("/email", response_model=AppSettingsDTO)

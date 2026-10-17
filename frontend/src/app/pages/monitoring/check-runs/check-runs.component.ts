@@ -5,7 +5,12 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
-import { CheckResultStatus, CheckRunDetailsDto, CheckRunListItemDto } from '../../../core/dtos/check-run.dto';
+import { RowActivateDirective } from '../../../core/directives/row-activate.directive';
+import {
+  CheckResultStatus,
+  CheckRunDetailsDto,
+  CheckRunListItemDto,
+} from '../../../core/dtos/check-run.dto';
 import { CronJobListItemDto } from '../../../core/dtos/cron-job.dto';
 import { EndpointListItemDto } from '../../../core/dtos/endpoint.dto';
 import { CheckRunService } from '../../../core/services/check-run.service';
@@ -16,7 +21,15 @@ import { DEFAULT_PAGE_SIZE } from '../../../core/constants/app.constants';
 @Component({
   selector: 'app-check-runs',
   standalone: true,
-  imports: [DatePipe, TranslatePipe, ButtonModule, TableModule, DialogModule, TagModule],
+  imports: [
+    DatePipe,
+    TranslatePipe,
+    ButtonModule,
+    TableModule,
+    DialogModule,
+    TagModule,
+    RowActivateDirective,
+  ],
   templateUrl: './check-runs.component.html',
   styleUrl: './check-runs.component.scss',
 })
@@ -97,6 +110,13 @@ export class CheckRunsComponent implements OnInit {
     if (run.corruptedCount > 0 || run.unreachableCount > 0) return 'danger';
     if (run.skippedLockedCount > 0) return 'warn';
     return 'success';
+  }
+
+  runLabel(run: CheckRunListItemDto): { key: string; params?: { count: number } } {
+    const failed = run.corruptedCount + run.unreachableCount;
+    if (failed > 0) return { key: 'checkRuns.runFailed', params: { count: failed } };
+    if (run.skippedLockedCount > 0) return { key: 'checkRuns.resultSkippedLocked' };
+    return { key: 'dashboard.healthy' };
   }
 
   resultSeverity(status: CheckResultStatus): 'success' | 'danger' | 'warn' {

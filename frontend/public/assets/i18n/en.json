@@ -51,6 +51,12 @@
     "pattern": "This value isn't in the expected format.",
     "mismatch": "The values don't match."
   },
+  "window": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close"
+  },
   "nav": {
     "sectionMonitoring": "Monitoring",
     "sectionSettings": "Settings",
@@ -65,8 +71,21 @@
     "settingsNotifications": "Notifications",
     "settingsSecurity": "Security",
     "settingsGeneral": "General",
+    "settingsAbout": "About",
     "lock": "Lock vault",
     "backToMonitoring": "Back to Monitoring"
+  },
+  "about": {
+    "title": "About",
+    "subtitle": "Version, source code and license.",
+    "tagline": "A personal control panel for your projects.",
+    "version": "Version",
+    "projectTitle": "Project",
+    "source": "Source code",
+    "issues": "Feedback",
+    "issuesLink": "Report an issue or suggest an idea",
+    "license": "License",
+    "licenseName": "PolyForm Noncommercial License 1.0.0"
   },
   "unlock": {
     "connectionErrorTitle": "Can't reach the backend",
@@ -107,7 +126,20 @@
     "uptime24h": "Uptime 24h",
     "uptime7d": "Uptime 7d",
     "uptime30d": "Uptime 30d",
-    "latency24h": "Latency (24h)"
+    "latency24h": "Latency (24h)",
+    "lastCheck": "Last check",
+    "allOperational": "All systems operational",
+    "needAttention": "Needs attention: {{count}}",
+    "setupTitle": "Get started",
+    "setupSubtitle": "Three steps to your first health check.",
+    "stepProject": "Create a project",
+    "stepProjectHint": "Group the environments and endpoints you want to watch.",
+    "stepEndpoint": "Add an endpoint",
+    "stepEndpointHint": "Pick a URL, the status you expect and how to verify the response.",
+    "stepSchedule": "Schedule checks",
+    "stepScheduleHint": "Run them on an interval or at set times, and get told when one fails.",
+    "stepOpen": "Open",
+    "stepDone": "Done"
   },
   "projects": {
     "title": "Projects",
@@ -266,7 +298,8 @@
     "resultHealthy": "Healthy",
     "resultCorrupted": "Corrupted",
     "resultUnreachable": "Unreachable",
-    "resultSkippedLocked": "Skipped (vault locked)"
+    "resultSkippedLocked": "Skipped (vault locked)",
+    "runFailed": "{{count}} failed"
   },
   "settings": {
     "title": "Settings",
@@ -285,16 +318,30 @@
     "notificationChannelsTitle": "How to notify you",
     "osNotifications": "Show a Windows notification",
     "osNotificationsHint": "Shown from the Uptime tray icon. If you don't see it, check that Windows notifications and Focus assist allow it.",
-    "sendTestOs": "Send test notification",
-    "testOsSent": "Notification sent. If you didn't see it, check your Windows notification settings.",
-    "testOsUnavailable": "Uptime couldn't show a notification. They only work in the desktop app.",
     "emailNotifications": "Send an email",
+    "emailNotificationsHint": "Failures are sent from the SMTP account configured below.",
+    "emailNotificationsNeedsSetup": "Set up the email server below to turn this on.",
+    "preferencesTitle": "Preferences",
+    "themeLabel": "Theme",
+    "themeHint": "Choose how Uptime looks.",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "fontSize": {
+      "label": "Text size",
+      "hint": "Scales text, buttons and spacing across the app.",
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large"
+    },
+    "languageLabel": "Language",
+    "languageHint": "Arabic also switches the layout to right-to-left.",
     "notificationRepeatTitle": "Repeat notifications",
     "renotifyAfterHours": "After a project is announced, stay quiet about it for (hours)",
     "renotifyHint": "Failures in that project are ignored until this time has passed, so a long outage doesn't flood you.",
     "saveNotifications": "Save Notification Settings",
     "recipients": "Recipients",
     "recipientsPlaceholder": "Add an email and press Enter",
+    "recipientsHint": "Failure alerts are emailed to these addresses when \"Send an email\" is on.",
     "retentionDays": "Keep check-run history for (days)",
     "defaultTimeout": "Default endpoint timeout (seconds)",
     "configureEmail": "Configure…",

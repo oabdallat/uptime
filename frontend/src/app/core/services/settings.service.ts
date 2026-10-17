@@ -4,7 +4,6 @@ import { Observable } from 'rxjs';
 import {
   AppSettingsDto,
   EmailTestResultDto,
-  OsTestResultDto,
   SendTestEmailDto,
   SetEmailSettingsDto,
   UpdateMonitoringSettingsDto,
@@ -30,10 +29,6 @@ export class SettingsService {
 
   updateNotifications(dto: UpdateNotificationSettingsDto): Observable<AppSettingsDto> {
     return this._http.put<AppSettingsDto>('/settings/notifications', dto);
-  }
-
-  sendTestOsNotification(): Observable<OsTestResultDto> {
-    return this._http.post<OsTestResultDto>('/settings/notifications/os/test', {});
   }
 
   setEmailSettings(dto: SetEmailSettingsDto): Observable<AppSettingsDto> {

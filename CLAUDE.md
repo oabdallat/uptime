@@ -3,7 +3,7 @@
 > **Context**: Uptime — a single-user desktop app (PyWebView) that acts as a personal control panel for
 > your projects. Its Monitoring capability schedules HTTP health checks against user-defined
 > endpoints and notifies you (OS notification and/or email) when a project goes down. More capabilities are expected over time.
-> Python 3.12 backend (Clean Architecture · DDD · CQRS) + Angular 22 frontend, packaged as one
+> Python 3.12 backend (Clean Architecture · DDD · CQRS) + Angular 21 frontend, packaged as one
 > Windows app.
 >
 > Act as a senior developer. For backend patterns see `/backend-expert`. For frontend patterns see
@@ -46,7 +46,7 @@
 | Email               | SMTP via `aiosmtplib` (daily failure report; any provider)                 |
 | Encryption          | `cryptography.Fernet` + Argon2id (envelope-encrypted vault)                |
 | Desktop shell       | PyWebView + pystray (tray icon), packaged via PyInstaller + Inno Setup     |
-| Frontend            | Angular 22 (standalone, signals) + PrimeNG 22 + ngx-translate (en/ar, RTL) |
+| Frontend            | Angular 21 (standalone, signals) + PrimeNG 21 (MIT) + ngx-translate (en/ar, RTL) |
 | Python deps         | `uv`                                                                       |
 | Python type checker | `ty`                                                                       |
 | Python lint         | `ruff`                                                                     |
@@ -67,7 +67,7 @@ Uptime/
 │   │                           (packaged .exe + final installer .exe)
 ├── backend/
 │   ├── main.py                # dev entrypoint (pairs with `ng serve`)
-│   ├── desktop_main.py         # packaged-build entrypoint (uvicorn thread + PyWebView + tray)
+│   ├── desktop_main.py         # packaged-build entrypoint, a few lines: calls src/desktop/app.py
 │   ├── configurations.json     # runtime config (app/network/database/scheduler sections)
 │   ├── alembic/
 │   ├── src/
@@ -75,6 +75,13 @@ Uptime/
 │   │   ├── application/        # commands/, queries/, dto/, interfaces/, common/ (Failure, paged response)
 │   │   ├── domain/              # aggregates/, common/ (Base, BaseAggregate), interfaces/ (repo Protocols)
 │   │   ├── infrastructure/      # repositories/, services/, tasks/ (APScheduler executors), database/
+│   │   ├── desktop/             # the PyWebView shell, outside the clean-architecture layers:
+│   │   │   │                      app.py (wiring + main loop), server.py, api_client.py,
+│   │   │   ├── bridge/            # LaunchApi, the js_api object the page calls
+│   │   │   ├── window/            # geometry, state_store (window.json), session, host
+│   │   │   ├── tray/              # icon.py (menu), images.py
+│   │   │   └── win32/             # ctypes only, knows nothing about Uptime (constants, user32,
+│   │   │                            window_frame, pointer, menu, screen)
 │   │   ├── i18n/                # keys.py + locales/en.json + ar.json
 │   │   └── shared/              # logger, configuration
 │   └── tests/

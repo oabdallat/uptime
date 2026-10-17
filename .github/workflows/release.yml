@@ -1,0 +1,48 @@
+name: Release
+
+# Push a tag like v0.1.0 (must match version.json) to build the installer and publish a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag matches version.json
+        shell: bash
+        run: |
+          version=$(python -c "import json; print(json.load(open('version.json'))['version'])")
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME != version.json v$version"; exit 1; }
+
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          "C:\Program Files (x86)\Inno Setup 6" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+
+      - run: npm ci
+        working-directory: frontend
+
+      - run: uv run pytest
+
+      - name: Build installer
+        run: uv run python .scripts/build_desktop.py
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" .build/dist/installer/Uptime-Setup-*.exe --title "Uptime ${GITHUB_REF_NAME#v}" --generate-notes

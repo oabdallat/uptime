@@ -1,0 +1,51 @@
+@if (isDesktop) {
+  <header class="titlebar">
+    <div class="titlebar-drag" (mousedown)="onDragStart($event)" (dblclick)="toggleMaximize()">
+      <app-logo size="1rem" />
+      <span class="titlebar-title">{{ 'common.appName' | translate }}</span>
+    </div>
+
+    <div class="window-controls">
+      <button
+        type="button"
+        class="window-button"
+        [attr.aria-label]="'window.minimize' | translate"
+        (click)="minimize()"
+      >
+        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10" /></svg>
+      </button>
+      <button
+        type="button"
+        class="window-button"
+        [attr.aria-label]="(isMaximized() ? 'window.restore' : 'window.maximize') | translate"
+        (click)="toggleMaximize()"
+      >
+        @if (isMaximized()) {
+          <svg viewBox="0 0 10 10" aria-hidden="true">
+            <path d="M2.5 2.5v-2h7v7h-2M0.5 2.5h7v7h-7z" />
+          </svg>
+        } @else {
+          <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.5 0.5h9v9h-9z" /></svg>
+        }
+      </button>
+      <button
+        type="button"
+        class="window-button window-close"
+        [attr.aria-label]="'window.close' | translate"
+        (click)="close()"
+      >
+        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10" /></svg>
+      </button>
+    </div>
+  </header>
+
+  @if (!isMaximized()) {
+    @for (edge of resizeEdges; track edge) {
+      <div
+        class="resize-edge"
+        [class]="'resize-' + edge"
+        (mousedown)="beginResize($event, edge)"
+      ></div>
+    }
+  }
+}

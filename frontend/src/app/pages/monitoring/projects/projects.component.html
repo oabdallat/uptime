@@ -1,7 +1,9 @@
 <div class="page-header-row">
   <h1 class="page-title">{{ 'projects.title' | translate }}</h1>
   @if (totalCount() > 0) {
-    <button pButton (click)="openCreate()"><i class="pi pi-plus"></i>{{ 'projects.addProject' | translate }}</button>
+    <button pButton (click)="openCreate()">
+      <i class="pi pi-plus"></i>{{ 'projects.addProject' | translate }}
+    </button>
   }
 </div>
 
@@ -10,7 +12,9 @@
     <i class="pi pi-folder-open empty-state-icon"></i>
     <h2>{{ 'projects.emptyTitle' | translate }}</h2>
     <p>{{ 'projects.emptyHint' | translate }}</p>
-    <button pButton (click)="openCreate()"><i class="pi pi-plus"></i>{{ 'projects.addProject' | translate }}</button>
+    <button pButton (click)="openCreate()">
+      <i class="pi pi-plus"></i>{{ 'projects.addProject' | translate }}
+    </button>
   </div>
 } @else {
   <p-table
@@ -33,7 +37,7 @@
       </tr>
     </ng-template>
     <ng-template #body let-item>
-      <tr class="clickable-row" (click)="open(item)">
+      <tr class="clickable-row" (appRowActivate)="open(item)">
         <td>
           <div class="project-name">{{ item.name }}</div>
           @if (item.description) {
@@ -54,14 +58,18 @@
             class="p-button-text p-button-rounded"
             [pTooltip]="'projects.viewEndpoints' | translate"
             (click)="viewEndpoints(item, $event)"
-          ><i class="pi pi-sitemap"></i></button>
+          >
+            <i class="pi pi-sitemap"></i>
+          </button>
           <button
             pButton
             type="button"
             class="p-button-text p-button-rounded p-button-danger"
             [pTooltip]="'common.delete' | translate"
             (click)="confirmDelete(item, $event)"
-          ><i class="pi pi-trash"></i></button>
+          >
+            <i class="pi pi-trash"></i>
+          </button>
         </td>
       </tr>
     </ng-template>
@@ -101,7 +109,11 @@
     <p class="field-hint">{{ 'projects.environmentNameHint' | translate }}</p>
   </form>
   <ng-template #footer>
-    <button pButton type="button" class="p-button-text" (click)="closeModal()">{{ 'common.cancel' | translate }}</button>
-    <button pButton type="button" [loading]="isSaving()" (click)="save()">{{ 'projects.createProject' | translate }}</button>
+    <button pButton type="button" class="p-button-text" (click)="closeModal()">
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button pButton type="button" [loading]="isSaving()" (click)="save()">
+      {{ 'projects.createProject' | translate }}
+    </button>
   </ng-template>
 </p-dialog>

@@ -5,7 +5,7 @@
 
 <p><strong>A personal control panel for your projects — scheduled API health checks, response validation, and a daily failure report, all running locally on your desktop.</strong></p>
 
-[![Apache-2.0 Licensed](https://img.shields.io/badge/license-Apache--2.0-brightgreen.svg?style=flat-square)](LICENSE)
+[![PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm--Noncommercial--1.0.0-blue.svg?style=flat-square)](LICENSE)
 
 </div>
 
@@ -13,16 +13,16 @@ Uptime is a single-user Windows desktop app. You group your APIs into **projects
 
 ## Features
 
-| | |
-| --- | --- |
-| **Projects & environments** | Group related endpoints under a project, with named environments (base URLs) per project. |
-| **Response validation** | Check status code only, a JSON shape, or a full JSON Schema. Each check lands as *healthy*, *corrupted*, or *unreachable*. |
-| **Token-based auth** | An environment can define a token request (and optional refresh request); tokens are fetched, cached encrypted, and reused. |
-| **Flexible scheduling** | Cron jobs run once, on an interval, daily, weekly, or on a raw cron expression — across all projects, one project, or selected endpoints. |
-| **Daily email report** | Corrupted endpoints are summarised in a morning email, sent through any SMTP server. |
-| **Encrypted vault** | An optional master password protects stored credentials at rest (Argon2id + Fernet envelope encryption). |
-| **Backup, export & import** | Snapshot and restore the database, or export/import your data, optionally password-encrypted. |
-| **English & Arabic** | Full UI translation, including right-to-left layout. |
+|                             |                                                                                                                                           |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Projects & environments** | Group related endpoints under a project, with named environments (base URLs) per project.                                                 |
+| **Response validation**     | Check status code only, a JSON shape, or a full JSON Schema. Each check lands as _healthy_, _corrupted_, or _unreachable_.                |
+| **Token-based auth**        | An environment can define a token request (and optional refresh request); tokens are fetched, cached encrypted, and reused.               |
+| **Flexible scheduling**     | Cron jobs run once, on an interval, daily, weekly, or on a raw cron expression — across all projects, one project, or selected endpoints. |
+| **Daily email report**      | Corrupted endpoints are summarised in a morning email, sent through any SMTP server.                                                      |
+| **Encrypted vault**         | An optional master password protects stored credentials at rest (Argon2id + Fernet envelope encryption).                                  |
+| **Backup, export & import** | Snapshot and restore the database, or export/import your data, optionally password-encrypted.                                             |
+| **English & Arabic**        | Full UI translation, including right-to-left layout.                                                                                      |
 
 ## Requirements
 
@@ -47,10 +47,10 @@ Runtime settings live in [`backend/configurations.json`](backend/configurations.
 
 All runtime data is written outside the repository, under `Documents/Uptime`:
 
-| Folder | Contents |
-| --- | --- |
+| Folder  | Contents                                                 |
+| ------- | -------------------------------------------------------- |
 | `Data/` | SQLite database, scheduler job store, vault key material |
-| `Logs/` | Application logs |
+| `Logs/` | Application logs                                         |
 
 Set `UPTIME_DATA_DIR` to use a different root.
 
@@ -84,12 +84,12 @@ This syncs the version, builds the Angular frontend, packages the app with PyIns
 
 ## Tech stack
 
-| Layer | Technology |
-| --- | --- |
-| Backend | FastAPI, SQLAlchemy 2 (async) over SQLite, Alembic, APScheduler |
-| Frontend | Angular 22, PrimeNG 22, ngx-translate |
-| Desktop | PyWebView with a system-tray icon, packaged via PyInstaller |
-| Security | `cryptography` (Fernet), Argon2id |
+| Layer    | Technology                                                      |
+| -------- | --------------------------------------------------------------- |
+| Backend  | FastAPI, SQLAlchemy 2 (async) over SQLite, Alembic, APScheduler |
+| Frontend | Angular 21, PrimeNG 21, ngx-translate                           |
+| Desktop  | PyWebView with a system-tray icon, packaged via PyInstaller     |
+| Security | `cryptography` (Fernet), Argon2id                               |
 
 The backend follows Clean Architecture with DDD and CQRS — see [`CLAUDE.md`](CLAUDE.md) for the layering rules and conventions.
 
@@ -120,4 +120,4 @@ npm test
 
 ## License
 
-Uptime is released under the [Apache License 2.0](LICENSE).
+Uptime is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE).

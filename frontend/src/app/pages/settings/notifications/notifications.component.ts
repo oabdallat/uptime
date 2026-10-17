@@ -2,13 +2,13 @@ import { Component, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MessageService } from 'primeng/api';
+import { AutoCompleteModule } from 'primeng/autocomplete';
 import { ButtonModule } from 'primeng/button';
-import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTagsModule } from 'primeng/inputtags';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { switchMap } from 'rxjs';
@@ -30,13 +30,13 @@ interface TestOutcome {
   imports: [
     ReactiveFormsModule,
     TranslatePipe,
+    AutoCompleteModule,
     ButtonModule,
-    CheckboxModule,
     DialogModule,
     InputNumberModule,
-    InputTagsModule,
     InputTextModule,
     MessageModule,
+    ToggleSwitchModule,
     SelectModule,
     TagModule,
     ValidationMessageComponent,
@@ -75,11 +75,9 @@ export class NotificationsComponent implements OnInit, HasUnsavedChanges {
   isSaving = signal(false);
   isDirty = signal(false);
   isTesting = signal(false);
-  isTestingOs = signal(false);
   isSavingEmail = signal(false);
   emailDialogOpen = signal(false);
   testResult = signal<TestOutcome | null>(null);
-  osTestResult = signal<{ ok: boolean; message: string } | null>(null);
   // #endregion
 
   // #region Form
@@ -137,6 +135,7 @@ export class NotificationsComponent implements OnInit, HasUnsavedChanges {
           { emitEvent: false },
         );
         this._resetEmailForm(s);
+        this._syncEmailAvailability();
         this.isDirty.set(false);
         this.isLoading.set(false);
       },
@@ -169,6 +168,7 @@ export class NotificationsComponent implements OnInit, HasUnsavedChanges {
       .subscribe({
         next: (s) => {
           this.settings.set(s);
+          this._syncEmailAvailability();
           this.emailForm.patchValue({ smtpPassword: '' });
           this._messageService.add({
             severity: 'success',
@@ -186,11 +186,13 @@ export class NotificationsComponent implements OnInit, HasUnsavedChanges {
   save(): void {
     if (!validateOnSubmit(this.form)) return;
     this.isSaving.set(true);
-    const raw = this.form.value;
+    const raw = this.form.getRawValue();
     this._settingsService
       .updateNotifications({
         osEnabled: raw.osEnabled,
-        emailEnabled: raw.emailEnabled,
+        emailEnabled: this.settings()?.isEmailConfigured
+          ? raw.emailEnabled
+          : (this.settings()?.emailEnabled ?? false),
         emailRecipients: raw.emailRecipients,
         renotifyAfterHours: raw.renotifyAfterHours,
       })
@@ -210,23 +212,6 @@ export class NotificationsComponent implements OnInit, HasUnsavedChanges {
   // #endregion
 
   // #region Test
-  sendTestOs(): void {
-    this.isTestingOs.set(true);
-    this.osTestResult.set(null);
-    this._settingsService.sendTestOsNotification().subscribe({
-      next: ({ success }) => {
-        this.isTestingOs.set(false);
-        this.osTestResult.set({
-          ok: success,
-          message: this._translate.instant(
-            success ? 'settings.testOsSent' : 'settings.testOsUnavailable',
-          ),
-        });
-      },
-      error: () => this.isTestingOs.set(false),
-    });
-  }
-
   sendTest(): void {
     const raw = this.emailForm.value;
     const smtpHost = raw.smtpHost?.trim();
@@ -292,6 +277,18 @@ export class NotificationsComponent implements OnInit, HasUnsavedChanges {
       },
       { emitEvent: false },
     );
+  }
+  // #endregion
+  // #region Private
+  private _syncEmailAvailability(): void {
+    const control = this.form.get('emailEnabled');
+    if (!control) return;
+    if (this.settings()?.isEmailConfigured) {
+      control.enable({ emitEvent: false });
+    } else {
+      control.setValue(false, { emitEvent: false });
+      control.disable({ emitEvent: false });
+    }
   }
   // #endregion
 }

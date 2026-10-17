@@ -64,7 +64,7 @@ export const routes: Routes = [
     canActivate: [unlockedGuard],
     data: { section: 'settings' },
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'data' },
+      { path: '', pathMatch: 'full', redirectTo: 'general' },
       {
         path: 'data',
         loadComponent: () =>
@@ -96,6 +96,11 @@ export const routes: Routes = [
         path: 'general',
         loadComponent: () =>
           import('./pages/settings/general/general.component').then((m) => m.GeneralComponent),
+      },
+      {
+        path: 'about',
+        loadComponent: () =>
+          import('./pages/settings/about/about.component').then((m) => m.AboutComponent),
       },
     ],
   },

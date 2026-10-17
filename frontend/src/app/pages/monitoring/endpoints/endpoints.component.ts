@@ -16,6 +16,7 @@ import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
 import { forkJoin } from 'rxjs';
+import { TooltipLabelDirective } from '../../../core/directives/tooltip-label.directive';
 import { KeyValueEditorComponent } from '../../../core/components/key-value-editor/key-value-editor.component';
 import { ValidationMessageComponent } from '../../../core/components/validation-message/validation-message.component';
 import { EndpointCheckResultDto } from '../../../core/dtos/check-run.dto';
@@ -56,6 +57,7 @@ const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'
     SelectModule,
     TagModule,
     TooltipModule,
+    TooltipLabelDirective,
     ValidationMessageComponent,
     KeyValueEditorComponent,
   ],
