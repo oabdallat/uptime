@@ -13,6 +13,7 @@ declare global {
         pick_file(start_dir?: string | null, file_types?: string[]): Promise<string | null>;
         pick_files(start_dir?: string | null, file_types?: string[]): Promise<string[] | null>;
         open_data_folder(): Promise<boolean>;
+        set_theme(theme: 'dark' | 'light'): Promise<boolean>;
         open_external(url: string): Promise<boolean>;
         save_file(suggested_name: string, content: string): Promise<SaveFileResult>;
         window_minimize(): Promise<void>;
@@ -75,6 +76,11 @@ export class ApiBridgeService {
   saveFile(suggestedName: string, content: string): Promise<SaveFileResult | null> {
     if (!this.isDesktopMode) return Promise.resolve(null);
     return window.pywebview!.api.save_file(suggestedName, content);
+  }
+
+  saveTheme(isDark: boolean): void {
+    if (!this.isDesktopMode) return;
+    void window.pywebview!.api.set_theme(isDark ? 'dark' : 'light').catch(() => {});
   }
 
   openExternal(url: string): void {

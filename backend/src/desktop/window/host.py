@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import threading
 from typing import TYPE_CHECKING, Any
 
@@ -13,7 +14,7 @@ from src.desktop.window.geometry import (
     fit_window_to_screen,
     primary_screen_size,
 )
-from src.desktop.window.loading import ERROR_HTML, LOADING_HTML
+from src.desktop.window.loading import build_error_html, build_loading_html
 from src.desktop.window.session import WindowSession
 from src.desktop.window.state_store import WindowStateStore
 
@@ -85,10 +86,11 @@ class WindowHost:
         self._user_resize_enabled = False
         self._boot_pending = not self._boot.ready.is_set()
         app_ready = self._boot.ready.is_set() and not self._boot.failed
+        theme = self._store.load_theme()
         window = webview.create_window(
             self._title,
             url=self._url if app_ready else None,
-            html=None if app_ready else (ERROR_HTML if self._boot.failed else LOADING_HTML),
+            html=None if app_ready else (build_error_html(theme) if self._boot.failed else build_loading_html(theme)),
             js_api=self._js_api,
             width=width,
             height=height,
@@ -120,9 +122,9 @@ class WindowHost:
         if self._session.window is not window:
             return  # closed while booting
         if self._boot.failed:
-            window.load_html(ERROR_HTML)
+            window.load_html(build_error_html(self._store.load_theme()))
         else:
-            window.load_url(self._url)
+            window.evaluate_js(f"location.replace({json.dumps(self._url)})")
 
     def _on_shown(self, window: Window) -> None:
         if self._boot_pending:

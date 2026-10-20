@@ -163,6 +163,7 @@ export class EndpointsComponent implements OnInit {
       },
     ];
     this.projectFilter = this._route.snapshot.queryParamMap.get('projectId');
+    if (this._route.snapshot.queryParamMap.has('create')) this.openCreate();
     this._projectService.getAll(1, 100, 'monitoring').subscribe((r) => {
       this.projects.set(r.data);
       if (this.form.value.projectId) this.form.patchValue({ projectId: this.form.value.projectId });

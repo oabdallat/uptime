@@ -1,12 +1,5 @@
-.actions-cell {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.1rem;
-  white-space: nowrap;
-}
-
 .mono {
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: var(--app-mono);
 }
 
 .interval-grid {

@@ -2,6 +2,7 @@
   @for (row of rows(); track $index) {
     <div class="kv-row">
       <input
+        dir="ltr"
         pInputText
         class="kv-key"
         [(ngModel)]="row.key"
@@ -10,6 +11,7 @@
         [disabled]="disabled"
       />
       <input
+        dir="ltr"
         pInputText
         class="kv-value"
         [(ngModel)]="row.value"
@@ -23,10 +25,18 @@
         class="p-button-text p-button-rounded p-button-danger"
         [disabled]="disabled"
         (click)="removeRow($index)"
-      ><i class="pi pi-trash"></i></button>
+      >
+        <i class="pi pi-trash"></i>
+      </button>
     </div>
   }
-  <button pButton type="button" class="p-button-text kv-add" [disabled]="disabled" (click)="addRow()">
+  <button
+    pButton
+    type="button"
+    class="p-button-text kv-add"
+    [disabled]="disabled"
+    (click)="addRow()"
+  >
     <i class="pi pi-plus"></i>{{ 'common.addRow' | translate }}
   </button>
 </div>

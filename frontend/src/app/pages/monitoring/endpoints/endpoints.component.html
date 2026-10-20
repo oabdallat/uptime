@@ -37,7 +37,7 @@
   <p-table
     [value]="items()"
     [loading]="isLoading()"
-    [paginator]="true"
+    [paginator]="totalCount() > pageSize"
     [rows]="pageSize"
     [totalRecords]="totalCount()"
     [lazy]="true"
@@ -196,7 +196,7 @@
       </div>
       <div class="form-field">
         <label>{{ 'endpoints.path' | translate }}</label>
-        <input pInputText formControlName="path" placeholder="/health" />
+        <input dir="ltr" pInputText formControlName="path" placeholder="/health" />
         <app-validation-message [fcontrol]="form.get('path')" />
       </div>
     </div>
@@ -231,6 +231,7 @@
       <div class="form-field">
         <label>{{ 'endpoints.body' | translate }} ({{ 'common.optional' | translate }})</label>
         <textarea
+          dir="ltr"
           pTextarea
           formControlName="bodyText"
           rows="4"
@@ -343,6 +344,7 @@
       <div class="form-field">
         <label>{{ 'endpoints.expectedResponse' | translate }}</label>
         <textarea
+          dir="ltr"
           pTextarea
           formControlName="expectedResponseText"
           rows="8"

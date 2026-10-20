@@ -1,37 +1,48 @@
 @import 'primeicons/primeicons.css';
+@import '@fontsource-variable/geist/index.css';
+@import '@fontsource-variable/geist-mono/index.css';
 
 :root {
   color-scheme: light dark;
 }
 
 :root {
-  --app-success: var(--p-green-700);
-  --app-danger: var(--p-red-700);
-  --app-warn: var(--p-orange-700);
-  --app-surface: var(--p-surface-50);
-  --app-shadow: none;
+  --app-accent: #059669;
+  --app-success: #059669;
+  --app-danger: #dc2626;
+  --app-warn: #d97706;
+  --app-success-bg: #e8f7f0;
+  --app-danger-bg: #fdecec;
+  --app-warn-bg: #fdf3e1;
+  --app-surface: #f3f5f8;
+  --app-shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 1px 3px rgb(16 24 40 / 0.04);
+  --app-shadow-raised: 0 8px 28px rgb(16 24 40 / 0.14);
+  --app-field-bg: #f3f5f8;
+  --app-field-border: #e3e7ed;
   --app-ease: cubic-bezier(0.2, 0, 0, 1);
-}
-
-:root {
-  --app-field-bg: var(--p-surface-100);
+  --app-radius-card: 14px;
+  --app-font: 'Geist Variable', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --app-mono: 'Geist Mono Variable', ui-monospace, Consolas, monospace;
 }
 
 :root.app-dark {
-  --app-success: var(--p-green-500);
-  --app-danger: var(--p-red-500);
-  --app-warn: var(--p-orange-500);
-  --app-surface: var(--p-surface-950);
+  --app-accent: #34d399;
+  --app-success: #34d399;
+  --app-danger: #f87171;
+  --app-warn: #fbbf24;
+  --app-success-bg: rgb(52 211 153 / 0.12);
+  --app-danger-bg: rgb(248 113 113 / 0.12);
+  --app-warn-bg: rgb(251 191 36 / 0.12);
+  --app-surface: #0a0b0e;
   --app-shadow: none;
-  --app-field-bg: var(--p-surface-800);
+  --app-shadow-raised: 0 12px 32px rgb(0 0 0 / 0.5);
+  --app-field-bg: #0f1116;
+  --app-field-border: #262a33;
 }
 
-// Panels filled with --p-content-hover-background (the same shade fields use) would swallow their
-// own inputs. Inside them, fields move to the page surface and get a visible border.
 .auth-section,
 .password-block {
   --app-field-bg: var(--p-content-background);
-  --app-field-border: var(--p-content-border-color);
 }
 
 html:root,
@@ -39,41 +50,41 @@ html:root,
 .password-block {
   --p-inputtext-background: var(--app-field-bg);
   --p-inputtext-disabled-background: var(--app-field-bg);
-  --p-inputtext-border-color: var(--app-field-border, transparent);
-  --p-inputtext-hover-border-color: var(--app-field-border, transparent);
+  --p-inputtext-border-color: var(--app-field-border);
+  --p-inputtext-hover-border-color: var(--app-field-border);
   --p-textarea-background: var(--app-field-bg);
-  --p-textarea-border-color: var(--app-field-border, transparent);
-  --p-textarea-hover-border-color: var(--app-field-border, transparent);
+  --p-textarea-border-color: var(--app-field-border);
+  --p-textarea-hover-border-color: var(--app-field-border);
   --p-select-background: var(--app-field-bg);
-  --p-select-border-color: var(--app-field-border, transparent);
-  --p-select-hover-border-color: var(--app-field-border, transparent);
+  --p-select-border-color: var(--app-field-border);
+  --p-select-hover-border-color: var(--app-field-border);
   --p-multiselect-background: var(--app-field-bg);
-  --p-multiselect-border-color: var(--app-field-border, transparent);
-  --p-multiselect-hover-border-color: var(--app-field-border, transparent);
+  --p-multiselect-border-color: var(--app-field-border);
+  --p-multiselect-hover-border-color: var(--app-field-border);
   --p-autocomplete-background: var(--app-field-bg);
-  --p-autocomplete-border-color: var(--app-field-border, transparent);
-  --p-autocomplete-hover-border-color: var(--app-field-border, transparent);
+  --p-autocomplete-border-color: var(--app-field-border);
+  --p-autocomplete-hover-border-color: var(--app-field-border);
   --p-inputchips-background: var(--app-field-bg);
-  --p-inputchips-border-color: var(--app-field-border, transparent);
-  --p-inputchips-hover-border-color: var(--app-field-border, transparent);
+  --p-inputchips-border-color: var(--app-field-border);
+  --p-inputchips-hover-border-color: var(--app-field-border);
   --p-datepicker-background: var(--app-field-bg);
   --p-datepicker-dropdown-background: var(--app-field-bg);
   --p-datepicker-dropdown-hover-background: var(--app-field-bg);
   --p-datepicker-dropdown-active-background: var(--app-field-bg);
-  --p-datepicker-dropdown-border-color: var(--app-field-border, transparent);
-  --p-datepicker-dropdown-hover-border-color: var(--app-field-border, transparent);
-  --p-datepicker-dropdown-active-border-color: var(--app-field-border, transparent);
+  --p-datepicker-dropdown-border-color: var(--app-field-border);
+  --p-datepicker-dropdown-hover-border-color: var(--app-field-border);
+  --p-datepicker-dropdown-active-border-color: var(--app-field-border);
   --p-datepicker-dropdown-color: var(--p-text-muted-color);
   --p-inputnumber-button-background: var(--app-field-bg);
   --p-inputnumber-button-hover-background: var(--app-field-bg);
-  --p-inputnumber-button-border-color: var(--app-field-border, transparent);
-  --p-inputnumber-button-hover-border-color: var(--app-field-border, transparent);
+  --p-inputnumber-button-border-color: var(--app-field-border);
+  --p-inputnumber-button-hover-border-color: var(--app-field-border);
   --p-select-dropdown-color: var(--p-text-muted-color);
   --p-password-background: var(--app-field-bg);
 }
 
 html {
-  --app-font-size: 14.5px;
+  --app-font-size: 14px;
 
   &[data-font-size='small'] {
     --app-font-size: 13px;
@@ -88,14 +99,10 @@ html,
 body {
   height: 100%;
   margin: 0;
-  font-family:
-    'Segoe UI Variable Text',
-    'Segoe UI',
-    system-ui,
-    -apple-system,
-    Roboto,
-    sans-serif;
+  font-family: var(--app-font);
   font-size: var(--app-font-size);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'cv11', 'ss01';
   line-height: 1.5;
   background: var(--app-surface);
   color: var(--p-text-color);
@@ -126,12 +133,20 @@ tr[tabindex]:focus-visible {
   box-sizing: border-box;
 }
 
+.p-component,
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 .page-title {
-  font-size: 1.4rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-  margin: 0 0 1.25rem;
+  font-size: 1.65rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  margin: 0 0 1.5rem;
 }
 
 .page-header-row {
@@ -147,22 +162,22 @@ tr[tabindex]:focus-visible {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin: 2rem 0 0.75rem;
+  margin: 2.5rem 0 0.75rem;
 
   h2 {
-    font-size: 0.95rem;
+    font-size: 1rem;
     font-weight: 600;
-    letter-spacing: -0.005em;
     color: var(--p-text-color);
     margin: 0;
   }
 
   a {
-    color: var(--p-primary-color);
+    color: var(--p-text-muted-color);
     font-size: 0.85rem;
     text-decoration: none;
 
     &:hover {
+      color: var(--p-text-color);
       text-decoration: underline;
     }
   }
@@ -215,6 +230,7 @@ tr[tabindex]:focus-visible {
 }
 
 .form-field {
+  min-width: 0; // lets grid/flex parents shrink it instead of overflowing sideways
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -227,11 +243,11 @@ tr[tabindex]:focus-visible {
 
 .form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 1rem;
 
   @media (max-width: 640px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -299,7 +315,7 @@ tr[tabindex]:focus-visible {
 
   .form-row {
     @container (max-width: 34rem) {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 
@@ -334,10 +350,11 @@ tr[tabindex]:focus-visible {
 
 .settings-card {
   border: 1px solid var(--p-content-border-color);
-  border-radius: calc(var(--p-content-border-radius) + 4px);
+  border-radius: var(--app-radius-card);
   background: var(--p-content-background);
-  padding: 1.15rem 1.35rem 1.35rem;
+  padding: 1.25rem 1.5rem 1.5rem;
   margin-block-end: 1.1rem;
+  box-shadow: var(--app-shadow);
 
   > .card-title {
     margin: 0 0 1rem;
@@ -371,13 +388,9 @@ tr[tabindex]:focus-visible {
   display: grid;
   place-items: center;
   flex: none;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: var(--p-content-border-radius);
-  background: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
-  color: var(--p-primary-color);
-  font-size: 1.1rem;
-  border-radius: 0.65rem;
+  width: 1.5rem;
+  color: var(--p-text-muted-color);
+  font-size: 1rem;
 }
 
 .action-row > .p-button {
@@ -409,10 +422,10 @@ tr[tabindex]:focus-visible {
   flex-wrap: wrap;
   margin-block-start: 0.5rem;
   padding: 0.75rem 1rem;
-  border-radius: calc(var(--p-content-border-radius) + 4px);
-  background: color-mix(in srgb, var(--p-content-background) 92%, transparent);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 4px 20px rgb(0 0 0 / 0.18);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--app-radius-card);
+  background: var(--p-content-background);
+  box-shadow: var(--app-shadow-raised);
   animation: save-bar-in 0.2s var(--app-ease);
 }
 
@@ -479,7 +492,6 @@ tr[tabindex]:focus-visible {
   flex-direction: column;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
-  border-inline-start: 3px solid var(--p-primary-color);
   background: var(--p-content-hover-background);
   border-radius: var(--p-content-border-radius);
 }
@@ -501,8 +513,8 @@ tr[tabindex]:focus-visible {
 }
 
 .warning-note {
-  border: 1px solid var(--p-orange-400);
-  background: color-mix(in srgb, var(--p-orange-400) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--app-warn) 35%, transparent);
+  background: color-mix(in srgb, var(--app-warn) 8%, transparent);
 
   .pi {
     color: var(--app-warn);
@@ -510,8 +522,8 @@ tr[tabindex]:focus-visible {
 }
 
 .success-note {
-  border: 1px solid var(--p-green-400);
-  background: color-mix(in srgb, var(--p-green-400) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--app-success) 35%, transparent);
+  background: color-mix(in srgb, var(--app-success) 8%, transparent);
 
   .pi {
     color: var(--app-success);
@@ -594,16 +606,39 @@ tr[tabindex]:focus-visible {
 
 // #region Tables & dialogs
 .p-datatable .p-datatable-thead > tr > th {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 500;
   color: var(--p-text-muted-color);
+  background: color-mix(in srgb, var(--p-content-hover-background) 55%, transparent);
 }
 
 .p-datatable {
+  overflow: hidden;
   border: 1px solid var(--p-content-border-color);
-  border-radius: calc(var(--p-content-border-radius) + 4px);
-  overflow-x: auto;
+  border-radius: var(--app-radius-card);
   background: var(--p-content-background);
+  box-shadow: var(--app-shadow);
+}
+
+.p-datatable-table-container {
+  overflow-x: auto;
+}
+
+.p-datatable .p-datatable-tbody > tr > td {
+  border-color: var(--p-content-border-color);
+}
+
+.p-datatable td.actions-cell {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.p-datatable td bdi {
+  white-space: nowrap;
+}
+
+.p-datatable .p-datatable-tbody > tr:last-child > td {
+  border-block-end: 0;
 }
 
 .p-datatable .p-datatable-tbody > tr:not(.p-datatable-empty-message):hover {
@@ -612,8 +647,8 @@ tr[tabindex]:focus-visible {
 
 .p-dialog {
   max-width: calc(100vw - 2rem);
-  border-radius: calc(var(--p-content-border-radius) + 6px);
-  box-shadow: 0 20px 50px rgb(0 0 0 / 0.25);
+  border-radius: 16px;
+  box-shadow: var(--app-shadow-raised);
 }
 
 .p-button:not(.p-button-text):not(.p-button-icon-only) {
@@ -628,9 +663,9 @@ tr[tabindex]:focus-visible {
   align-items: center;
   text-align: center;
   gap: 0.5rem;
-  padding: 4rem 1.5rem;
+  padding: 3rem 1.5rem;
   border: 1px dashed var(--p-content-border-color);
-  border-radius: calc(var(--p-content-border-radius) + 6px);
+  border-radius: var(--app-radius-card);
 
   h2 {
     margin: 0.5rem 0 0;
@@ -649,12 +684,8 @@ tr[tabindex]:focus-visible {
 .empty-state-icon {
   display: grid;
   place-items: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: 0.75rem;
-  font-size: 1.25rem;
+  font-size: 1.5rem;
   color: var(--p-text-muted-color);
-  background: var(--p-content-hover-background);
 }
 // #endregion
 
@@ -767,6 +798,12 @@ td {
   cursor: default;
 }
 
+textarea {
+  resize: vertical;
+  min-height: 3.5rem;
+  max-height: 16rem;
+}
+
 .p-button,
 .p-checkbox,
 .p-radiobutton,
@@ -807,3 +844,40 @@ svg {
   }
 }
 // #endregion
+
+a.p-button {
+  text-decoration: none;
+}
+
+.card .p-datatable {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.p-tooltip .p-tooltip-text {
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.005em;
+}
+
+:root.app-dark .p-tooltip .p-tooltip-text {
+  outline: 1px solid #343843;
+}
+
+.p-message-info {
+  --p-message-info-background: var(--p-content-hover-background);
+  --p-message-info-color: var(--p-text-color);
+  --p-message-info-border-color: var(--p-content-border-color);
+  --p-message-info-shadow: none;
+}
+
+.mono:not(td) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+pre.mono {
+  text-align: left;
+}

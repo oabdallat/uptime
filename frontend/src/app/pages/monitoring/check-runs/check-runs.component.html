@@ -3,7 +3,7 @@
 <p-table
   [value]="items()"
   [loading]="isLoading()"
-  [paginator]="true"
+  [paginator]="totalCount() > pageSize"
   [rows]="pageSize"
   [totalRecords]="totalCount()"
   [lazy]="true"

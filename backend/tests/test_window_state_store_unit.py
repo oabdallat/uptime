@@ -98,3 +98,30 @@ def test_save_writes_nothing_until_a_size_is_known(tmp_path: Path):
     _store(path).save(None, (12, 34), False)
 
     assert not path.exists()
+
+
+def test_theme_is_none_until_saved_and_survives_a_window_save(tmp_path: Path):
+    path = tmp_path / "window.json"
+    store = _store(path)
+    assert store.load_theme() is None
+
+    store.save_theme("dark")
+    store.save((1200, 800), (40, 30), False)  # saving the window must not drop the theme
+
+    assert store.load_theme() == "dark"
+    assert store.load(None) == SavedWindow(size=(1200, 800), position=(40, 30), maximized=False)
+
+
+def test_load_theme_ignores_unknown_values(tmp_path: Path):
+    path = tmp_path / "window.json"
+    _write(path, theme="solarized")
+
+    assert _store(path).load_theme() is None
+
+
+def test_loading_page_carries_the_saved_theme():
+    from src.desktop.window.loading import build_error_html, build_loading_html
+
+    assert 'data-theme="dark"' in build_loading_html("dark")
+    assert 'data-theme="light"' in build_error_html("light")
+    assert "data-theme" not in build_loading_html(None).split("<style>")[0]

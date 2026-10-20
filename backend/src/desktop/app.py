@@ -49,11 +49,14 @@ def main() -> None:
     icon_path = BACKEND_DIR / "assets" / "icon.ico"
     app_base_url = f"http://{api_host}:{port}"
     session = WindowSession()
-    launch_api = LaunchApi(
-        token=get_launch_token(), api_base_url=f"{app_base_url}/api/v1", data_dir=DATA_DIR, session=session
-    )
-
     store = WindowStateStore(LOCAL_STATE_DIR / "window.json", MIN_SIZE, is_on_a_screen)
+    launch_api = LaunchApi(
+        token=get_launch_token(),
+        api_base_url=f"{app_base_url}/api/v1",
+        data_dir=DATA_DIR,
+        session=session,
+        save_theme=store.save_theme,
+    )
     host = WindowHost(config.general.name, f"{app_base_url}/", launch_api, session, store, boot)
 
     # region Tray

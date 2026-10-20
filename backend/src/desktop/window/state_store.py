@@ -5,6 +5,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from src.desktop.window.loading import Theme
+
 GRAB_OFFSET = (100, 16)
 
 
@@ -58,6 +60,26 @@ class WindowStateStore:
         state["maximized"] = maximized
         if "width" not in state:  # nothing worth remembering yet
             return
+        try:
+            self._path.write_text(json.dumps(state), encoding="utf-8")
+        except OSError:
+            pass
+
+    def load_theme(self) -> Theme | None:
+        try:
+            theme = json.loads(self._path.read_text(encoding="utf-8")).get("theme")
+        except (OSError, ValueError, AttributeError):
+            return None
+        return theme if theme in ("dark", "light") else None
+
+    def save_theme(self, theme: Theme) -> None:
+        try:
+            state = json.loads(self._path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            state = {}
+        if not isinstance(state, dict) or state.get("theme") == theme:
+            return
+        state["theme"] = theme
         try:
             self._path.write_text(json.dumps(state), encoding="utf-8")
         except OSError:

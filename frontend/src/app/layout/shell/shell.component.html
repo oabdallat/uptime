@@ -1,33 +1,43 @@
 <div class="shell">
-  <aside class="sidebar">
-    <a
-      class="brand"
-      routerLink="/monitoring"
-      [pTooltip]="section() === 'settings' ? ('nav.backToMonitoring' | translate) : ''"
+  <aside class="sidebar" [class.collapsed]="collapsed()">
+    <button
+      type="button"
+      class="menu-toggle"
+      [attr.aria-label]="'nav.toggleMenu' | translate"
+      (click)="toggleSidebar()"
     >
-      @if (section() === 'settings') {
-        <i class="pi pi-arrow-left brand-back"></i>
-        <span>{{ sectionConfig().titleKey | translate }}</span>
-      } @else {
-        <app-logo size="1.35rem" />
-        <span>{{ 'common.appName' | translate }}</span>
-      }
-    </a>
-
-    @if (section() === 'monitoring') {
-      <p class="nav-label">{{ sectionConfig().titleKey | translate }}</p>
-    }
+      <i class="pi pi-bars"></i>
+    </button>
     <nav class="nav">
+      @if (isSettings()) {
+        <button
+          type="button"
+          class="nav-link nav-back-app"
+          [pTooltip]="'nav.backToApp' | translate"
+          [tooltipPosition]="tipPosition"
+          [tooltipDisabled]="!iconsOnly()"
+          (click)="backToApp()"
+        >
+          <i class="pi pi-arrow-left"></i>
+          <span>{{ 'nav.backToApp' | translate }}</span>
+        </button>
+      }
       @for (item of navItems(); track item.route) {
         <a
           class="nav-link"
           [routerLink]="item.route"
+          [replaceUrl]="isSettings()"
           routerLinkActive="nav-link-active"
           ariaCurrentWhenActive="page"
-          [attr.title]="item.labelKey | translate"
+          [pTooltip]="item.labelKey | translate"
+          [tooltipPosition]="tipPosition"
+          [tooltipDisabled]="!iconsOnly()"
         >
           <i [class]="item.icon"></i>
           <span>{{ item.labelKey | translate }}</span>
+          @if (item.route === '/monitoring/projects' && projectCount()) {
+            <span class="nav-badge">{{ projectCount() }}</span>
+          }
         </a>
       }
     </nav>

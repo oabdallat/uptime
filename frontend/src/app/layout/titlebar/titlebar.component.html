@@ -1,9 +1,40 @@
 @if (isDesktop) {
   <header class="titlebar">
+    <button
+      type="button"
+      class="window-button nav-back"
+      [attr.aria-label]="'nav.back' | translate"
+      [disabled]="!canGoBack()"
+      (click)="back()"
+    >
+      <i class="pi pi-arrow-left"></i>
+    </button>
+
     <div class="titlebar-drag" (mousedown)="onDragStart($event)" (dblclick)="toggleMaximize()">
-      <app-logo size="1rem" />
-      <span class="titlebar-title">{{ 'common.appName' | translate }}</span>
+      <button
+        type="button"
+        class="brand"
+        [attr.aria-label]="'nav.dashboard' | translate"
+        [pTooltip]="'nav.dashboard' | translate"
+        tooltipPosition="bottom"
+        (mousedown)="$event.stopPropagation()"
+        (dblclick)="$event.stopPropagation()"
+        (click)="goHome()"
+      >
+        <app-logo size="1.25rem" />
+        <span class="titlebar-title">{{ 'common.appName' | translate }}</span>
+      </button>
     </div>
+
+    @if (showSearch()) {
+      <app-search />
+    }
+
+    <div
+      class="titlebar-drag titlebar-spacer"
+      (mousedown)="onDragStart($event)"
+      (dblclick)="toggleMaximize()"
+    ></div>
 
     <div class="window-controls">
       <button

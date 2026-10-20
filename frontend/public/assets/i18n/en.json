@@ -73,7 +73,10 @@
     "settingsGeneral": "General",
     "settingsAbout": "About",
     "lock": "Lock vault",
-    "backToMonitoring": "Back to Monitoring"
+    "backToMonitoring": "Back to Monitoring",
+    "toggleMenu": "Toggle menu",
+    "backToApp": "Back to app",
+    "back": "Back"
   },
   "about": {
     "title": "About",
@@ -139,7 +142,9 @@
     "stepSchedule": "Schedule checks",
     "stepScheduleHint": "Run them on an interval or at set times, and get told when one fails.",
     "stepOpen": "Open",
-    "stepDone": "Done"
+    "stepDone": "Done",
+    "addEndpoint": "Add endpoint",
+    "stepSetUp": "Set up"
   },
   "projects": {
     "title": "Projects",
@@ -170,11 +175,11 @@
     "createProject": "Create project",
     "details": "Details",
     "authSection": "Authentication",
-    "requiresLogin": "This environment requires login",
     "requiresLoginHint": "Endpoints marked as authenticated get an access token attached automatically. A 401 triggers a refresh, or a fresh login, behind the scenes.",
     "authNone": "No login",
     "authConfigured": "Login configured",
     "authSetUp": "Set up login",
+    "removeLogin": "Remove login",
     "loginRequest": "Login request",
     "loginRequestHint": "Build it like a Postman request. Values are saved as plain text so you can always see them.",
     "loginPath": "Login endpoint",
@@ -537,5 +542,11 @@
     "windowsLockEnable": "Turn on Windows lock",
     "windowsLockDisable": "Turn off Windows lock",
     "passwordNeedsNoWindowsLock": "Turn off the Windows lock to use a master password instead."
+  },
+  "search": {
+    "placeholder": "Search projects, endpoints",
+    "empty": "No results",
+    "projects": "Projects",
+    "endpoints": "Endpoints"
   }
 }

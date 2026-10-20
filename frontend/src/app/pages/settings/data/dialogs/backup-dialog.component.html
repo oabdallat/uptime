@@ -42,31 +42,33 @@
       </div>
 
       @if (form.value.encrypt) {
-      <div class="form-row">
-        <div class="form-field">
-          <label>{{ 'settings.transfer.password' | translate }}</label>
-          <input
-            pInputText
-            type="password"
-            formControlName="password"
-            autocomplete="new-password"
-          />
-          <app-validation-message [fcontrol]="form.get('password')" />
+        <div class="form-row">
+          <div class="form-field">
+            <label>{{ 'settings.transfer.password' | translate }}</label>
+            <input
+              dir="ltr"
+              pInputText
+              type="password"
+              formControlName="password"
+              autocomplete="new-password"
+            />
+            <app-validation-message [fcontrol]="form.get('password')" />
+          </div>
+          <div class="form-field">
+            <label>{{ 'settings.transfer.confirmPassword' | translate }}</label>
+            <input
+              dir="ltr"
+              pInputText
+              type="password"
+              formControlName="confirmPassword"
+              autocomplete="new-password"
+            />
+            <app-validation-message [fcontrol]="form.get('confirmPassword')" />
+          </div>
         </div>
-        <div class="form-field">
-          <label>{{ 'settings.transfer.confirmPassword' | translate }}</label>
-          <input
-            pInputText
-            type="password"
-            formControlName="confirmPassword"
-            autocomplete="new-password"
-          />
-          <app-validation-message [fcontrol]="form.get('confirmPassword')" />
-        </div>
-      </div>
-      <span class="field-hint">{{
-        'settings.backup.passwordHint' | translate: { min: minPasswordLength }
-      }}</span>
+        <span class="field-hint">{{
+          'settings.backup.passwordHint' | translate: { min: minPasswordLength }
+        }}</span>
       } @else {
         <p class="warning-note">
           <i class="pi pi-exclamation-triangle"></i>

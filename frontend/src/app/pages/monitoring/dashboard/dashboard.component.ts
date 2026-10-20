@@ -1,7 +1,8 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { CheckRunListItemDto } from '../../../core/dtos/check-run.dto';
 import { DashboardSummaryDto, EndpointUptimeDto } from '../../../core/dtos/dashboard.dto';
@@ -10,7 +11,7 @@ import { DashboardService } from '../../../core/services/dashboard.service';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [RouterLink, DatePipe, TranslatePipe, TableModule],
+  imports: [RouterLink, DatePipe, DecimalPipe, TranslatePipe, TableModule, ButtonModule],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
@@ -25,9 +26,11 @@ export class DashboardComponent implements OnInit {
   uptimeRows = computed(() =>
     (this.summary()?.endpointUptime ?? []).map((row) => ({
       ...row,
-      sparkline: sparklinePoints(row),
+      bars: latencyBars(row),
     })),
   );
+  availability = computed(() => average(this.uptimeRows().map((r) => r.uptimeDay)));
+  avgLatency = computed(() => average(this.uptimeRows().map((r) => r.avgLatencyMs)));
   lastRun = computed(() => this.summary()?.recentCheckRuns[0] ?? null);
   overall = computed(() => {
     const s = this.summary();
@@ -46,25 +49,38 @@ export class DashboardComponent implements OnInit {
     const s = this.summary();
     return [
       {
+        icon: 'pi pi-folder',
         route: '/monitoring/projects',
+        queryParams: {},
+        actionKey: 'dashboard.stepOpen',
+        primary: false,
         titleKey: 'dashboard.stepProject',
         hintKey: 'dashboard.stepProjectHint',
         done: (s?.totalProjects ?? 0) > 0,
       },
       {
+        icon: 'pi pi-link',
         route: '/monitoring/endpoints',
+        queryParams: { create: '1' },
+        actionKey: 'dashboard.addEndpoint',
+        primary: true,
         titleKey: 'dashboard.stepEndpoint',
         hintKey: 'dashboard.stepEndpointHint',
         done: (s?.totalEndpoints ?? 0) > 0,
       },
       {
+        icon: 'pi pi-calendar-clock',
         route: '/monitoring/cron-jobs',
+        queryParams: {},
+        actionKey: 'dashboard.stepSetUp',
+        primary: false,
         titleKey: 'dashboard.stepSchedule',
         hintKey: 'dashboard.stepScheduleHint',
         done: (s?.enabledCronJobs ?? 0) > 0,
       },
     ];
   });
+  doneCount = computed(() => this.steps().filter((x) => x.done).length);
   // #endregion
 
   // #region Lifecycle
@@ -88,7 +104,8 @@ export class DashboardComponent implements OnInit {
 
   // #region Helpers
   uptimeClass(percent: number | null): string {
-    if (percent === null || percent >= 99) return '';
+    if (percent === null) return 'uptime-none';
+    if (percent >= 99) return 'uptime-ok';
     return percent >= 95 ? 'uptime-warn' : 'uptime-bad';
   }
 
@@ -106,21 +123,16 @@ export class DashboardComponent implements OnInit {
   // #endregion
 }
 
-const SPARK_WIDTH = 120;
-const SPARK_HEIGHT = 28;
+const MIN_BAR_PERCENT = 14; // an hour with a check never rounds down to an invisible sliver
 
-function sparklinePoints(row: EndpointUptimeDto): string {
-  const series = row.latencyByHour;
-  const known = series.filter((v): v is number => v !== null);
-  if (known.length < 2) return '';
-  const max = Math.max(...known);
-  const step = SPARK_WIDTH / Math.max(series.length - 1, 1);
-  return series
-    .map((v, i) =>
-      v === null
-        ? null
-        : `${(i * step).toFixed(1)},${(SPARK_HEIGHT - (max === 0 ? 0 : (v / max) * (SPARK_HEIGHT - 2)) - 1).toFixed(1)}`,
-    )
-    .filter((p): p is string => p !== null)
-    .join(' ');
+function average(values: (number | null)[]): number | null {
+  const known = values.filter((v): v is number => v !== null);
+  return known.length === 0 ? null : known.reduce((a, b) => a + b, 0) / known.length;
+}
+
+function latencyBars(row: EndpointUptimeDto): (number | null)[] {
+  const max = Math.max(0, ...row.latencyByHour.filter((v): v is number => v !== null));
+  return row.latencyByHour.map((v) =>
+    v === null ? null : Math.max(MIN_BAR_PERCENT, max === 0 ? MIN_BAR_PERCENT : (v / max) * 100),
+  );
 }

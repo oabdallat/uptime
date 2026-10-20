@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { ApiBridgeService } from '../../core/services/api-bridge.service';
 import { TitlebarComponent } from './titlebar.component';
@@ -15,7 +17,12 @@ function setup(isDesktopMode: boolean) {
   };
   TestBed.configureTestingModule({
     imports: [TitlebarComponent],
-    providers: [provideTranslateService(), { provide: ApiBridgeService, useValue: bridge }],
+    providers: [
+      provideTranslateService(),
+      provideRouter([]),
+      provideHttpClient(),
+      { provide: ApiBridgeService, useValue: bridge },
+    ],
   });
   const fixture = TestBed.createComponent(TitlebarComponent);
   fixture.detectChanges();
@@ -30,7 +37,7 @@ describe('TitlebarComponent', () => {
   it('has a drag area and the three window buttons in the desktop app', () => {
     const { el } = setup(true);
     expect(el.querySelector('.titlebar-drag')).toBeTruthy();
-    expect(el.querySelectorAll('.window-button').length).toBe(3);
+    expect(el.querySelectorAll('.window-controls .window-button').length).toBe(3);
     expect(el.querySelectorAll('.resize-edge').length).toBe(8);
   });
 
@@ -41,7 +48,9 @@ describe('TitlebarComponent', () => {
 
   it('forwards minimize, close and edge drags to the bridge', () => {
     const { el, bridge } = setup(true);
-    const [minimize, , close] = Array.from(el.querySelectorAll<HTMLElement>('.window-button'));
+    const [minimize, , close] = Array.from(
+      el.querySelectorAll<HTMLElement>('.window-controls .window-button'),
+    );
     minimize.click();
     close.click();
     el.querySelector('.resize-left')!.dispatchEvent(
@@ -70,7 +79,7 @@ describe('TitlebarComponent', () => {
 
   it('hides the resize edges while maximized', async () => {
     const { fixture, el } = setup(true);
-    (el.querySelectorAll('.window-button')[1] as HTMLElement).click();
+    (el.querySelectorAll('.window-controls .window-button')[1] as HTMLElement).click();
     await fixture.whenStable();
     fixture.detectChanges();
     expect(el.querySelectorAll('.resize-edge').length).toBe(0);

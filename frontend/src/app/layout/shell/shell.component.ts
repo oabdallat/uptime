@@ -1,7 +1,16 @@
-import { Component, DestroyRef, OnInit, computed, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  HostListener,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ActivatedRoute,
+  NavigationEnd,
   Router,
   RouterLink,
   RouterLinkActive,
@@ -10,9 +19,10 @@ import {
 import { TranslatePipe } from '@ngx-translate/core';
 import { TooltipModule } from 'primeng/tooltip';
 import { timer } from 'rxjs';
-import { LogoComponent } from '../../core/components/logo/logo.component';
-import { TooltipLabelDirective } from '../../core/directives/tooltip-label.directive';
 import { NAV_SECTIONS, NavSection } from '../../core/constants/nav.constants';
+import { SidebarStateService } from '../../core/services/sidebar-state.service';
+import { LastAppRouteService } from '../../core/services/last-app-route.service';
+import { DashboardService } from '../../core/services/dashboard.service';
 import { VaultStateService } from '../../core/services/vault-state.service';
 import { TopbarComponent } from '../topbar/topbar.component';
 
@@ -27,8 +37,6 @@ const LOCK_CHECK_INTERVAL_MS = 15_000;
     RouterLinkActive,
     TranslatePipe,
     TooltipModule,
-    TooltipLabelDirective,
-    LogoComponent,
     TopbarComponent,
   ],
   templateUrl: './shell.component.html',
@@ -40,16 +48,26 @@ export class ShellComponent implements OnInit {
     private readonly _route: ActivatedRoute,
     private readonly _router: Router,
     private readonly _vaultState: VaultStateService,
+    private readonly _dashboard: DashboardService,
     private readonly _destroyRef: DestroyRef,
+    private readonly _lastAppRoute: LastAppRouteService,
   ) {
     this.section.set((this._route.snapshot.data['section'] as NavSection) ?? 'monitoring');
   }
   // #endregion
 
   // #region Nav config
+  private readonly _sidebar = inject(SidebarStateService);
+  readonly collapsed = this._sidebar.collapsed;
+  readonly iconsOnly = this._sidebar.iconsOnly;
+  get tipPosition(): 'left' | 'right' {
+    return document.documentElement.dir === 'rtl' ? 'left' : 'right';
+  }
+  readonly projectCount = signal<number | null>(null);
   readonly section = signal<NavSection>('monitoring');
   readonly sectionConfig = computed(() => NAV_SECTIONS[this.section()]);
   readonly navItems = computed(() => this.sectionConfig().items);
+  readonly isSettings = computed(() => this.section() === 'settings');
   // #endregion
 
   // #region Lifecycle
@@ -58,13 +76,42 @@ export class ShellComponent implements OnInit {
       this.section.set((data['section'] as NavSection) ?? 'monitoring');
     });
 
+    this._router.events
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe((e) => e instanceof NavigationEnd && this._loadProjectCount());
+    this._loadProjectCount();
+
     timer(LOCK_CHECK_INTERVAL_MS, LOCK_CHECK_INTERVAL_MS)
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe(() => void this._redirectIfLocked());
   }
   // #endregion
 
+  // #region Actions
+  toggleSidebar(): void {
+    this._sidebar.toggle();
+  }
+
+  backToApp(): void {
+    void this._router.navigateByUrl(this._lastAppRoute.url);
+  }
+
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event: Event): void {
+    if (!this.isSettings() || event.defaultPrevented) return;
+    if (document.querySelector('.p-dialog-mask, .p-select-overlay, .p-multiselect-overlay')) return;
+    this.backToApp();
+  }
+  // #endregion
+
   // #region Private
+  private _loadProjectCount(): void {
+    this._dashboard.getSummary().subscribe({
+      next: (s) => this.projectCount.set(s.totalProjects),
+      error: () => {},
+    });
+  }
+
   private async _redirectIfLocked(): Promise<void> {
     if (!this._vaultState.status()?.isProtected) return;
     try {

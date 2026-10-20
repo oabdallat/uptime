@@ -3,11 +3,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { merge } from 'rxjs';
-import { MessageService } from 'primeng/api';
-import { CheckboxModule } from 'primeng/checkbox';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { AutostartDto } from '../../../core/dtos/autostart.dto';
 import { AutostartService } from '../../../core/services/autostart.service';
 import { FONT_SIZES, FontSize, FontSizeService } from '../../../core/services/font-size.service';
@@ -20,18 +19,18 @@ import { ThemeService } from '../../../core/services/theme.service';
   imports: [
     FormsModule,
     TranslatePipe,
-    CheckboxModule,
+    ToggleSwitchModule,
     MessageModule,
     SelectModule,
     SelectButtonModule,
   ],
   templateUrl: './general.component.html',
+  styleUrl: './general.component.scss',
 })
 export class GeneralComponent implements OnInit {
   // #region DI
   constructor(
     private readonly _autostartService: AutostartService,
-    private readonly _messageService: MessageService,
     private readonly _translate: TranslateService,
     protected readonly theme: ThemeService,
     protected readonly language: LanguageService,
@@ -59,6 +58,8 @@ export class GeneralComponent implements OnInit {
   // #endregion
 
   // #region State
+  readonly sizePx: Record<FontSize, number> = { small: 13, medium: 15.5, large: 18 };
+  readonly currentTheme = computed(() => (this.theme.isDark() ? 'dark' : 'light'));
   autostart = signal<AutostartDto | null>(null);
   isSaving = signal(false);
 
@@ -94,10 +95,6 @@ export class GeneralComponent implements OnInit {
     this._autostartService.set({ enabled }).subscribe({
       next: (autostart) => {
         this.autostart.set(autostart);
-        this._messageService.add({
-          severity: 'success',
-          summary: this._translate.instant('common.save'),
-        });
         this.isSaving.set(false);
       },
       error: () => {
