@@ -102,7 +102,12 @@
       </div>
       <div class="form-field grow">
         <label>{{ 'projects.baseUrl' | translate }}</label>
-        <input pInputText formControlName="baseUrl" placeholder="https://api.example.com" />
+        <input
+          dir="ltr"
+          pInputText
+          formControlName="baseUrl"
+          placeholder="https://api.example.com"
+        />
         <app-validation-message [fcontrol]="form.get('baseUrl')" />
       </div>
     </div>

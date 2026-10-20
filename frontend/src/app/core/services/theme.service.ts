@@ -1,4 +1,5 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { ApiBridgeService } from './api-bridge.service';
 
 const STORAGE_KEY = 'uptime.dark-mode';
 const DARK_CLASS = 'app-dark';
@@ -6,6 +7,7 @@ const DARK_CLASS = 'app-dark';
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   // #region State
+  private readonly _bridge = inject(ApiBridgeService);
   readonly isDark = signal(this._resolveInitialTheme());
   // #endregion
 
@@ -28,6 +30,7 @@ export class ThemeService {
   // #region Private
   private _applyClass(isDark: boolean): void {
     document.documentElement.classList.toggle(DARK_CLASS, isDark);
+    void this._bridge.ready().then(() => this._bridge.saveTheme(isDark));
   }
 
   private _resolveInitialTheme(): boolean {

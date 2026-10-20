@@ -20,7 +20,7 @@
   <p-table
     [value]="items()"
     [loading]="isLoading()"
-    [paginator]="true"
+    [paginator]="totalCount() > pageSize"
     [rows]="pageSize"
     [totalRecords]="totalCount()"
     [lazy]="true"
@@ -248,7 +248,13 @@
       @case (TriggerType.Cron) {
         <div class="form-field">
           <label>{{ 'cronJobs.expression' | translate }}</label>
-          <input pInputText formControlName="expression" placeholder="0 8 * * 1-5" class="mono" />
+          <input
+            dir="ltr"
+            pInputText
+            formControlName="expression"
+            placeholder="0 8 * * 1-5"
+            class="mono"
+          />
           <span class="field-hint">{{ 'cronJobs.expressionHint' | translate }}</span>
         </div>
         <ng-container [ngTemplateOutlet]="timezoneField" />

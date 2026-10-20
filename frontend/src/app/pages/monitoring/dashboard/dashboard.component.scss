@@ -5,14 +5,14 @@
 
 .dash-head {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.75rem 1.5rem;
-  margin-block-end: 1.25rem;
+  margin-block-end: 1.5rem;
 
   .page-title {
-    margin-block-end: 0.15rem;
+    margin-block-end: 0.2rem;
   }
 
   .page-subtitle {
@@ -20,65 +20,121 @@
   }
 }
 
-.overall {
-  display: inline-flex;
+.head-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+.of {
+  margin-inline-start: 0.1rem;
+  font-weight: 400;
+  color: var(--p-text-muted-color);
+}
+
+// #region Status hero: the screen's one question, "is anything down?"
+.hero {
+  --tone: var(--app-success);
+  --tone-bg: var(--app-success-bg);
+  display: flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.4rem 0.8rem;
-  border: 1px solid var(--p-content-border-color);
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 500;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  margin-block-end: 1rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid color-mix(in srgb, var(--tone) 28%, var(--p-content-border-color));
+  border-radius: var(--app-radius-card);
+  background: color-mix(in srgb, var(--tone) 7%, var(--p-content-background));
+  box-shadow: var(--app-shadow);
 
-  &.overall-ok {
-    color: var(--app-success);
-    border-color: color-mix(in srgb, var(--app-success) 35%, transparent);
-    background: color-mix(in srgb, var(--app-success) 8%, transparent);
-  }
-
-  &.overall-bad {
-    color: var(--app-danger);
-    border-color: color-mix(in srgb, var(--app-danger) 40%, transparent);
-    background: color-mix(in srgb, var(--app-danger) 9%, transparent);
+  &.hero-bad {
+    --tone: var(--app-danger);
+    --tone-bg: var(--app-danger-bg);
   }
 }
 
+.hero-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--tone);
+  color: var(--p-content-background);
+  font-size: 1.15rem;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--tone) 16%, transparent);
+}
+
+.hero-text {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.hero-title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.hero-sub {
+  margin: 0.2rem 0 0;
+  color: var(--p-text-muted-color);
+}
+
+.hero-stats {
+  display: flex;
+  gap: 2.5rem;
+  margin: 0;
+
+  dt {
+    font-size: 0.8rem;
+    color: var(--p-text-muted-color);
+  }
+
+  dd {
+    margin: 0.1rem 0 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+}
+// #endregion
+
+// #region KPI cards: five peers, one gap, equal widths
 .metrics {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 1px; // the gap shows the grid's background, which draws every divider (also between rows)
-  border: 1px solid var(--p-content-border-color);
-  border-radius: calc(var(--p-content-border-radius) + 4px);
-  background: var(--p-content-border-color);
-  overflow: hidden;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.75rem;
 }
 
 .metric {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.35rem;
   min-width: 0;
-  padding: 1rem 1.15rem;
+  padding: 1rem 1.15rem 1.1rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--app-radius-card);
   background: var(--p-content-background);
+  box-shadow: var(--app-shadow);
 }
 
-@container dashboard (max-width: 56rem) {
-  .metrics {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-@container dashboard (max-width: 30rem) {
-  .metrics {
-    grid-template-columns: repeat(2, 1fr);
-  }
+.metric-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--p-text-muted-color);
 }
 
 .metric-value {
-  font-size: 1.75rem;
+  font-size: 1.9rem;
   font-weight: 600;
   line-height: 1.1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 
   &.is-bad {
@@ -90,42 +146,92 @@
   }
 }
 
-.metric-of {
-  font-size: 1.1rem;
-  font-weight: 500;
-  color: var(--p-text-muted-color);
+@container dashboard (max-width: 56rem) {
+  .metrics {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .metric {
+    grid-column: span 2;
+  }
+
+  .metric:nth-child(n + 4) {
+    grid-column: span 3;
+  }
 }
 
-.metric-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.82rem;
-  color: var(--p-text-muted-color);
-}
+@container dashboard (max-width: 30rem) {
+  .metric,
+  .metric:nth-child(n + 4) {
+    grid-column: span 3;
+  }
 
+  .metric:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .hero-stats {
+    width: 100%;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+}
+// #endregion
+
+// #region Onboarding
 .onboarding {
-  margin-block-start: 1.5rem;
-  padding: 1.35rem 1.5rem 0.5rem;
-  border: 1px solid var(--p-content-border-color);
-  border-radius: calc(var(--p-content-border-radius) + 4px);
-  background: var(--p-content-background);
+  margin-block-start: 2.5rem;
 
   h2 {
     margin: 0;
     font-size: 1.05rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-weight: 650;
   }
 
-  > p {
-    margin: 0.25rem 0 1rem;
+  p {
+    margin: 0.15rem 0 0;
     color: var(--p-text-muted-color);
-    font-size: 0.9rem;
+  }
+}
+
+.onboarding-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 0.75rem;
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--p-text-muted-color);
+}
+
+.progress-bar {
+  display: block;
+  width: 11rem;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--p-content-hover-background);
+  overflow: hidden;
+
+  > span {
+    display: block;
+    height: 100%;
+    border-radius: 6px;
+    background: var(--app-accent);
+    transition: width 0.3s var(--app-ease);
   }
 }
 
 .steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -133,113 +239,153 @@
 
 .step {
   display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  padding: 0.9rem 0;
-  border-block-start: 1px solid var(--p-content-border-color);
-}
-
-.step-mark {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 1.75rem;
-  height: 1.75rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem 1.2rem;
   border: 1px solid var(--p-content-border-color);
-  border-radius: 50%;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--p-text-muted-color);
-
-  .pi {
-    font-size: 0.7rem;
-  }
-}
-
-.is-done .step-mark {
-  border-color: transparent;
-  background: var(--p-primary-color);
-  color: var(--p-primary-contrast-color);
+  border-radius: var(--app-radius-card);
+  background: var(--p-content-background);
+  box-shadow: var(--app-shadow);
 }
 
 .step-text {
   display: flex;
   flex: 1;
-  min-width: 0;
   flex-direction: column;
+  gap: 0.2rem;
 }
 
 .step-title {
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .step-hint {
-  font-size: 0.85rem;
   color: var(--p-text-muted-color);
 }
 
-.is-done .step-title {
-  color: var(--p-text-muted-color);
-}
-
-.step-action {
-  flex: none;
-  padding: 0.35rem 0.8rem;
-  border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-content-border-radius);
-  color: var(--p-text-color);
-  font-size: 0.85rem;
-  font-weight: 500;
-  text-decoration: none;
-  transition: background-color 0.15s;
-
-  &:hover {
-    background: var(--p-content-hover-background);
+.is-done {
+  .step-title {
+    color: var(--p-text-muted-color);
   }
 }
 
 .step-done {
-  flex: none;
+  color: var(--app-success);
   font-size: 0.85rem;
-  color: var(--p-text-muted-color);
+  font-weight: 600;
 }
 
+@container dashboard (max-width: 44rem) {
+  .steps {
+    grid-template-columns: 1fr;
+  }
+}
+// #endregion
+
+// #region Uptime table
 .endpoint-name {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.7rem;
+  font-weight: 600;
+}
+
+th.num,
+td.num {
+  text-align: end;
+}
+
+.uptime {
+  --tone: var(--app-success);
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+
+  &.uptime-warn {
+    --tone: var(--app-warn);
+  }
+
+  &.uptime-bad {
+    --tone: var(--app-danger);
+  }
+
+  &.uptime-none {
+    --tone: var(--p-text-muted-color);
+  }
+}
+
+.uptime-value {
+  min-width: 3.4rem;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
-.uptime-warn {
-  color: var(--app-warn);
+.uptime-warn .uptime-value,
+.uptime-bad .uptime-value {
+  color: var(--tone);
 }
 
-.uptime-bad {
-  color: var(--app-danger);
+.meter {
+  flex: 0 1 5rem;
+  min-width: 2.5rem;
+  height: 5px;
+  border-radius: 5px;
+  background: var(--p-content-hover-background);
+  overflow: hidden;
+
+  > span {
+    display: block;
+    height: 100%;
+    border-radius: 5px;
+    background: var(--tone);
+  }
 }
 
 .latency-cell {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  color: var(--p-text-muted-color);
+  justify-content: flex-end;
+  gap: 0.9rem;
+}
+
+.latency-value {
+  min-width: 3.6rem;
   font-variant-numeric: tabular-nums;
 }
 
-.sparkline {
-  width: 6.6rem;
-  height: 1.65rem;
-  color: var(--p-text-muted-color);
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  width: 6.5rem;
+  height: 1.5rem;
 }
 
+.bar {
+  flex: 1;
+  min-height: 2px;
+  border-radius: 2px;
+  background: var(--app-accent);
+  opacity: 0.85;
+
+  &.bar-empty {
+    height: 2px !important;
+    background: var(--p-content-border-color);
+    opacity: 1;
+  }
+}
+// #endregion
+
+// #region Recent runs
 .runs {
   list-style: none;
   margin: 0;
   padding: 0;
   border: 1px solid var(--p-content-border-color);
-  border-radius: calc(var(--p-content-border-radius) + 4px);
+  border-radius: var(--app-radius-card);
   background: var(--p-content-background);
+  box-shadow: var(--app-shadow);
   overflow: hidden;
 }
 
@@ -247,9 +393,8 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.35rem 0.8rem;
-  padding: 0.7rem 1rem;
-  font-size: 0.875rem;
+  gap: 0.35rem 1rem;
+  padding: 0.8rem 1.25rem;
 
   & + & {
     border-block-start: 1px solid var(--p-content-border-color);
@@ -257,6 +402,8 @@
 }
 
 .run-time {
+  min-width: 11rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
@@ -265,6 +412,11 @@
 }
 
 .run-bad {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--app-danger-bg);
   color: var(--app-danger);
-  font-weight: 500;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
+// #endregion

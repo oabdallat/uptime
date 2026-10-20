@@ -2,6 +2,7 @@ import os
 import threading
 import webbrowser
 from pathlib import Path
+from collections.abc import Callable
 from typing import Literal
 from urllib.parse import urlparse
 
@@ -9,6 +10,7 @@ import webview
 
 from src.desktop.win32.pointer import drag_with_cursor, resize_with_cursor
 from src.desktop.window.geometry import primary_screen_scale
+from src.desktop.window.loading import Theme
 from src.desktop.window.session import WindowSession
 
 _EXTERNAL_HOST = "github.com"
@@ -19,7 +21,15 @@ _RESIZE_EDGES = frozenset(
 
 
 class LaunchApi:
-    def __init__(self, token: str, api_base_url: str, data_dir: Path, session: WindowSession) -> None:
+    def __init__(
+        self,
+        token: str,
+        api_base_url: str,
+        data_dir: Path,
+        session: WindowSession,
+        save_theme: Callable[[Theme], None],
+    ) -> None:
+        self._save_theme = save_theme
         self._token = token
         self._api_base_url = api_base_url
         self._data_dir = data_dir
@@ -30,6 +40,15 @@ class LaunchApi:
 
     def get_api_base_url(self) -> str:
         return self._api_base_url
+
+    def set_theme(self, theme: str) -> bool:
+        if theme == "dark":
+            self._save_theme("dark")
+        elif theme == "light":
+            self._save_theme("light")
+        else:
+            return False
+        return True
 
     def pick_directory(self, start_dir: str | None = None) -> str | None:
         if self._session.window is None:

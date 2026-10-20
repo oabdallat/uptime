@@ -1,32 +1,51 @@
-"""Inline pages shown while the backend boots, so the window can open at once."""
+from typing import Literal
+
+Theme = Literal["dark", "light"]
 
 _STYLE = """
 <style>
-  :root { --bg:#f8fafc; --fg:#0f172a; --muted:#64748b; --accent:#22c55e; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0b1220; --fg:#e2e8f0; --muted:#94a3b8; } }
+  :root { --bg:#f3f5f8; --fg:#14171f; --muted:#5d6577; --accent:#059669; --track:#dfe3ea; }
+  :root[data-theme="dark"] { --bg:#0a0b0e; --fg:#f1f3f7; --muted:#9096a6; --accent:#34d399; --track:#23262f; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) { --bg:#0a0b0e; --fg:#f1f3f7; --muted:#9096a6; --accent:#34d399; --track:#23262f; }
+  }
   html,body { height:100%; margin:0; background:var(--bg); color:var(--fg);
-    font:15px "Segoe UI",system-ui,sans-serif; overflow:hidden; }
+    font:15px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; overflow:hidden; }
   body { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; }
   .logo { width:72px; height:72px; }
   .logo path { stroke:var(--accent); stroke-width:6; fill:none; stroke-linecap:round; stroke-linejoin:round;
     stroke-dasharray:200; animation:beat 1.6s ease-in-out infinite; }
   @keyframes beat { 0%{stroke-dashoffset:200} 60%,100%{stroke-dashoffset:0} }
-  h1 { margin:0; font-size:22px; font-weight:600; letter-spacing:.5px; }
+  h1 { margin:0; font-size:22px; font-weight:650; letter-spacing:-.01em; }
   .status { color:var(--muted); font-size:13px; }
-  .bar { width:140px; height:3px; border-radius:2px; background:color-mix(in srgb,var(--muted) 25%,transparent); overflow:hidden; }
-  .bar i { display:block; width:40%; height:100%; background:var(--accent); animation:slide 1.2s ease-in-out infinite; }
+  .bar { width:140px; height:4px; border-radius:4px; background:var(--track); overflow:hidden; }
+  .bar i { display:block; width:40%; height:100%; border-radius:4px; background:var(--accent);
+    animation:slide 1.2s ease-in-out infinite; }
   @keyframes slide { 0%{margin-left:-40%} 100%{margin-left:100%} }
-  button { font:inherit; padding:6px 18px; border-radius:6px; border:1px solid var(--muted);
-    background:transparent; color:var(--fg); cursor:pointer; }
+  button { font:inherit; font-weight:600; padding:8px 20px; border-radius:10px; border:0;
+    background:var(--accent); color:var(--bg); cursor:pointer; }
+  @media (prefers-reduced-motion: reduce) { .logo path, .bar i { animation:none; } .logo path { stroke-dashoffset:0; } }
 </style>
 """
 
 _LOGO = '<svg class="logo" viewBox="0 0 80 80"><path d="M6 44 H22 L30 18 L44 62 L52 36 H74"/></svg>'
 
-LOADING_HTML = f"""<!doctype html><meta charset="utf-8"><title>Uptime</title>{_STYLE}
-{_LOGO}<h1>Uptime</h1><div class="bar"><i></i></div><div class="status">Starting…</div>"""
 
-ERROR_HTML = f"""<!doctype html><meta charset="utf-8"><title>Uptime</title>{_STYLE}
-{_LOGO}<h1>Uptime</h1>
-<div class="status">Uptime could not start. Please restart it.</div>
-<button onclick="pywebview.api.window_close()">Close</button>"""
+def _head(theme: Theme | None) -> str:
+    attribute = f' data-theme="{theme}"' if theme else ""
+    return f'<!doctype html><html{attribute}><meta charset="utf-8"><title>Uptime</title>{_STYLE}'
+
+
+def build_loading_html(theme: Theme | None) -> str:
+    return (
+        f'{_head(theme)}{_LOGO}<h1>Uptime</h1><div class="bar"><i></i></div>'
+        '<div class="status">Starting…</div>'
+    )
+
+
+def build_error_html(theme: Theme | None) -> str:
+    return (
+        f'{_head(theme)}{_LOGO}<h1>Uptime</h1>'
+        '<div class="status">Uptime could not start. Please restart it.</div>'
+        '<button onclick="pywebview.api.window_close()">Close</button>'
+    )

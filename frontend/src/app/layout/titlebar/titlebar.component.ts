@@ -1,6 +1,10 @@
+import { Location } from '@angular/common';
 import { Component, HostListener, OnInit, signal } from '@angular/core';
+import { NavigationEnd, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { TooltipModule } from 'primeng/tooltip';
 import { LogoComponent } from '../../core/components/logo/logo.component';
+import { SearchComponent } from '../search/search.component';
 import { ApiBridgeService } from '../../core/services/api-bridge.service';
 
 const DRAG_THRESHOLD_PX = 4;
@@ -19,13 +23,41 @@ export const RESIZE_EDGES = [
 @Component({
   selector: 'app-titlebar',
   standalone: true,
-  imports: [TranslatePipe, LogoComponent],
+  imports: [TranslatePipe, LogoComponent, SearchComponent, TooltipModule],
   templateUrl: './titlebar.component.html',
   styleUrl: './titlebar.component.scss',
 })
 export class TitlebarComponent implements OnInit {
   // #region DI
-  constructor(private readonly _bridge: ApiBridgeService) {}
+  constructor(
+    private readonly _bridge: ApiBridgeService,
+    private readonly _location: Location,
+    private readonly _router: Router,
+  ) {
+    this._router.events.subscribe((e) => {
+      if (!(e instanceof NavigationEnd)) return;
+      this._navigations++;
+      const nav = (window as { navigation?: { canGoBack: boolean } }).navigation;
+      this.canGoBack.set(
+        (nav?.canGoBack ?? this._navigations > 1) && !e.urlAfterRedirects.startsWith('/unlock'),
+      );
+      this.showSearch.set(!e.urlAfterRedirects.startsWith('/unlock'));
+    });
+  }
+  // #endregion
+
+  // #region Navigation
+  private _navigations = 0;
+  readonly canGoBack = signal(false);
+  readonly showSearch = signal(false);
+
+  back(): void {
+    this._location.back();
+  }
+
+  goHome(): void {
+    void this._router.navigateByUrl('/');
+  }
   // #endregion
 
   // #region State

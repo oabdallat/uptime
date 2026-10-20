@@ -134,6 +134,7 @@ export class ProjectDetailComponent implements OnInit {
 
   // #region Environment dialog
   showEnvironmentModal = signal(false);
+  showLoginModal = signal(false);
   editEnvironment = signal<ProjectEnvironmentDto | null>(null);
   // #endregion
 
@@ -235,7 +236,28 @@ export class ProjectDetailComponent implements OnInit {
     this.showEnvironmentModal.set(true);
   }
 
-  openEditEnvironment(item: ProjectEnvironmentDto, withLogin = false): void {
+  openEditEnvironment(item: ProjectEnvironmentDto): void {
+    this._loadEnvironment(item, false);
+    this.showEnvironmentModal.set(true);
+  }
+
+  openLogin(item: ProjectEnvironmentDto): void {
+    this._loadEnvironment(item, true);
+    this.showLoginModal.set(true);
+  }
+
+  removeLogin(): void {
+    this._confirmationService.confirm({
+      header: this._translate.instant('common.confirmDeleteTitle'),
+      message: this._translate.instant('common.confirmDeleteMessage'),
+      accept: () => {
+        this.environmentForm.patchValue({ requiresLogin: false });
+        this.saveEnvironment();
+      },
+    });
+  }
+
+  private _loadEnvironment(item: ProjectEnvironmentDto, withLogin: boolean): void {
     this.editEnvironment.set(item);
     this._resetEnvironmentForm({
       name: item.name,
@@ -256,7 +278,6 @@ export class ProjectDetailComponent implements OnInit {
       refreshRequestQueryParams: item.refreshRequestQueryParams ?? {},
       refreshRequestBody: item.refreshRequestBody ?? '',
     });
-    this.showEnvironmentModal.set(true);
   }
 
   saveEnvironment(): void {
@@ -283,6 +304,7 @@ export class ProjectDetailComponent implements OnInit {
       next: () => {
         this.isSaving.set(false);
         this.showEnvironmentModal.set(false);
+        this.showLoginModal.set(false);
         this.load();
       },
       error: () => this.isSaving.set(false),

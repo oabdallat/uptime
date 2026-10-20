@@ -1,0 +1,61 @@
+<div class="search" [class.is-open]="open()">
+  <i class="pi pi-search search-icon" aria-hidden="true"></i>
+  <input
+    #box
+    type="text"
+    role="combobox"
+    autocomplete="off"
+    spellcheck="false"
+    [attr.aria-expanded]="open() && hits().length > 0"
+    [attr.aria-label]="'common.search' | translate"
+    [placeholder]="'search.placeholder' | translate"
+    [value]="query()"
+    (focus)="onFocus()"
+    (input)="onInput($any($event.target).value)"
+    (keydown)="onKeydown($event)"
+  />
+  @if (!open()) {
+    <span class="shortcut" dir="ltr" aria-hidden="true">
+      <kbd>{{ isMac ? '⌘' : 'Ctrl' }}</kbd
+      ><kbd>K</kbd>
+    </span>
+  }
+
+  @if (open()) {
+    <div class="panel">
+      <ul class="results" role="listbox">
+        @for (row of rows(); track row.hit.route + row.hit.label + row.hit.hint; let i = $index) {
+          @if (row.first) {
+            <li class="group" role="presentation">
+              {{
+                (row.hit.kind === 'project' ? 'search.projects' : 'search.endpoints') | translate
+              }}
+            </li>
+          }
+          <li
+            role="option"
+            class="result"
+            [class.is-active]="i === active()"
+            [attr.aria-selected]="i === active()"
+            (mousedown)="go(row.hit)"
+            (mouseenter)="active.set(i)"
+          >
+            <i [class]="row.hit.kind === 'project' ? 'pi pi-folder' : 'pi pi-sitemap'"></i>
+            <span class="result-label">{{ row.hit.label }}</span>
+            <span class="result-hint" dir="ltr">{{ row.hit.hint }}</span>
+            @if (i === active()) {
+              <kbd class="enter" aria-hidden="true">↵</kbd>
+            }
+          </li>
+        } @empty {
+          <li class="result-empty">{{ 'search.empty' | translate }}</li>
+        }
+      </ul>
+      <div class="panel-foot" dir="ltr" aria-hidden="true">
+        <span><kbd>↑</kbd><kbd>↓</kbd></span>
+        <span><kbd>↵</kbd></span>
+        <span><kbd>esc</kbd></span>
+      </div>
+    </div>
+  }
+</div>

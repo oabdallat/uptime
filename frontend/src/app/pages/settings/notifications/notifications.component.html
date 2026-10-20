@@ -81,6 +81,7 @@
       <div class="channel-detail">
         <label for="emailRecipients">{{ 'settings.recipients' | translate }}</label>
         <p-autocomplete
+          dir="ltr"
           formControlName="emailRecipients"
           inputId="emailRecipients"
           [multiple]="true"
@@ -123,6 +124,7 @@
         <div class="form-field">
           <label>{{ 'settings.smtpHost' | translate }}</label>
           <input
+            dir="ltr"
             pInputText
             formControlName="smtpHost"
             placeholder="smtp.example.com"
@@ -153,11 +155,12 @@
       <div class="form-row">
         <div class="form-field">
           <label>{{ 'settings.smtpUsername' | translate }}</label>
-          <input pInputText formControlName="smtpUsername" autocomplete="off" />
+          <input dir="ltr" pInputText formControlName="smtpUsername" autocomplete="off" />
         </div>
         <div class="form-field">
           <label>{{ 'settings.smtpPassword' | translate }}</label>
           <input
+            dir="ltr"
             pInputText
             type="password"
             formControlName="smtpPassword"
@@ -171,7 +174,12 @@
 
       <div class="form-field">
         <label>{{ 'settings.senderEmail' | translate }}</label>
-        <input pInputText formControlName="senderEmail" placeholder="alerts@example.com" />
+        <input
+          dir="ltr"
+          pInputText
+          formControlName="senderEmail"
+          placeholder="alerts@example.com"
+        />
         <span class="field-hint">{{ 'settings.senderEmailHint' | translate }}</span>
         <app-validation-message [fcontrol]="emailForm.get('senderEmail')" />
       </div>
@@ -183,6 +191,7 @@
       <div class="form-row">
         <div class="form-field">
           <input
+            dir="ltr"
             pInputText
             formControlName="testRecipient"
             [placeholder]="'settings.testRecipient' | translate"

@@ -7,21 +7,36 @@
   <section class="settings-card form-grid">
     <h2 class="card-title">{{ 'settings.preferencesTitle' | translate }}</h2>
 
-    <div class="switch-row">
+    <div class="theme-setting">
       <div class="switch-text">
-        <span class="switch-title">{{ 'settings.themeLabel' | translate }}</span>
+        <span class="switch-title" id="theme-label">{{ 'settings.themeLabel' | translate }}</span>
         <span class="field-hint">{{ 'settings.themeHint' | translate }}</span>
       </div>
-      <p-select
-        class="preference-select"
-        [options]="themeOptions()"
-        optionLabel="label"
-        optionValue="value"
-        [ngModel]="theme.isDark() ? 'dark' : 'light'"
-        (ngModelChange)="setTheme($event)"
-        [ariaLabel]="'settings.themeLabel' | translate"
-        appendTo="body"
-      />
+      <div class="theme-picker" role="radiogroup" aria-labelledby="theme-label">
+        @for (option of themeOptions(); track option.value) {
+          <label class="theme-option" [class.is-selected]="currentTheme() === option.value">
+            <input
+              type="radio"
+              class="visually-hidden"
+              name="theme"
+              [value]="option.value"
+              [checked]="currentTheme() === option.value"
+              (change)="setTheme(option.value)"
+            />
+            <span class="preview" [class]="'preview preview-' + option.value" aria-hidden="true">
+              <span class="pv-side"><i></i><i class="pv-active"></i><i></i><i></i></span>
+              <span class="pv-main">
+                <span class="pv-title"></span>
+                <span class="pv-hero"></span>
+                <span class="pv-cards"><i></i><i></i><i></i></span>
+              </span>
+            </span>
+            <span class="theme-name">
+              <span class="radio-mark" aria-hidden="true"></span>{{ option.label }}
+            </span>
+          </label>
+        }
+      </div>
     </div>
 
     <div class="switch-row">
@@ -37,7 +52,14 @@
         [ngModel]="fontSize.current()"
         (ngModelChange)="setFontSize($event)"
         [attr.aria-label]="'settings.fontSize.label' | translate"
-      />
+        styleClass="size-picker"
+      >
+        <ng-template #item let-option>
+          <span class="size-option" [style.font-size.px]="sizePx[option.value]">{{
+            option.label
+          }}</span>
+        </ng-template>
+      </p-selectbutton>
     </div>
 
     <div class="switch-row">
@@ -62,17 +84,20 @@
     <h2 class="card-title">{{ 'settings.startupTitle' | translate }}</h2>
 
     @if (autostart(); as a) {
-      <div class="checkbox-row">
-        <p-checkbox
+      <div class="switch-row">
+        <div class="switch-text">
+          <label class="switch-title" for="autostart">{{
+            'settings.startWithWindows' | translate
+          }}</label>
+          <span class="field-hint">{{ 'settings.startWithWindowsHint' | translate }}</span>
+        </div>
+        <p-toggleswitch
           [ngModel]="a.isEnabled"
           (onChange)="setAutostart($event.checked)"
-          [binary]="true"
           [disabled]="!a.isAvailable || isSaving()"
           inputId="autostart"
         />
-        <label for="autostart">{{ 'settings.startWithWindows' | translate }}</label>
       </div>
-      <p class="field-hint">{{ 'settings.startWithWindowsHint' | translate }}</p>
       @if (!a.isAvailable) {
         <p-message severity="info">{{
           'settings.startWithWindowsUnavailable' | translate

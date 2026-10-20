@@ -2,7 +2,7 @@
   display: contents;
 }
 
-$height: 2rem;
+$height: 3rem;
 $edge: 4px;
 $corner: 10px;
 
@@ -11,8 +11,7 @@ $corner: 10px;
   align-items: stretch;
   height: $height;
   flex-shrink: 0;
-  background: var(--p-content-background);
-  border-block-end: 1px solid var(--p-content-border-color);
+  background: var(--app-surface);
   user-select: none;
 }
 
@@ -23,8 +22,55 @@ $corner: 10px;
   align-items: center;
   gap: 0.5rem;
   padding-inline: 0.75rem;
-  font-size: 0.8rem;
-  color: var(--p-text-muted-color);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--p-text-color);
+}
+
+.titlebar-spacer {
+  padding: 0;
+}
+
+.nav-back {
+  width: 3.4rem;
+
+  &:disabled {
+    color: var(--p-text-muted-color);
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  i {
+    font-size: 0.9rem;
+  }
+
+  &:dir(rtl) i {
+    transform: scaleX(-1);
+  }
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.55rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: default;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background: var(--p-content-hover-background);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: -2px;
+  }
 }
 
 .titlebar-title {
@@ -39,7 +85,7 @@ $corner: 10px;
 }
 
 .window-button {
-  width: 2.9rem;
+  width: 3.4rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -50,8 +96,8 @@ $corner: 10px;
   transition: background-color 0.1s;
 
   svg {
-    width: 0.62rem;
-    height: 0.62rem;
+    width: 0.7rem;
+    height: 0.7rem;
     fill: none;
     stroke: currentColor;
     stroke-width: 1;

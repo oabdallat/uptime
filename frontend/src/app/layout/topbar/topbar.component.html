@@ -1,20 +1,27 @@
-<div class="topbar-actions">
+<nav class="footer-nav">
   <a
-    pButton
+    class="footer-link"
     routerLink="/settings"
-    class="p-button-text p-button-rounded"
+    routerLinkActive="footer-link-active"
+    ariaCurrentWhenActive="page"
     [pTooltip]="'nav.settings' | translate"
-    ><i class="pi pi-cog"></i
-  ></a>
+    [tooltipPosition]="tipPosition"
+    [tooltipDisabled]="!iconsOnly()"
+  >
+    <i class="pi pi-cog"></i>
+    <span>{{ 'nav.settings' | translate }}</span>
+  </a>
   @if (vaultState.status()?.isProtected) {
     <button
-      pButton
       type="button"
-      class="p-button-text p-button-rounded lock-button"
+      class="footer-link"
       [pTooltip]="'nav.lock' | translate"
+      [tooltipPosition]="tipPosition"
+      [tooltipDisabled]="!iconsOnly()"
       (click)="lock()"
     >
       <i class="pi pi-lock"></i>
+      <span>{{ 'nav.lock' | translate }}</span>
     </button>
   }
-</div>
+</nav>

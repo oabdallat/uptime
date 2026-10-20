@@ -73,7 +73,10 @@
     "settingsGeneral": "عام",
     "settingsAbout": "حول",
     "lock": "قفل الخزنة",
-    "backToMonitoring": "العودة إلى المراقبة"
+    "backToMonitoring": "العودة إلى المراقبة",
+    "toggleMenu": "تبديل القائمة",
+    "backToApp": "العودة إلى التطبيق",
+    "back": "رجوع"
   },
   "about": {
     "title": "حول",
@@ -139,7 +142,9 @@
     "stepSchedule": "جدول الفحوصات",
     "stepScheduleHint": "شغّلها على فترات أو في أوقات محددة، وسيصلك تنبيه عند فشل أي منها.",
     "stepOpen": "فتح",
-    "stepDone": "تم"
+    "stepDone": "تم",
+    "addEndpoint": "إضافة نقطة نهاية",
+    "stepSetUp": "إعداد"
   },
   "projects": {
     "title": "المشاريع",
@@ -170,11 +175,11 @@
     "createProject": "إنشاء المشروع",
     "details": "التفاصيل",
     "authSection": "المصادقة",
-    "requiresLogin": "هذه البيئة تتطلب تسجيل دخول",
     "requiresLoginHint": "نقاط النهاية الموسومة كموثّقة يُرفق بها رمز الوصول تلقائيًا. استجابة 401 تُشغّل تجديد الرمز أو تسجيل دخول جديد خلف الكواليس.",
     "authNone": "بدون تسجيل دخول",
     "authConfigured": "تسجيل الدخول مُهيّأ",
     "authSetUp": "إعداد تسجيل الدخول",
+    "removeLogin": "إزالة تسجيل الدخول",
     "loginRequest": "طلب تسجيل الدخول",
     "loginRequestHint": "أنشئه كما تفعل في Postman. تُحفظ القيم كنص عادي كي تراها دائمًا.",
     "loginPath": "نقطة نهاية تسجيل الدخول",
@@ -537,5 +542,11 @@
     "windowsLockEnable": "تفعيل قفل ويندوز",
     "windowsLockDisable": "إيقاف قفل ويندوز",
     "passwordNeedsNoWindowsLock": "أوقف قفل ويندوز لاستخدام كلمة مرور رئيسية بدلًا منه."
+  },
+  "search": {
+    "placeholder": "ابحث في المشاريع ونقاط النهاية",
+    "empty": "لا توجد نتائج",
+    "projects": "المشاريع",
+    "endpoints": "نقاط النهاية"
   }
 }

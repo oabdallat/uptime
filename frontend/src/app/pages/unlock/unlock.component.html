@@ -35,6 +35,7 @@
 
       <form [formGroup]="unlockForm" (ngSubmit)="unlock()">
         <p-password
+          dir="ltr"
           formControlName="password"
           [feedback]="false"
           [toggleMask]="true"
@@ -60,6 +61,7 @@
 
       <form [formGroup]="setupForm" (ngSubmit)="setupPassword()">
         <p-password
+          dir="ltr"
           formControlName="newPassword"
           [toggleMask]="true"
           [placeholder]="'unlock.newPasswordPlaceholder' | translate"

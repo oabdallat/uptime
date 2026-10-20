@@ -1,16 +1,15 @@
 import { Component, OnInit } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
-import { TooltipLabelDirective } from '../../core/directives/tooltip-label.directive';
+import { SidebarStateService } from '../../core/services/sidebar-state.service';
 import { VaultService } from '../../core/services/vault.service';
 import { VaultStateService } from '../../core/services/vault-state.service';
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, ButtonModule, TooltipModule, TooltipLabelDirective],
+  imports: [RouterLink, RouterLinkActive, TranslatePipe, TooltipModule],
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.scss',
 })
@@ -20,7 +19,15 @@ export class TopbarComponent implements OnInit {
     private readonly _router: Router,
     private readonly _vaultService: VaultService,
     protected readonly vaultState: VaultStateService,
-  ) {}
+    sidebar: SidebarStateService,
+  ) {
+    this.iconsOnly = sidebar.iconsOnly;
+  }
+
+  readonly iconsOnly;
+  get tipPosition(): 'left' | 'right' {
+    return document.documentElement.dir === 'rtl' ? 'left' : 'right';
+  }
   // #endregion
 
   // #region Lifecycle

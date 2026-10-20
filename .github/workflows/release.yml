@@ -45,4 +45,4 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" .build/dist/installer/Uptime-Setup-*.exe --title "Uptime ${GITHUB_REF_NAME#v}" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" .build/dist/installer/Uptime-Setup-*.exe --title "Uptime ${GITHUB_REF_NAME#v}" --generate-notes
