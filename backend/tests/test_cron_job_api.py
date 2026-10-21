@@ -51,6 +51,51 @@ def test_create_cron_job_invalid_trigger_config_returns_400(client: TestClient, 
     assert response.json()["message_code"] == Keys.cron_job.invalid_trigger_config
 
 
+def _create_payload(trigger_type: str, trigger_config: dict, timezone: str = "UTC") -> dict:
+    return {
+        "name": "Bad",
+        "triggerType": trigger_type,
+        "triggerConfig": trigger_config,
+        "timezone": timezone,
+        "scopeType": "all",
+    }
+
+
+def test_create_cron_job_unparseable_expression_is_rejected_before_saving(
+    client: TestClient, launch_headers: dict
+):
+    response = client.post(
+        "/api/v1/cron-jobs",
+        json=_create_payload("cron", {"expression": "not a cron"}),
+        headers=launch_headers,
+    )
+    assert response.status_code == 400
+    assert response.json()["message_code"] == Keys.cron_job.invalid_trigger_config
+    assert client.get("/api/v1/cron-jobs", headers=launch_headers).json()["totalCount"] == 0
+
+
+def test_create_cron_job_unknown_timezone_is_rejected(client: TestClient, launch_headers: dict):
+    response = client.post(
+        "/api/v1/cron-jobs",
+        json=_create_payload("daily", {"hour": 8, "minute": 0}, "Mars/Olympus"),
+        headers=launch_headers,
+    )
+    assert response.status_code == 400
+    assert response.json()["message_code"] == Keys.cron_job.invalid_trigger_config
+
+
+def test_create_cron_job_every_minute_expression_is_below_the_minimum_frequency(
+    client: TestClient, launch_headers: dict
+):
+    response = client.post(
+        "/api/v1/cron-jobs",
+        json=_create_payload("cron", {"expression": "* * * * *"}),
+        headers=launch_headers,
+    )
+    assert response.status_code == 400
+    assert response.json()["message_code"] == Keys.cron_job.invalid_trigger_config
+
+
 def test_create_cron_job_project_scope_missing_project_id_returns_422(
     client: TestClient, launch_headers: dict
 ):

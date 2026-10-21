@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import json
 import threading
 from typing import TYPE_CHECKING, Any
@@ -186,12 +185,13 @@ class WindowHost:
         self._open_requested.clear()
 
     def lock_vault_for_window_close(self) -> None:
+        from src.infrastructure.database.core import run_in_isolated_loop
         from src.infrastructure.tasks.vault_auto_lock_executor import lock_vault_on_window_close
         from src.shared.logger import logger
 
         self._silent_lock = True
         try:
-            asyncio.run(lock_vault_on_window_close())
+            run_in_isolated_loop(lock_vault_on_window_close)
         except Exception:
             logger.exception("Could not apply the lock-on-window-close policy")
         finally:

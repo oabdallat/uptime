@@ -7,6 +7,8 @@ from urllib.parse import urlparse
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.alias_generators import to_camel
 
+from src.application.common.response_matching import check_json_schema
+from src.application.common.validators import EmailAddress, HttpMethod, check_min_interval
 from src.application.common.app_configurations.email_provider_settings import (
     DEFAULT_SMTP_PORT,
     DEFAULT_SMTP_SECURITY,
@@ -38,7 +40,7 @@ class DataCategory(str, Enum):
 class ExportedRefreshRequest(BaseModel):
     model_config = _STRICT
 
-    method: str = Field(default="POST", max_length=8)
+    method: HttpMethod = "POST"
     path: str = Field(..., min_length=1, max_length=2048)
     headers: dict[str, str] = Field(default_factory=dict, max_length=MAX_MAP_ENTRIES)
     query_params: dict[str, str] = Field(default_factory=dict, max_length=MAX_MAP_ENTRIES)
@@ -48,7 +50,7 @@ class ExportedRefreshRequest(BaseModel):
 class ExportedTokenRequest(BaseModel):
     model_config = _STRICT
 
-    method: str = Field(default="POST", max_length=8)
+    method: HttpMethod = "POST"
     path: str = Field(..., min_length=1, max_length=2048)
     headers: dict[str, str] = Field(default_factory=dict, max_length=MAX_MAP_ENTRIES)
     query_params: dict[str, str] = Field(default_factory=dict, max_length=MAX_MAP_ENTRIES)
@@ -82,7 +84,7 @@ class ExportedEndpoint(BaseModel):
     ref: str = Field(..., min_length=1, max_length=64)
     environment: str = Field(..., min_length=1, max_length=64)  # environment *name*
     name: str = Field(..., min_length=1, max_length=128)
-    method: str = Field(default="GET", max_length=8)
+    method: HttpMethod = "GET"
     path: str = Field(..., min_length=1, max_length=2048)
     headers: dict[str, str] = Field(default_factory=dict, max_length=MAX_MAP_ENTRIES)
     query_params: dict[str, str] = Field(default_factory=dict, max_length=MAX_MAP_ENTRIES)
@@ -100,6 +102,8 @@ class ExportedEndpoint(BaseModel):
     def _check_expected_response(self) -> ExportedEndpoint:
         if self.match_mode != ResponseMatchModeEnum.STATUS_ONLY and self.expected_response is None:
             raise ValueError("expected_response is required unless match_mode is status_only")
+        if self.match_mode == ResponseMatchModeEnum.JSON_SCHEMA:
+            check_json_schema(self.expected_response)
         return self
 
 
@@ -149,6 +153,11 @@ class ExportedCronJob(BaseModel):
     endpoint_refs: list[str] = Field(default_factory=list, max_length=MAX_ENDPOINTS_PER_PROJECT)
     is_enabled: bool = True
 
+    @model_validator(mode="after")
+    def _check_min_interval(self) -> ExportedCronJob:
+        check_min_interval(self.trigger_type, self.trigger_config)
+        return self
+
 # endregion Cron jobs
 
 
@@ -159,17 +168,10 @@ class ExportedSettings(BaseModel):
 
     os_enabled: bool = True
     email_enabled: bool = False
-    email_recipients: list[str] = Field(default_factory=list, max_length=100)
+    email_recipients: list[EmailAddress] = Field(default_factory=list, max_length=100)
     renotify_after_hours: int = Field(default=DEFAULT_RENOTIFY_AFTER_HOURS, ge=1, le=720)
     check_run_retention_days: int = Field(default=30, ge=1, le=3650)
     default_endpoint_timeout_seconds: float = Field(default=30.0, gt=0, le=300)
-
-    @field_validator("email_recipients")
-    @classmethod
-    def _check_recipients(cls, v: list[str]) -> list[str]:
-        if any(len(r) > 255 for r in v):
-            raise ValueError("recipient address too long")
-        return v
 
 
 class ExportedEmailCredentials(BaseModel):
@@ -180,7 +182,7 @@ class ExportedEmailCredentials(BaseModel):
     smtp_security: SmtpSecurity = DEFAULT_SMTP_SECURITY
     smtp_username: str | None = Field(default=None, max_length=255)
     smtp_password: str | None = Field(default=None, max_length=512)
-    sender_email: str | None = Field(default=None, max_length=255)
+    sender_email: EmailAddress | None = None
 
 # endregion Settings
 

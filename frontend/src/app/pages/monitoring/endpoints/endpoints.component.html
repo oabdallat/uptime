@@ -68,7 +68,7 @@
           }
         </td>
         <td>{{ projectName(item.projectId) }}</td>
-        <td>{{ environmentName(item.environmentId) }}</td>
+        <td>{{ item.environmentName ?? '—' }}</td>
         <td>
           <span class="method-badge">{{ item.method }}</span>
         </td>
@@ -259,6 +259,11 @@
       <label for="verifySsl">{{ 'endpoints.verifySsl' | translate }}</label>
     </div>
     <span class="field-hint">{{ 'endpoints.verifySslHint' | translate }}</span>
+    @if (!form.value.verifySsl && form.value.requiresAuth) {
+      <span class="field-hint field-hint--warn">{{
+        'endpoints.verifySslAuthWarning' | translate
+      }}</span>
+    }
 
     <!-- Send Test Request -->
     <div class="form-field">

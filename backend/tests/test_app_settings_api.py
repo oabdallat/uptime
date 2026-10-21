@@ -47,7 +47,8 @@ def test_update_notification_settings(client: TestClient, launch_headers: dict):
 
 @pytest.mark.parametrize(
     "override",
-    [{"renotifyAfterHours": 0}, {"renotifyAfterHours": 721}, {"emailRecipients": ["not-an-address"]}],
+    [{"renotifyAfterHours": 0}, {"renotifyAfterHours": 721}, {"emailRecipients": ["not-an-address"]},
+     {"emailRecipients": ["a@b.com\r\nBcc: x@y.com"]}],
 )
 def test_invalid_notification_settings_return_422(
     client: TestClient, launch_headers: dict, override: dict
@@ -145,7 +146,8 @@ def test_email_is_not_configured_without_host_and_sender(client: TestClient, lau
 
 @pytest.mark.parametrize(
     "override",
-    [{"smtpPort": 0}, {"smtpPort": 70000}, {"smtpSecurity": "plaintext"}],
+    [{"smtpPort": 0}, {"smtpPort": 70000}, {"smtpSecurity": "plaintext"},
+     {"senderEmail": "a@b.com\r\nBcc: x@y.com"}, {"senderEmail": "no-at-sign"}],
 )
 def test_invalid_email_settings_return_422(client: TestClient, launch_headers: dict, override: dict):
     response = client.put(

@@ -56,6 +56,16 @@ class ImportDataCommandHandler:
         if any(not payload.has(category) for category in command.categories):
             return Failure(Keys.data_transfer.category_not_in_file)
 
+        if DataCategory.EMAIL_CREDENTIALS in command.categories and not decoded.header.encrypted:
+            return Failure(Keys.data_transfer.credentials_require_encrypted_file)
+
+        if DataCategory.CRON_JOBS in command.categories:
+            try:
+                for job in payload.cron_jobs or []:
+                    self._scheduler.validate_trigger(job.trigger_type, job.trigger_config, job.timezone)
+            except ValueError:
+                return Failure(Keys.cron_job.invalid_trigger_config)
+
         outcome = await self._importer.apply(payload, set(command.categories), command.conflict_strategy)
 
         if not await self._repo.commit():

@@ -2,13 +2,14 @@ from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field, field_validator
 
+from src.application.common.validators import HttpMethod
 from src.application.dto.camel_config import CAMEL_CONFIG
 
 
 class RefreshRequestFields(BaseModel):
     model_config = CAMEL_CONFIG
 
-    method: str = Field(default="POST", max_length=8)
+    method: HttpMethod = "POST"
     path: str | None = Field(default=None, max_length=2048)
     headers: dict[str, str] = Field(default_factory=dict)
     query_params: dict[str, str] = Field(default_factory=dict)
@@ -18,7 +19,7 @@ class RefreshRequestFields(BaseModel):
 class TokenRequestFields(BaseModel):
     model_config = CAMEL_CONFIG
 
-    method: str = Field(default="POST", max_length=8)
+    method: HttpMethod = "POST"
     path: str | None = Field(default=None, max_length=2048)
     headers: dict[str, str] = Field(default_factory=dict)
     query_params: dict[str, str] = Field(default_factory=dict)

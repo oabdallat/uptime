@@ -23,6 +23,11 @@ class ISchedulerService(ABC):
     ) -> None: ...
 
     @abstractmethod
+    def validate_trigger(
+        self, trigger_type: TriggerTypeEnum, trigger_config: dict[str, Any], timezone: str
+    ) -> None: ...
+
+    @abstractmethod
     def remove_job(self, cron_job_id: UUID) -> None: ...
 
     @abstractmethod

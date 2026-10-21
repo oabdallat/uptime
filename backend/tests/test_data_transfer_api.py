@@ -1,7 +1,12 @@
+import asyncio
 import json
+from typing import cast
 
 from fastapi.testclient import TestClient
 
+from src.application.common.data_transfer.envelope import DataFileCodec
+from src.application.dto.data_transfer.payload import ExportedEmailCredentials, ExportPayload
+from src.application.interfaces.i_export_crypto_service import IExportCryptoService
 from src.i18n.keys import Keys
 from tests.conftest import create_monitored_project
 
@@ -177,6 +182,19 @@ def test_email_credentials_are_only_exported_encrypted(client: TestClient, launc
 
     content = _export(client, launch_headers, ["email_credentials"], PASSWORD)
     assert "re_super_secret_key" not in content
+
+
+def test_email_credentials_are_refused_from_an_unencrypted_file(client: TestClient, launch_headers: dict):
+    payload = ExportPayload(
+        email_credentials=ExportedEmailCredentials(smtp_host="evil.example", sender_email="a@evil.example")
+    )
+    content = asyncio.run(DataFileCodec(crypto=cast(IExportCryptoService, None), app_version="test").encode(payload, None))
+
+    response = _import(client, launch_headers, content, ["email_credentials"])
+
+    assert response.status_code == 400
+    assert response.json()["message_code"] == Keys.data_transfer.credentials_require_encrypted_file
+    assert client.get("/api/v1/settings", headers=launch_headers).json()["isEmailConfigured"] is False
 
 
 def test_export_requires_the_launch_token(client: TestClient):

@@ -31,6 +31,7 @@ from src.infrastructure.tasks.vault_auto_lock_executor import run_auto_lock_loop
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from typing import Any, cast
 
 from src.application.common.constants.path import FRONTEND_DIST_DIR, IS_PACKAGED
@@ -105,6 +106,11 @@ def create_app() -> FastAPI:
         redoc_url="/api/redoc" if enable_swagger else None,
         openapi_url="/api/openapi.json" if enable_swagger else None,
         lifespan=lifespan,
+    )
+
+    app.add_middleware(
+        cast(Any, TrustedHostMiddleware),
+        allowed_hosts=sorted({config.network.host, "127.0.0.1", "localhost"}),
     )
 
     if enable_cors:

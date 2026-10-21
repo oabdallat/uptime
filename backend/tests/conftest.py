@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from src.api.app import create_app
 from src.domain.common.base import Base
 from src.infrastructure.database import core as db_core
+from src.infrastructure.services.security.unlock_throttle import unlock_throttle
 from src.infrastructure.services.security.key_holder import key_holder
 from src.infrastructure.services.security.launch_token import get_launch_token
 
@@ -86,10 +87,17 @@ async def db_session(session_factory: async_sessionmaker) -> AsyncGenerator[Asyn
 def client(session_factory: async_sessionmaker) -> Generator[TestClient, None, None]:
     app = create_app()
     try:
-        with TestClient(app) as test_client:
+        with TestClient(app, base_url="http://127.0.0.1") as test_client:
             yield test_client
     finally:
         asyncio.run(db_core.engine.dispose())
+
+
+@pytest.fixture(autouse=True)
+def _reset_unlock_throttle() -> Generator[None, None, None]:
+    unlock_throttle.reset()
+    yield
+    unlock_throttle.reset()
 
 
 @pytest.fixture

@@ -3,12 +3,10 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
+from src.application.common.validators import check_min_interval
 from src.application.dto.camel_config import CAMEL_CONFIG
 from src.domain.enums.cron_job_scope_enum import CronJobScopeEnum
 from src.domain.enums.trigger_type_enum import TriggerTypeEnum
-
-
-MIN_INTERVAL_SECONDS = 900
 
 
 class CronJobScheduleFields(BaseModel):
@@ -24,14 +22,7 @@ class CronJobScheduleFields(BaseModel):
 
     @model_validator(mode="after")
     def _check_scope_fields(self) -> "CronJobScheduleFields":
-        seconds = self.trigger_config.get("interval_seconds")
-        if (
-            self.trigger_type == TriggerTypeEnum.INTERVAL
-            and isinstance(seconds, int)
-            and not isinstance(seconds, bool)
-            and 0 < seconds < MIN_INTERVAL_SECONDS
-        ):
-            raise ValueError(f"interval_seconds must be at least {MIN_INTERVAL_SECONDS}")
+        check_min_interval(self.trigger_type, self.trigger_config)
         if self.scope_type == CronJobScopeEnum.PROJECT and self.project_id is None:
             raise ValueError("project_id is required when scope_type is project")
         if self.scope_type == CronJobScopeEnum.ENDPOINTS and not self.endpoint_ids:

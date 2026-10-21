@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 import pytest
 from cryptography.fernet import Fernet
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,7 +26,7 @@ from src.infrastructure.repositories.check_run_repository import SQLCheckRunRepo
 from src.infrastructure.repositories.cron_job_repository import SQLCronJobRepository
 from src.infrastructure.repositories.endpoint_repository import SQLEndpointRepository
 from src.infrastructure.repositories.project_repository import SQLProjectRepository
-from src.infrastructure.services.security.key_holder import key_holder
+from src.infrastructure.services.security.key_holder import VaultLockedError, key_holder
 
 
 class _FakeHttpCheckerService(IHttpCheckerService):
@@ -202,6 +204,57 @@ async def test_cron_job_all_scope_checks_every_active_endpoint(db_session: Async
     refreshed_job = await SQLCronJobRepository(db_session).get_by_id(cron_job.id)
     assert refreshed_job is not None
     assert refreshed_job.last_run_at is not None
+
+
+class _VaultLockingChecker(IHttpCheckerService):
+    async def check_endpoint(
+        self, environment: ProjectEnvironment, endpoint: Endpoint
+    ) -> EndpointCheckOutcome:
+        raise VaultLockedError()
+
+
+@pytest.mark.anyio
+async def test_vault_locking_mid_run_is_a_skip_not_a_failure(db_session: AsyncSession, preserve_key_holder):
+    key_holder.set_key(Fernet.generate_key())
+    project, environment = _monitored_project()
+    await SQLProjectRepository(db_session).save(project)
+    endpoint = Endpoint.create(
+        project_id=project.id, environment_id=environment.id, name="Health", method="GET",
+        path="/health", requires_auth=True,
+    )
+    await SQLEndpointRepository(db_session).save(endpoint)
+
+    handler = _handler(db_session)
+    handler._checker = _VaultLockingChecker()
+    result = await handler.handle(RunChecksCommand(cron_job_id=None, endpoint_ids=(endpoint.id,)))
+
+    assert not isinstance(result, Failure)
+    assert result.skipped_locked_count == 1
+    assert result.unreachable_count == 0
+    refreshed = await SQLEndpointRepository(db_session).get_by_id(endpoint.id)
+    assert refreshed is not None
+    assert refreshed.status == EndpointStatusEnum.UNKNOWN
+
+
+@pytest.mark.anyio
+async def test_recovery_resets_the_notification_cooldown(db_session: AsyncSession, preserve_key_holder):
+    key_holder.set_key(Fernet.generate_key())
+    project, environment = _monitored_project()
+    project.mark_notified(datetime.now(timezone.utc))
+    await SQLProjectRepository(db_session).save(project)
+    endpoint = Endpoint.create(
+        project_id=project.id, environment_id=environment.id, name="Health", method="GET",
+        path="/health",
+    )
+    await SQLEndpointRepository(db_session).save(endpoint)
+
+    await _handler(db_session).handle(
+        RunChecksCommand(cron_job_id=None, endpoint_ids=(endpoint.id,))
+    )
+
+    refreshed = await SQLProjectRepository(db_session).get_by_id(project.id)
+    assert refreshed is not None
+    assert refreshed.last_notified_at is None
 
 
 @pytest.fixture

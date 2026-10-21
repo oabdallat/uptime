@@ -10,6 +10,7 @@ from src.application.dto.check_run.responses import CheckRunDetailsDTO, Endpoint
 from src.application.interfaces.i_http_checker_service import EndpointCheckOutcome, IHttpCheckerService
 from src.domain.enums.check_result_status_enum import CheckResultStatusEnum
 from src.domain.enums.endpoint_status_enum import EndpointStatusEnum
+from src.domain.common.encrypted_types import EncryptionUnavailableError
 from src.domain.entities.aggregates.check_run.check_run import CheckRun
 from src.domain.entities.endpoint_check_result import EndpointCheckResult
 from src.domain.entities.aggregates.cron_job.cron_job import CronJob
@@ -22,8 +23,11 @@ from src.domain.interfaces.i_cron_job_repository import ICronJobRepository
 from src.domain.interfaces.i_endpoint_repository import IEndpointRepository
 from src.domain.interfaces.i_project_repository import IProjectRepository
 from src.i18n.keys import Keys
-from src.infrastructure.services.security.key_holder import key_holder
+from src.infrastructure.services.security.key_holder import VaultLockedError, key_holder
 from src.shared.logger import logger
+
+
+_MAX_CONCURRENT_CHECKS = 20
 
 
 @dataclass(frozen=True)
@@ -66,18 +70,30 @@ class RunChecksCommandHandler:
             if prepared is not None:
                 checkable.append(prepared)
 
+        limiter = asyncio.Semaphore(_MAX_CONCURRENT_CHECKS)
+
+        async def check(endpoint: Endpoint, environment: ProjectEnvironment) -> EndpointCheckOutcome:
+            async with limiter:
+                return await self._checker.check_endpoint(environment, endpoint)
+
         raw_outcomes = await asyncio.gather(
-            *(
-                self._checker.check_endpoint(environment, endpoint)
-                for endpoint, _, environment in checkable
-            ),
+            *(check(endpoint, environment) for endpoint, _, environment in checkable),
             return_exceptions=True,
         )
 
         for (endpoint, project, _), outcome in zip(checkable, raw_outcomes):
+            if isinstance(outcome, _VAULT_LOCKED_ERRORS):
+                check_run.add_result(
+                    EndpointCheckResult.create(
+                        endpoint_id=endpoint.id, status=CheckResultStatusEnum.SKIPPED_LOCKED
+                    )
+                )
+                continue
             if isinstance(outcome, BaseException):
                 outcome = _to_failed_outcome(outcome)
-            await self._finish_one(endpoint, project, outcome, check_run)
+            self._finish_one(endpoint, outcome, check_run)
+
+        await self._clear_recovered_notifications(project_cache)
 
         check_run.finish(datetime.now(timezone.utc))
         await self._check_runs.save(check_run)
@@ -103,17 +119,12 @@ class RunChecksCommandHandler:
         project = project_cache[endpoint.project_id]
 
         if project is None or not project.is_active or project.monitoring is None:
-            await self._endpoints.save(endpoint)
             return None
 
         environment = _find_environment(project.monitoring.environments, endpoint.environment_id)
         if environment is None:
-            await self._endpoints.save(endpoint)
             return None
 
-        # Authenticated endpoints need the vault for the cached token, and endpoints that
-        # opted into encryption need it to read their headers/params/body. Everything else
-        # is plain data and keeps running while the vault is locked.
         needs_vault = endpoint.requires_auth or endpoint.encrypt_request_data
         if needs_vault and not key_holder.is_unlocked():
             check_run.add_result(
@@ -121,24 +132,19 @@ class RunChecksCommandHandler:
                     endpoint_id=endpoint.id, status=CheckResultStatusEnum.SKIPPED_LOCKED
                 )
             )
-            await self._endpoints.save(endpoint)
             return None
 
         return endpoint, project, environment
 
-    async def _finish_one(
+    def _finish_one(
         self,
         endpoint: Endpoint,
-        project: Project,
         outcome: EndpointCheckOutcome,
         check_run: CheckRun,
     ) -> None:
         endpoint.mark_checked(
             status=outcome.status, checked_at=datetime.now(timezone.utc), error=outcome.error
         )
-        await self._endpoints.save(endpoint)
-        if endpoint.requires_auth:
-            await self._projects.save(project)
 
         check_run.add_result(
             EndpointCheckResult.create(
@@ -150,6 +156,16 @@ class RunChecksCommandHandler:
                 response_snapshot=outcome.response_snapshot,
             )
         )
+
+    async def _clear_recovered_notifications(
+        self, project_cache: dict[UUID, Project | None]
+    ) -> None:
+        for project_id, project in project_cache.items():
+            if project is None or project.last_notified_at is None:
+                continue
+            endpoints = await self._endpoints.list_by_project_id(project_id)
+            if all(e.status == EndpointStatusEnum.HEALTHY for e in endpoints if e.is_active):
+                project.clear_notified()
 
     async def _resolve_endpoints(
         self, cron_job: CronJob | None, explicit_ids: tuple[UUID, ...] | None
@@ -166,6 +182,9 @@ class RunChecksCommandHandler:
             return [e for e in endpoints if e.is_active]
         endpoints = await self._endpoints.list_by_ids([e.id for e in cron_job.endpoints])
         return [e for e in endpoints if e.is_active]
+
+
+_VAULT_LOCKED_ERRORS = (VaultLockedError, EncryptionUnavailableError)
 
 
 def _find_environment(

@@ -7,6 +7,7 @@ from sqlalchemy.orm import selectinload
 
 from src.domain.entities.aggregates.project.project import Project
 from src.domain.entities.aggregates.project.project_errors import DuplicateEnvironmentNameError
+from src.domain.entities.project_environment import ProjectEnvironment
 from src.domain.entities.project_monitoring_profile import ProjectMonitoringProfile
 from src.domain.interfaces.i_project_repository import ProjectCapability
 
@@ -77,6 +78,22 @@ class SQLProjectRepository:
         )
         result = await self._db.execute(stmt)
         return list(result.scalars().all())
+
+    async def environment_names(self, environment_ids: list[UUID]) -> dict[UUID, str]:
+        if not environment_ids:
+            return {}
+        stmt = select(ProjectEnvironment.id, ProjectEnvironment.name).where(
+            ProjectEnvironment.id.in_(environment_ids)
+        )
+        return {row[0]: row[1] for row in (await self._db.execute(stmt)).all()}
+
+    async def count_active_monitoring(self) -> int:
+        stmt = (
+            select(func.count())
+            .select_from(Project)
+            .where(Project.active_filter(), Project.is_active.is_(True), Project.monitoring.has())
+        )
+        return (await self._db.execute(stmt)).scalar_one()
 
     # endregion Reads
 

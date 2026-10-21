@@ -38,6 +38,14 @@ class SQLCronJobRepository:
         result = await self._db.execute(stmt)
         return list(result.scalars().all())
 
+    async def count_enabled(self) -> int:
+        stmt = (
+            select(func.count())
+            .select_from(CronJob)
+            .where(CronJob.active_filter(), CronJob.is_enabled.is_(True))
+        )
+        return (await self._db.execute(stmt)).scalar_one()
+
     async def list_by_endpoint_id(self, endpoint_id: UUID) -> list[CronJob]:
         stmt = (
             select(CronJob)

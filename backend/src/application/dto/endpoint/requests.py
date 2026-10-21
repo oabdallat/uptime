@@ -3,6 +3,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
+from src.application.common.response_matching import check_json_schema
+from src.application.common.validators import HttpMethod
 from src.application.dto.camel_config import CAMEL_CONFIG
 from src.domain.enums.response_match_mode_enum import ResponseMatchModeEnum
 
@@ -13,7 +15,7 @@ class CreateEndpointRequest(BaseModel):
     project_id: UUID
     environment_id: UUID
     name: str = Field(..., min_length=1, max_length=128)
-    method: str = Field(default="GET", max_length=8)
+    method: HttpMethod = "GET"
     path: str = Field(..., min_length=1, max_length=2048)
     headers: dict[str, str] = Field(default_factory=dict)
     query_params: dict[str, str] = Field(default_factory=dict)
@@ -30,6 +32,8 @@ class CreateEndpointRequest(BaseModel):
     def _check_expected_response(self) -> "CreateEndpointRequest":
         if self.match_mode != ResponseMatchModeEnum.STATUS_ONLY and self.expected_response is None:
             raise ValueError("expected_response is required unless match_mode is status_only")
+        if self.match_mode == ResponseMatchModeEnum.JSON_SCHEMA:
+            check_json_schema(self.expected_response)
         return self
 
 
@@ -37,7 +41,7 @@ class UpdateEndpointRequest(BaseModel):
     model_config = CAMEL_CONFIG
 
     name: str = Field(..., min_length=1, max_length=128)
-    method: str = Field(default="GET", max_length=8)
+    method: HttpMethod = "GET"
     path: str = Field(..., min_length=1, max_length=2048)
     headers: dict[str, str] = Field(default_factory=dict)
     query_params: dict[str, str] = Field(default_factory=dict)
@@ -55,4 +59,6 @@ class UpdateEndpointRequest(BaseModel):
     def _check_expected_response(self) -> "UpdateEndpointRequest":
         if self.match_mode != ResponseMatchModeEnum.STATUS_ONLY and self.expected_response is None:
             raise ValueError("expected_response is required unless match_mode is status_only")
+        if self.match_mode == ResponseMatchModeEnum.JSON_SCHEMA:
+            check_json_schema(self.expected_response)
         return self

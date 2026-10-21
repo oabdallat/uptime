@@ -15,6 +15,7 @@ export interface EndpointListItemDto {
   readonly id: string;
   readonly projectId: string;
   readonly environmentId: string;
+  readonly environmentName: string | null;
   readonly name: string;
   readonly method: string;
   readonly path: string;

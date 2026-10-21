@@ -53,6 +53,8 @@ def test_dashboard_reports_endpoint_uptime_and_latency(client: TestClient, launc
     assert row["endpointId"] == endpoint_id
     assert row["uptimeDay"] == row["uptimeWeek"] == row["uptimeMonth"] == 100.0
     assert len(row["latencyByHour"]) == 24
+    assert row["latencyByHour"][-1] is not None  # this hour's bucket holds the two checks
+    assert row["avgLatencyMs"] is not None
 
 
 def test_dashboard_endpoint_without_checks_has_no_uptime(client: TestClient, launch_headers: dict):

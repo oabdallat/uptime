@@ -9,29 +9,39 @@ _PORT_RETRY_COUNT = 5
 _READY_TIMEOUT_SECONDS = 15.0
 
 
-def find_open_port(host: str, start_port: int) -> int:
+def bind_open_socket(host: str, start_port: int) -> socket.socket:
     for port in range(start_port, start_port + _PORT_RETRY_COUNT + 1):
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-            if sock.connect_ex((host, port)) != 0:
-                return port
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):  # Windows: refuse to share the port
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        try:
+            sock.bind((host, port))
+            sock.listen(socket.SOMAXCONN)
+        except OSError:
+            sock.close()
+            continue
+        return sock
     raise RuntimeError(f"No open port found near {start_port}")
 
 
-def start_api_server(host: str, port: int) -> uvicorn.Server:
+def start_api_server(sock: socket.socket) -> uvicorn.Server:
     from src.api.app import app
 
+    host, port = sock.getsockname()[:2]
     config = uvicorn.Config(app, host=host, port=port, log_level="info")
     server = uvicorn.Server(config)
 
-    thread = threading.Thread(target=server.run, daemon=True, name="uvicorn")
+    thread = threading.Thread(
+        target=lambda: server.run(sockets=[sock]), daemon=True, name="uvicorn"
+    )
     thread.start()
     return server
 
 
 class BackendBoot:
-    def __init__(self, host: str, port: int) -> None:
-        self._host = host
-        self._port = port
+    def __init__(self, sock: socket.socket) -> None:
+        self._socket = sock
+        self._host, self._port = sock.getsockname()[:2]
         self.ready = threading.Event()
         self.failed = False
         self.server: uvicorn.Server | None = None
@@ -47,7 +57,7 @@ class BackendBoot:
         from src.shared.logger import logger
 
         try:
-            self.server = start_api_server(self._host, self._port)
+            self.server = start_api_server(self._socket)
             wait_until_ready(self._host, self._port)
         except Exception:
             self.failed = True

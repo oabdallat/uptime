@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, isDevMode } from '@angular/core';
 import { DEV_API_BASE_URL, DEV_LAUNCH_TOKEN } from '../constants/app.constants';
 
 export type SaveFileResult = 'saved' | 'cancelled' | 'error';
@@ -126,7 +126,7 @@ export class ApiBridgeService {
   // #region Private
   private async _initialize(): Promise<void> {
     if (!(await this._waitForPywebview())) {
-      this._token = DEV_LAUNCH_TOKEN;
+      this._token = isDevMode() ? DEV_LAUNCH_TOKEN : '';
       this._apiBaseUrl = DEV_API_BASE_URL;
       return;
     }

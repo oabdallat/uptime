@@ -15,6 +15,7 @@ class EndpointListItemDTO(BaseModel):
     id: UUID
     project_id: UUID
     environment_id: UUID
+    environment_name: str | None
     name: str
     method: str
     path: str

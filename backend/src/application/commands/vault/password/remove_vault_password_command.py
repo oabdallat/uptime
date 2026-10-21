@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 
 from src.application.common.failure import Failure
@@ -34,7 +35,8 @@ class RemoveVaultPasswordCommandHandler:
         assert vault.kdf_memory_cost_kib is not None
         assert vault.kdf_parallelism is not None
 
-        current_kek = self._crypto.derive_kek_from_password(
+        current_kek = await asyncio.to_thread(
+            self._crypto.derive_kek_from_password,
             command.current_password,
             vault.kdf_salt,
             vault.kdf_time_cost,

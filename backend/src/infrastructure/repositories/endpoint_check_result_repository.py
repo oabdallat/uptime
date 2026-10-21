@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import case, func, select
+from sqlalchemy import Integer, case, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.entities.endpoint_check_result import EndpointCheckResult
@@ -51,8 +51,22 @@ class SQLEndpointCheckResultRepository:
         rows = (await self._db.execute(stmt)).all()
         return {row[0]: EndpointUptimeCounts(*row[1:]) for row in rows}
 
-    async def list_durations_since(self, since: datetime) -> list[tuple[UUID, datetime, int]]:
-        stmt = select(
-            EndpointCheckResult.endpoint_id, EndpointCheckResult.created_at, EndpointCheckResult.duration_ms
-        ).where(EndpointCheckResult.created_at >= since, EndpointCheckResult.duration_ms.is_not(None))
-        return [(row[0], row[1], row[2]) for row in (await self._db.execute(stmt)).all()]
+    async def hourly_duration_totals(
+        self, now: datetime, hours: int
+    ) -> list[tuple[UUID, int, int, int]]:
+        created_epoch = cast(func.strftime("%s", EndpointCheckResult.created_at), Integer)
+        hours_ago = ((int(now.timestamp()) - created_epoch) // 3600).label("hours_ago")
+        stmt = (
+            select(
+                EndpointCheckResult.endpoint_id,
+                hours_ago,
+                func.sum(EndpointCheckResult.duration_ms),
+                func.count(),
+            )
+            .where(
+                EndpointCheckResult.created_at >= now - timedelta(hours=hours),
+                EndpointCheckResult.duration_ms.is_not(None),
+            )
+            .group_by(EndpointCheckResult.endpoint_id, hours_ago)
+        )
+        return [(row[0], row[1], row[2], row[3]) for row in (await self._db.execute(stmt)).all()]

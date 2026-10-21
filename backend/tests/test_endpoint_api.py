@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from src.i18n.keys import Keys
@@ -82,6 +83,51 @@ def test_create_endpoint_json_shape_without_expected_response_returns_422(
     assert response.status_code == 422
 
 
+def test_create_endpoint_with_unknown_http_method_returns_422(
+    client: TestClient, launch_headers: dict
+):
+    project_id, environment_id = create_monitored_project(client, launch_headers)
+    response = client.post(
+        "/api/v1/endpoints",
+        json={
+            "projectId": project_id,
+            "environmentId": environment_id,
+            "name": "Health",
+            "method": "BREW",
+            "path": "/health",
+        },
+        headers=launch_headers,
+    )
+    assert response.status_code == 422
+
+
+def test_endpoint_list_includes_the_environment_name(client: TestClient, launch_headers: dict):
+    project_id, environment_id = create_monitored_project(client, launch_headers)
+    create_endpoint(client, launch_headers, project_id, environment_id)
+
+    [item] = client.get("/api/v1/endpoints", headers=launch_headers).json()["data"]
+    assert item["environmentName"] == "Default"
+
+
+def test_create_endpoint_with_an_invalid_json_schema_returns_422(
+    client: TestClient, launch_headers: dict
+):
+    project_id, environment_id = create_monitored_project(client, launch_headers)
+    response = client.post(
+        "/api/v1/endpoints",
+        json={
+            "projectId": project_id,
+            "environmentId": environment_id,
+            "name": "Health",
+            "path": "/health",
+            "matchMode": "json_schema",
+            "expectedResponse": {"type": "not-a-real-type"},
+        },
+        headers=launch_headers,
+    )
+    assert response.status_code == 422
+
+
 def test_endpoint_crud_round_trip(client: TestClient, launch_headers: dict):
     project_id, environment_id = create_monitored_project(client, launch_headers)
     endpoint_id = create_endpoint(client, launch_headers, project_id, environment_id)
@@ -149,9 +195,8 @@ def test_endpoint_history_empty_for_never_checked_endpoint(client: TestClient, l
     assert response.json() == []
 
 
-def test_endpoint_history_returns_recent_results(
-    client: TestClient, launch_headers: dict, fake_checker
-):
+@pytest.mark.usefixtures("fake_checker")
+def test_endpoint_history_returns_recent_results(client: TestClient, launch_headers: dict):
     project_id, environment_id = create_monitored_project(client, launch_headers)
     endpoint_id = create_endpoint(client, launch_headers, project_id, environment_id)
 

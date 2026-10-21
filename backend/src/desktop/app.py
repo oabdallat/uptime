@@ -6,7 +6,7 @@ import webview
 
 from src.desktop.api_client import call_api, is_setup_completed
 from src.desktop.bridge.launch_api import LaunchApi
-from src.desktop.server import BackendBoot, find_open_port
+from src.desktop.server import BackendBoot, bind_open_socket
 from src.desktop.tray.icon import TRAY_TITLE, TRAY_TITLE_LOCKED, announce_locked, build_tray_icon
 from src.desktop.tray.images import as_locked, load_tray_image
 from src.desktop.win32.single_instance import acquire_single_instance, on_second_launch
@@ -35,9 +35,10 @@ def main() -> None:
 
     config = get_config()
     api_host = config.network.host
-    port = find_open_port(api_host, config.network.port)
+    sock = bind_open_socket(api_host, config.network.port)
+    port = sock.getsockname()[1]
 
-    boot = BackendBoot(api_host, port)
+    boot = BackendBoot(sock)
     boot.start()  # the window opens on a loading page while this finishes
 
     index_path = FRONTEND_DIST_DIR / "index.html"

@@ -22,7 +22,7 @@ import { timer } from 'rxjs';
 import { NAV_SECTIONS, NavSection } from '../../core/constants/nav.constants';
 import { SidebarStateService } from '../../core/services/sidebar-state.service';
 import { LastAppRouteService } from '../../core/services/last-app-route.service';
-import { DashboardService } from '../../core/services/dashboard.service';
+import { ProjectService } from '../../core/services/project.service';
 import { VaultStateService } from '../../core/services/vault-state.service';
 import { TopbarComponent } from '../topbar/topbar.component';
 
@@ -48,7 +48,7 @@ export class ShellComponent implements OnInit {
     private readonly _route: ActivatedRoute,
     private readonly _router: Router,
     private readonly _vaultState: VaultStateService,
-    private readonly _dashboard: DashboardService,
+    private readonly _projects: ProjectService,
     private readonly _destroyRef: DestroyRef,
     private readonly _lastAppRoute: LastAppRouteService,
   ) {
@@ -106,8 +106,8 @@ export class ShellComponent implements OnInit {
 
   // #region Private
   private _loadProjectCount(): void {
-    this._dashboard.getSummary().subscribe({
-      next: (s) => this.projectCount.set(s.totalProjects),
+    this._projects.getAll(1, 1, 'monitoring').subscribe({
+      next: (page) => this.projectCount.set(page.totalCount),
       error: () => {},
     });
   }

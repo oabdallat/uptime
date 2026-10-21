@@ -1,8 +1,12 @@
-from typing import Annotated
+import asyncio
+from collections.abc import Awaitable, Callable
+from contextvars import ContextVar
+from typing import Annotated, TypeVar
 
 from fastapi import Depends
 from sqlalchemy import event
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
 from src.application.common.constants.path import DATA_DIR
 from src.domain.common.base import Base  # noqa: F401 — re-export for convenience
@@ -31,7 +35,6 @@ else:
 engine = create_async_engine(DATABASE_URL, **_engine_kwargs)
 
 
-@event.listens_for(engine.sync_engine, "connect")
 def _set_sqlite_pragmas(dbapi_connection, connection_record) -> None:
     if not _is_sqlite:
         return
@@ -43,9 +46,49 @@ def _set_sqlite_pragmas(dbapi_connection, connection_record) -> None:
     cursor.close()
 
 
+event.listen(engine.sync_engine, "connect", _set_sqlite_pragmas)
+
 SessionLocal = async_sessionmaker(
     autocommit=False, autoflush=False, expire_on_commit=False, bind=engine
 )
+
+# region Isolated event loops
+_isolated_engine: ContextVar[AsyncEngine | None] = ContextVar("isolated_engine", default=None)
+_isolated_sessions: ContextVar[async_sessionmaker[AsyncSession] | None] = ContextVar(
+    "isolated_sessions", default=None
+)
+
+_T = TypeVar("_T")
+
+
+def open_session() -> AsyncSession:
+    return (_isolated_sessions.get() or SessionLocal)()
+
+
+def current_engine() -> AsyncEngine:
+    return _isolated_engine.get() or engine
+
+
+def run_in_isolated_loop(job: Callable[[], Awaitable[_T]]) -> _T:
+    async def runner() -> _T:
+        isolated = create_async_engine(
+            DATABASE_URL, poolclass=NullPool, **{k: v for k, v in _engine_kwargs.items() if k in ("echo", "connect_args")}
+        )
+        event.listen(isolated.sync_engine, "connect", _set_sqlite_pragmas)
+        engine_token = _isolated_engine.set(isolated)
+        sessions_token = _isolated_sessions.set(
+            async_sessionmaker(autocommit=False, autoflush=False, expire_on_commit=False, bind=isolated)
+        )
+        try:
+            return await job()
+        finally:
+            _isolated_sessions.reset(sessions_token)
+            _isolated_engine.reset(engine_token)
+            await isolated.dispose()
+
+    return asyncio.run(runner())
+
+# endregion Isolated event loops
 
 
 async def get_db():

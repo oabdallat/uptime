@@ -1,4 +1,3 @@
-import asyncio
 from uuid import UUID
 
 from src.application.commands.check_run.run.run_checks_command import (
@@ -29,13 +28,13 @@ _FAILED_STATUSES = (CheckResultStatusEnum.CORRUPTED, CheckResultStatusEnum.UNREA
 
 def execute_cron_job(cron_job_id: str) -> None:
     try:
-        asyncio.run(_execute_cron_job_async(cron_job_id))
+        db_core.run_in_isolated_loop(lambda: _execute_cron_job_async(cron_job_id))
     except Exception:
         logger.exception("Cron job {id} execution raised unexpectedly", id=cron_job_id)
 
 
 async def _execute_cron_job_async(cron_job_id: str) -> None:
-    async with db_core.SessionLocal() as db:
+    async with db_core.open_session() as db:
         handler = RunChecksCommandHandler(
             cron_job_repository=SQLCronJobRepository(db),
             project_repository=SQLProjectRepository(db),

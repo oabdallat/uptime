@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from uuid import UUID
 
 from src.application.dto.check_run.responses import CheckRunListItemDTO
@@ -43,7 +43,7 @@ class GetDashboardSummaryQueryHandler:
 
     async def handle(self, _query: GetDashboardSummaryQuery) -> DashboardSummaryDTO:
         _, total_projects = await self._projects.list_paginated(1, 1, capability="monitoring")
-        active_projects = len(await self._projects.list_active_monitoring())
+        active_projects = await self._projects.count_active_monitoring()
 
         _, total_endpoints = await self._endpoints.list_paginated(1, 1)
         active_endpoints = await self._endpoints.list_active()
@@ -60,7 +60,7 @@ class GetDashboardSummaryQueryHandler:
                 1 for e in active_endpoints if e.status == EndpointStatusEnum.UNREACHABLE
             ),
             unknown_count=sum(1 for e in active_endpoints if e.status == EndpointStatusEnum.UNKNOWN),
-            enabled_cron_jobs=len(await self._cron_jobs.list_enabled()),
+            enabled_cron_jobs=await self._cron_jobs.count_enabled(),
             endpoint_uptime=await self._endpoint_uptime(active_endpoints),
             recent_check_runs=[
                 CheckRunListItemDTO(
@@ -82,20 +82,21 @@ class GetDashboardSummaryQueryHandler:
         now = datetime.now(timezone.utc)
         counts = await self._check_results.uptime_counts(now)
         buckets: dict[UUID, list[list[int]]] = {}
-        for endpoint_id, created_at, duration_ms in await self._check_results.list_durations_since(
-            now - timedelta(hours=_LATENCY_BUCKETS)
+        for endpoint_id, hours_ago, total_ms, samples in await self._check_results.hourly_duration_totals(
+            now, _LATENCY_BUCKETS
         ):
-            hours_ago = int((now - created_at).total_seconds() // 3600)
             if 0 <= hours_ago < _LATENCY_BUCKETS:
-                buckets.setdefault(endpoint_id, [[] for _ in range(_LATENCY_BUCKETS)])[
+                buckets.setdefault(endpoint_id, [[0, 0] for _ in range(_LATENCY_BUCKETS)])[
                     _LATENCY_BUCKETS - 1 - hours_ago
-                ].append(duration_ms)
+                ] = [total_ms, samples]
 
         rows = []
         for endpoint in endpoints:
             c = counts.get(endpoint.id)
-            hourly = [round(sum(b) / len(b)) if b else None for b in buckets.get(endpoint.id, [])]
-            samples = [d for b in buckets.get(endpoint.id, []) for d in b]
+            endpoint_buckets = buckets.get(endpoint.id, [])
+            hourly = [round(total / count) if count else None for total, count in endpoint_buckets]
+            total_ms = sum(total for total, _ in endpoint_buckets)
+            total_samples = sum(count for _, count in endpoint_buckets)
             rows.append(
                 EndpointUptimeDTO(
                     endpoint_id=endpoint.id,
@@ -103,7 +104,7 @@ class GetDashboardSummaryQueryHandler:
                     uptime_day=_percent(c, "24h"),
                     uptime_week=_percent(c, "7d"),
                     uptime_month=_percent(c, "30d"),
-                    avg_latency_ms=round(sum(samples) / len(samples)) if samples else None,
+                    avg_latency_ms=round(total_ms / total_samples) if total_samples else None,
                     latency_by_hour=hourly or [None] * _LATENCY_BUCKETS,
                 )
             )
