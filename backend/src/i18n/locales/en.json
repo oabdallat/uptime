@@ -51,6 +51,7 @@
     "nothing_selected": "Select at least one kind of data.",
     "category_not_in_file": "The file does not contain one of the selected kinds of data.",
     "credentials_require_password": "Email credentials can only be exported in a password-encrypted file.",
+    "credentials_require_encrypted_file": "Email credentials can only be imported from a password-encrypted file.",
     "import_conflict": "The import was cancelled because it conflicts with existing data. Nothing was changed."
   },
   "backup": {

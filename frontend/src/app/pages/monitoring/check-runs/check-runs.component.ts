@@ -17,6 +17,7 @@ import { CheckRunService } from '../../../core/services/check-run.service';
 import { CronJobService } from '../../../core/services/cron-job.service';
 import { EndpointService } from '../../../core/services/endpoint.service';
 import { DEFAULT_PAGE_SIZE } from '../../../core/constants/app.constants';
+import { fetchAllPages } from '../../../core/utils/paging.util';
 
 @Component({
   selector: 'app-check-runs',
@@ -59,8 +60,12 @@ export class CheckRunsComponent implements OnInit {
 
   // #region Lifecycle
   ngOnInit(): void {
-    this._endpointService.getAll(1, 100).subscribe((r) => this.endpoints.set(r.data));
-    this._cronJobService.getAll(1, 100).subscribe((r) => this.cronJobs.set(r.data));
+    fetchAllPages((page, size) => this._endpointService.getAll(page, size)).subscribe((endpoints) =>
+      this.endpoints.set(endpoints),
+    );
+    fetchAllPages((page, size) => this._cronJobService.getAll(page, size)).subscribe((cronJobs) =>
+      this.cronJobs.set(cronJobs),
+    );
     this.load();
   }
   // #endregion

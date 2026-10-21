@@ -1,6 +1,8 @@
 from typing import Any
 from uuid import uuid4
 
+import asyncio
+
 import httpx
 import pytest
 
@@ -188,6 +190,43 @@ async def test_endpoint_query_params_are_sent():
 
     assert "pageNo=1" in captured_query
     assert "pageSize=10" in captured_query
+
+
+@pytest.mark.anyio
+async def test_oversized_response_body_is_capped():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(500, content=b"x" * (3 * 1024 * 1024))
+
+    service = HttpCheckerService(_FakeCryptoService(), transport=httpx.MockTransport(handler))
+    outcome = await service.check_endpoint(_environment(), _endpoint())
+
+    assert outcome.status == EndpointStatusEnum.CORRUPTED
+    assert outcome.response_snapshot is not None
+    assert len(outcome.response_snapshot) == 4096
+
+
+@pytest.mark.anyio
+async def test_concurrent_401s_share_a_single_login():
+    login_requests = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal login_requests
+        if str(request.url).endswith("/oauth/token"):
+            login_requests += 1
+            return httpx.Response(200, json={"access_token": "fresh"})
+        if request.headers.get("authorization") == "Bearer fresh":
+            return httpx.Response(200)
+        return httpx.Response(401)
+
+    environment = _environment(has_token_request=True)
+    service = HttpCheckerService(_FakeCryptoService(), transport=httpx.MockTransport(handler))
+
+    outcomes = await asyncio.gather(
+        *(service.check_endpoint(environment, _endpoint(requires_auth=True)) for _ in range(5))
+    )
+
+    assert all(o.status == EndpointStatusEnum.HEALTHY for o in outcomes)
+    assert login_requests == 1
 
 
 class TestAuthFallbackChain:

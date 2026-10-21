@@ -1,4 +1,5 @@
 from datetime import datetime
+from datetime import timezone as dt_timezone
 from typing import Any, Callable
 from uuid import UUID
 
@@ -10,12 +11,14 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 
 from src.application.common.constants.path import DATA_DIR
+from src.application.common.validators import MIN_INTERVAL_SECONDS
 from src.application.interfaces.i_scheduler_service import ISchedulerService
 from src.domain.enums.trigger_type_enum import TriggerTypeEnum
 from src.infrastructure.services.scheduler.apscheduler_trigger_builder import build_trigger, resolve_timezone
 from src.shared.logger import logger
 
 SYSTEM_JOB_IDS = frozenset({"retention-prune"})
+_FREQUENCY_SAMPLE_SIZE = 10
 
 
 class APSchedulerService(ISchedulerService):
@@ -62,6 +65,25 @@ class APSchedulerService(ISchedulerService):
             misfire_grace_time=self._misfire_grace_time,
             coalesce=True,
         )
+
+    def validate_trigger(
+        self, trigger_type: TriggerTypeEnum, trigger_config: dict[str, Any], timezone: str
+    ) -> None:
+        try:
+            trigger = build_trigger(trigger_type, trigger_config, timezone)
+        except Exception as exc:  # APScheduler raises assorted types for a malformed trigger
+            raise ValueError(f"invalid trigger: {exc}") from exc
+        if trigger_type == TriggerTypeEnum.ONCE:
+            return
+        now = datetime.now(dt_timezone.utc)
+        previous: datetime | None = None
+        fire_time: datetime | None = trigger.get_next_fire_time(None, now)
+        for _ in range(_FREQUENCY_SAMPLE_SIZE):
+            if fire_time is None:
+                return
+            if previous is not None and (fire_time - previous).total_seconds() < MIN_INTERVAL_SECONDS:
+                raise ValueError(f"trigger fires more often than every {MIN_INTERVAL_SECONDS} seconds")
+            previous, fire_time = fire_time, trigger.get_next_fire_time(fire_time, fire_time)
 
     def remove_job(self, cron_job_id: UUID) -> None:
         self._safe(lambda: self._scheduler.remove_job(str(cron_job_id)))

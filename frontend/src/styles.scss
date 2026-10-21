@@ -261,6 +261,10 @@ textarea {
   font-size: 0.8rem;
 }
 
+.field-hint--warn {
+  color: var(--app-danger);
+}
+
 .full-width {
   width: 100%;
 }

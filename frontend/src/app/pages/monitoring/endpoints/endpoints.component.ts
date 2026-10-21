@@ -15,7 +15,7 @@ import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
-import { forkJoin } from 'rxjs';
+import { catchError, of, switchMap, tap } from 'rxjs';
 import { TooltipLabelDirective } from '../../../core/directives/tooltip-label.directive';
 import { KeyValueEditorComponent } from '../../../core/components/key-value-editor/key-value-editor.component';
 import { ValidationMessageComponent } from '../../../core/components/validation-message/validation-message.component';
@@ -36,6 +36,7 @@ import { EndpointService } from '../../../core/services/endpoint.service';
 import { HttpTestService } from '../../../core/services/http-test.service';
 import { ProjectService } from '../../../core/services/project.service';
 import { DEFAULT_PAGE_SIZE } from '../../../core/constants/app.constants';
+import { fetchAllPages } from '../../../core/utils/paging.util';
 import { validateOnSubmit } from '../../../core/utils/form-validation.util';
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
@@ -124,8 +125,6 @@ export class EndpointsComponent implements OnInit {
 
   environments = signal<ProjectEnvironmentDto[]>([]);
   isLoadingEnvironments = signal(false);
-  private readonly _environmentNames = signal<Record<string, string>>({});
-  private readonly _resolvedProjectIds = new Set<string>();
 
   showHistoryModal = signal(false);
   historyTarget = signal<EndpointListItemDto | null>(null);
@@ -164,16 +163,25 @@ export class EndpointsComponent implements OnInit {
     ];
     this.projectFilter = this._route.snapshot.queryParamMap.get('projectId');
     if (this._route.snapshot.queryParamMap.has('create')) this.openCreate();
-    this._projectService.getAll(1, 100, 'monitoring').subscribe((r) => {
-      this.projects.set(r.data);
-      if (this.form.value.projectId) this.form.patchValue({ projectId: this.form.value.projectId });
-    });
+    fetchAllPages((page, size) => this._projectService.getAll(page, size, 'monitoring')).subscribe(
+      (projects) => {
+        this.projects.set(projects);
+        if (this.form.value.projectId)
+          this.form.patchValue({ projectId: this.form.value.projectId });
+      },
+    );
     this.form
       .get('projectId')!
-      .valueChanges.pipe(takeUntilDestroyed(this._destroyRef))
-      .subscribe((projectId: string | null) => {
-        this._loadEnvironments(projectId);
-      });
+      .valueChanges.pipe(
+        tap(() => this.isLoadingEnvironments.set(true)),
+        switchMap((projectId: string | null) =>
+          projectId
+            ? this._projectService.getById(projectId).pipe(catchError(() => of(null)))
+            : of(null),
+        ),
+        takeUntilDestroyed(this._destroyRef),
+      )
+      .subscribe((details) => this._applyEnvironments(details));
     this.load();
   }
   // #endregion
@@ -188,59 +196,26 @@ export class EndpointsComponent implements OnInit {
           this.items.set(r.data);
           this.totalCount.set(r.totalCount);
           this.isLoading.set(false);
-          this._resolveEnvironmentNames(r.data);
         },
         error: () => this.isLoading.set(false),
       });
   }
 
-  private _resolveEnvironmentNames(items: EndpointListItemDto[]): void {
-    const missing = [...new Set(items.map((i) => i.projectId))].filter(
-      (projectId) => !this._resolvedProjectIds.has(projectId),
-    );
-    if (!missing.length) return;
-    missing.forEach((projectId) => this._resolvedProjectIds.add(projectId));
-    forkJoin(missing.map((projectId) => this._projectService.getById(projectId))).subscribe(
-      (details) => {
-        const names = { ...this._environmentNames() };
-        details.forEach((d) =>
-          (d.monitoring?.environments ?? []).forEach((e) => (names[e.id] = e.name)),
-        );
-        this._environmentNames.set(names);
-      },
-    );
-  }
-
   environmentName(environmentId: string): string {
-    return this._environmentNames()[environmentId] ?? '—';
+    return this.environments().find((e) => e.id === environmentId)?.name ?? '—';
   }
 
-  private _loadEnvironments(projectId: string | null): void {
-    if (!projectId) {
-      this.environments.set([]);
-      return;
+  private _applyEnvironments(details: ProjectDetailsDto | null): void {
+    const environments = details?.monitoring?.environments ?? [];
+    this.environments.set(environments);
+    this.isLoadingEnvironments.set(false);
+    if (!environments.length) return;
+    if (this.form.value.environmentId) {
+      this.form.patchValue({ environmentId: this.form.value.environmentId });
+    } else {
+      const preferred = environments.find((e) => e.isDefault) ?? environments[0];
+      if (preferred) this.form.patchValue({ environmentId: preferred.id });
     }
-    this.isLoadingEnvironments.set(true);
-    this._projectService.getById(projectId).subscribe({
-      next: (details: ProjectDetailsDto) => {
-        const environments = details.monitoring?.environments ?? [];
-        this.environments.set(environments);
-        this.isLoadingEnvironments.set(false);
-        const names = { ...this._environmentNames() };
-        environments.forEach((e) => (names[e.id] = e.name));
-        this._environmentNames.set(names);
-        if (this.form.value.environmentId) {
-          this.form.patchValue({ environmentId: this.form.value.environmentId });
-        } else {
-          const preferred = environments.find((e) => e.isDefault) ?? environments[0];
-          if (preferred) this.form.patchValue({ environmentId: preferred.id });
-        }
-      },
-      error: () => {
-        this.environments.set([]);
-        this.isLoadingEnvironments.set(false);
-      },
-    });
   }
 
   onPageChange(event: TableLazyLoadEvent): void {

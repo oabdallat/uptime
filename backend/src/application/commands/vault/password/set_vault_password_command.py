@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 
 from src.application.common.failure import Failure
@@ -40,7 +41,8 @@ class SetVaultPasswordCommandHandler:
 
         dek = key_holder.require_dek()
         salt = self._crypto.generate_salt()
-        kek = self._crypto.derive_kek_from_password(
+        kek = await asyncio.to_thread(
+            self._crypto.derive_kek_from_password,
             command.new_password,
             salt,
             DEFAULT_KDF_TIME_COST,

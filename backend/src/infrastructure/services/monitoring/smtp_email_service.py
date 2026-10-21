@@ -27,21 +27,24 @@ class SmtpEmailService(IEmailService):
 
     async def send_project_down(self, notification: ProjectDownDTO, recipients: list[str]) -> bool:
         count = len(notification.failed_endpoints)
-        message = new_message(
-            self._settings.sender_email,
-            recipients,
-            f"Uptime — {notification.project_name} is down ({count} endpoint(s))",
-        )
-        message.set_content(_plain_text(notification))
-        message.add_alternative(
-            _env.get_template("project_down.html.j2").render(notification=notification),
-            subtype="html",
-        )
         try:
+            message = new_message(
+                self._settings.sender_email,
+                recipients,
+                f"Uptime — {notification.project_name} is down ({count} endpoint(s))",
+            )
+            message.set_content(_plain_text(notification))
+            message.add_alternative(
+                _env.get_template("project_down.html.j2").render(notification=notification),
+                subtype="html",
+            )
             await deliver_message(message, recipients, self._settings)
             return True
         except (aiosmtplib.SMTPException, OSError) as exc:
             logger.warning("Failed to send the project-down email: {error}", error=exc)
+            return False
+        except ValueError as exc:  # a header value the email package refuses (e.g. a newline)
+            logger.warning("The project-down email could not be built: {error}", error=exc)
             return False
 
 

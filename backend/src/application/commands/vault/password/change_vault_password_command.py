@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 
 from src.application.common.failure import Failure
@@ -40,7 +41,8 @@ class ChangeVaultPasswordCommandHandler:
         assert vault.kdf_memory_cost_kib is not None
         assert vault.kdf_parallelism is not None
 
-        current_kek = self._crypto.derive_kek_from_password(
+        current_kek = await asyncio.to_thread(
+            self._crypto.derive_kek_from_password,
             command.current_password,
             vault.kdf_salt,
             vault.kdf_time_cost,
@@ -55,7 +57,8 @@ class ChangeVaultPasswordCommandHandler:
             return Failure.unauthorized(Keys.vault.incorrect_password)
 
         new_salt = self._crypto.generate_salt()
-        new_kek = self._crypto.derive_kek_from_password(
+        new_kek = await asyncio.to_thread(
+            self._crypto.derive_kek_from_password,
             command.new_password,
             new_salt,
             DEFAULT_KDF_TIME_COST,

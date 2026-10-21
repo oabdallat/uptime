@@ -611,8 +611,9 @@ def get_endpoint_query(
 
 def get_list_endpoints_query(
     endpoint_repo: Annotated[IEndpointRepository, Depends(get_endpoint_repository)],
+    project_repo: Annotated[IProjectRepository, Depends(get_project_repository)],
 ) -> ListEndpointsQueryHandler:
-    return ListEndpointsQueryHandler(endpoint_repository=endpoint_repo)
+    return ListEndpointsQueryHandler(endpoint_repository=endpoint_repo, project_repository=project_repo)
 
 
 def get_list_endpoint_check_history_query(

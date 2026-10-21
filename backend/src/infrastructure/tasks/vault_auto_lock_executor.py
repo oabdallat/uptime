@@ -16,7 +16,7 @@ AUTO_LOCK_CHECK_INTERVAL_SECONDS = 30.0
 async def _load_policy_if_lockable() -> SecuritySettings | None:
     if not key_holder.is_unlocked():
         return None
-    async with db_core.SessionLocal() as db:
+    async with db_core.open_session() as db:
         vault = await SQLAppVaultRepository(db).get()
         if vault is None or not vault.requires_unlock:
             return None

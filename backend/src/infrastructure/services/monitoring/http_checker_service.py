@@ -1,5 +1,9 @@
+import asyncio
+import json
 import time
+from collections.abc import Awaitable, Callable
 from typing import Any
+from uuid import UUID
 
 import httpx
 
@@ -18,6 +22,7 @@ from src.infrastructure.services.monitoring.http_client import create_http_clien
 from src.shared.logger import logger
 
 _SNAPSHOT_MAX_CHARS = 4096
+_MAX_BODY_BYTES = 1024 * 1024
 _AUTH_REQUEST_TIMEOUT_SECONDS = 15.0
 _UNAUTHORIZED_STATUS = 401
 _DEFAULT_ACCESS_FIELD = "access_token"
@@ -32,6 +37,7 @@ class HttpCheckerService(IHttpCheckerService):
     ) -> None:
         self._crypto = crypto
         self._transport = transport
+        self._credential_locks: dict[UUID, asyncio.Lock] = {}
 
     async def check_endpoint(
         self,
@@ -42,11 +48,11 @@ class HttpCheckerService(IHttpCheckerService):
         if not endpoint.requires_auth or outcome.http_status != _UNAUTHORIZED_STATUS:
             return outcome
 
-        if await self._try_refresh(environment, endpoint.verify_ssl):
+        if await self._renew_credentials(environment, endpoint.verify_ssl, self._try_refresh):
             outcome = await self._attempt(environment, endpoint)
 
-        if outcome.http_status == _UNAUTHORIZED_STATUS and await self._fetch_and_cache_token(
-            environment, endpoint.verify_ssl
+        if outcome.http_status == _UNAUTHORIZED_STATUS and await self._renew_credentials(
+            environment, endpoint.verify_ssl, self._fetch_and_cache_token
         ):
             outcome = await self._attempt(environment, endpoint)
 
@@ -67,13 +73,14 @@ class HttpCheckerService(IHttpCheckerService):
             async with create_http_client(
                 timeout=endpoint.timeout_seconds, transport=self._transport, verify=endpoint.verify_ssl
             ) as client:
-                response = await client.request(
+                async with client.stream(
                     endpoint.method,
                     url,
                     headers=headers,
                     params=endpoint.query_params or None,
                     json=endpoint.body,
-                )
+                ) as response:
+                    body = await _read_capped(response)
         except httpx.RequestError as exc:
             return EndpointCheckOutcome(
                 status=EndpointStatusEnum.UNREACHABLE,
@@ -83,11 +90,24 @@ class HttpCheckerService(IHttpCheckerService):
                 response_snapshot=None,
             )
 
-        return self._evaluate(endpoint, response, _elapsed_ms(start))
+        return self._evaluate(endpoint, response, body, _elapsed_ms(start))
 
     # endregion Request
 
     # region Auth
+
+    async def _renew_credentials(
+        self,
+        environment: ProjectEnvironment,
+        verify: bool,
+        renew: Callable[[ProjectEnvironment, bool], Awaitable[bool]],
+    ) -> bool:
+        stale = environment.cached_access_token_encrypted
+        lock = self._credential_locks.setdefault(environment.id, asyncio.Lock())
+        async with lock:
+            if environment.cached_access_token_encrypted != stale:
+                return True
+            return await renew(environment, verify)
 
     async def _try_refresh(self, environment: ProjectEnvironment, verify: bool) -> bool:
         request = environment.refresh_request
@@ -120,7 +140,7 @@ class HttpCheckerService(IHttpCheckerService):
             logger.warning(
                 "Refresh token request failed for environment {eid}: {err}",
                 eid=environment.id,
-                err=exc,
+                err=str(exc),
             )
             return False
 
@@ -151,7 +171,7 @@ class HttpCheckerService(IHttpCheckerService):
             logger.warning(
                 "Token fetch failed for environment {eid}: {err}",
                 eid=environment.id,
-                err=exc,
+                err=str(exc),
             )
             return False
 
@@ -177,9 +197,10 @@ class HttpCheckerService(IHttpCheckerService):
     # region Evaluation
 
     def _evaluate(
-        self, endpoint: Endpoint, response: httpx.Response, duration_ms: int
+        self, endpoint: Endpoint, response: httpx.Response, body: bytes, duration_ms: int
     ) -> EndpointCheckOutcome:
-        snapshot = response.text[:_SNAPSHOT_MAX_CHARS] if response.text else None
+        text = body.decode(response.encoding or "utf-8", errors="replace")
+        snapshot = text[:_SNAPSHOT_MAX_CHARS] if text else None
 
         if response.status_code != endpoint.expected_status:
             return EndpointCheckOutcome(
@@ -194,7 +215,7 @@ class HttpCheckerService(IHttpCheckerService):
             return _healthy(response.status_code, duration_ms)
 
         try:
-            actual_body = response.json()
+            actual_body = json.loads(body)
         except ValueError:
             return EndpointCheckOutcome(
                 status=EndpointStatusEnum.CORRUPTED,
@@ -227,6 +248,17 @@ class HttpCheckerService(IHttpCheckerService):
         )
 
     # endregion Evaluation
+
+
+async def _read_capped(response: httpx.Response) -> bytes:
+    chunks: list[bytes] = []
+    size = 0
+    async for chunk in response.aiter_bytes():
+        chunks.append(chunk)
+        size += len(chunk)
+        if size >= _MAX_BODY_BYTES:
+            break
+    return b"".join(chunks)[:_MAX_BODY_BYTES]
 
 
 def _healthy(http_status: int, duration_ms: int) -> EndpointCheckOutcome:

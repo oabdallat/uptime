@@ -105,7 +105,7 @@ def client_with_fast_auto_lock(
         app_module, "run_auto_lock_loop", lambda: executor.run_auto_lock_loop(interval_seconds=0.05)
     )
     app = create_app()
-    with TestClient(app) as test_client:
+    with TestClient(app, base_url="http://127.0.0.1") as test_client:
         yield test_client
     asyncio.run(db_core.engine.dispose())
 

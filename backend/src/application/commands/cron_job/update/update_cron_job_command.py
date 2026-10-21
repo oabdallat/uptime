@@ -50,6 +50,11 @@ class UpdateCronJobCommandHandler:
         if cron_job is None:
             return Failure.not_found(Keys.cron_job.not_found)
 
+        try:
+            self._scheduler.validate_trigger(command.trigger_type, command.trigger_config, command.timezone)
+        except ValueError:
+            return Failure(Keys.cron_job.invalid_trigger_config)
+
         if command.scope_type == CronJobScopeEnum.PROJECT:
             if command.project_id is None or await self._projects.get_by_id(command.project_id) is None:
                 return Failure.not_found(Keys.project.not_found)

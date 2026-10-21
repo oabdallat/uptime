@@ -98,6 +98,9 @@ class Project(UUIDPK, BaseAggregate):
     def mark_notified(self, at: datetime) -> None:
         self.last_notified_at = at
 
+    def clear_notified(self) -> None:
+        self.last_notified_at = None
+
     # endregion Behaviour — notifications
 
     def __repr__(self) -> str:

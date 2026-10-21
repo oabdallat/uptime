@@ -60,6 +60,7 @@ class DataTransferKeys:
     nothing_selected             = "data_transfer.nothing_selected"
     category_not_in_file         = "data_transfer.category_not_in_file"
     credentials_require_password = "data_transfer.credentials_require_password"
+    credentials_require_encrypted_file = "data_transfer.credentials_require_encrypted_file"
     import_conflict              = "data_transfer.import_conflict"
 
 

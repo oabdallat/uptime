@@ -40,6 +40,7 @@ import { CronJobService } from '../../../core/services/cron-job.service';
 import { EndpointService } from '../../../core/services/endpoint.service';
 import { ProjectService } from '../../../core/services/project.service';
 import { DEFAULT_PAGE_SIZE } from '../../../core/constants/app.constants';
+import { fetchAllPages } from '../../../core/utils/paging.util';
 import { validateOnSubmit } from '../../../core/utils/form-validation.util';
 
 @Component({
@@ -169,16 +170,21 @@ export class CronJobsComponent implements OnInit {
       value: d,
     }));
 
-    this._projectService.getAll(1, 100, 'monitoring').subscribe((r) => {
-      this.projects.set(r.data);
-      if (this.form.value.projectId) this.form.patchValue({ projectId: this.form.value.projectId });
-      this._loadEnvironments(r.data);
-    });
-    this._endpointService.getAll(1, 100).subscribe((r) => {
-      this.endpoints.set(r.data);
-      if (this.form.value.endpointIds?.length)
-        this.form.patchValue({ endpointIds: this.form.value.endpointIds });
-    });
+    fetchAllPages((page, size) => this._projectService.getAll(page, size, 'monitoring')).subscribe(
+      (projects) => {
+        this.projects.set(projects);
+        if (this.form.value.projectId)
+          this.form.patchValue({ projectId: this.form.value.projectId });
+        this._loadEnvironments(projects);
+      },
+    );
+    fetchAllPages((page, size) => this._endpointService.getAll(page, size)).subscribe(
+      (endpoints) => {
+        this.endpoints.set(endpoints);
+        if (this.form.value.endpointIds?.length)
+          this.form.patchValue({ endpointIds: this.form.value.endpointIds });
+      },
+    );
     this.load();
   }
   // #endregion

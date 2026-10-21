@@ -30,6 +30,12 @@ class SetCronJobEnabledCommandHandler:
             return Failure.not_found(Keys.cron_job.not_found)
 
         if command.is_enabled:
+            try:
+                self._scheduler.validate_trigger(
+                    cron_job.trigger_type, cron_job.trigger_config, cron_job.timezone
+                )
+            except ValueError:
+                return Failure(Keys.cron_job.invalid_trigger_config)
             cron_job.enable()
         else:
             cron_job.disable()

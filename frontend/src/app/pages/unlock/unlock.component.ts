@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -94,9 +95,9 @@ export class UnlockComponent implements OnInit {
         this.isBusy.set(false);
         void this._router.navigate(['/']);
       },
-      error: () => {
+      error: (error: HttpErrorResponse) => {
         this.isBusy.set(false);
-        this.errorMessage.set('unlock.incorrectPassword');
+        if (error.status === 401) this.errorMessage.set('unlock.incorrectPassword');
       },
     });
   }

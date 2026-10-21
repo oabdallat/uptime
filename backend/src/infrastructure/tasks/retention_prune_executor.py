@@ -1,4 +1,3 @@
-import asyncio
 from datetime import datetime, timedelta, timezone
 
 from src.application.common.app_configurations.monitoring_settings import MonitoringSettings
@@ -14,13 +13,13 @@ _RECLAIM_AFTER_DELETED_RUNS = 1000
 
 def run_retention_prune() -> None:
     try:
-        asyncio.run(prune_expired_check_runs())
+        db_core.run_in_isolated_loop(prune_expired_check_runs)
     except Exception:
         logger.exception("Retention prune job failed unexpectedly")
 
 
 async def prune_expired_check_runs() -> int:
-    async with db_core.SessionLocal() as db:
+    async with db_core.open_session() as db:
         app_configurations = AppConfigurationService(
             repository=SQLAppConfigurationRepository(db), cryptography=CryptographyService()
         )
@@ -40,7 +39,7 @@ async def prune_expired_check_runs() -> int:
 
 async def _reclaim_disk_space() -> None:
     try:
-        async with db_core.engine.connect() as conn:
+        async with db_core.current_engine().connect() as conn:
             conn = await conn.execution_options(isolation_level="AUTOCOMMIT")
             await conn.exec_driver_sql("PRAGMA wal_checkpoint(TRUNCATE)")
             await conn.exec_driver_sql("VACUUM")
