@@ -2,7 +2,7 @@
   "app": {
     "name": "Uptime",
     "short_name": "Uptime",
-    "version": "0.1.01",
+    "version": "0.1.2",
     "default_language_code": "en",
     "description": "A personal control panel for your projects: scheduled health checks, dev tooling, and more",
     "environment": "development"
