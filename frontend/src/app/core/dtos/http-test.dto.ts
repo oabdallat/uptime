@@ -5,6 +5,9 @@ export interface TryHttpRequestDto {
   queryParams?: Record<string, string>;
   body?: string | null;
   verifySsl?: boolean;
+  requiresAuth?: boolean;
+  projectId?: string;
+  environmentId?: string;
 }
 
 export interface TryHttpRequestResultDto {

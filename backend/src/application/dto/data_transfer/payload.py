@@ -88,6 +88,8 @@ class ExportedEndpoint(BaseModel):
     path: str = Field(..., min_length=1, max_length=2048)
     headers: dict[str, str] = Field(default_factory=dict, max_length=MAX_MAP_ENTRIES)
     query_params: dict[str, str] = Field(default_factory=dict, max_length=MAX_MAP_ENTRIES)
+    disabled_headers: dict[str, str] = Field(default_factory=dict, max_length=MAX_MAP_ENTRIES)
+    disabled_query_params: dict[str, str] = Field(default_factory=dict, max_length=MAX_MAP_ENTRIES)
     body: Any | None = None
     encrypt_request_data: bool = False
     requires_auth: bool = False

@@ -53,6 +53,12 @@ class Endpoint(UUIDPK, BaseAggregate):
     path: Mapped[str] = mapped_column(String(2048), nullable=False)
     _headers: Mapped[Any] = mapped_column("headers", JSON, nullable=False, default=dict)
     _query_params: Mapped[Any] = mapped_column("query_params", JSON, nullable=False, default=dict)
+    _disabled_headers: Mapped[Any] = mapped_column(
+        "disabled_headers", JSON, nullable=False, default=dict, server_default=text("'{}'")
+    )
+    _disabled_query_params: Mapped[Any] = mapped_column(
+        "disabled_query_params", JSON, nullable=False, default=dict, server_default=text("'{}'")
+    )
     _body: Mapped[Any | None] = mapped_column("body", JSON, nullable=True)
     encrypt_request_data: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
@@ -97,6 +103,8 @@ class Endpoint(UUIDPK, BaseAggregate):
         path: str,
         headers: dict[str, Any] | None = None,
         query_params: dict[str, str] | None = None,
+        disabled_headers: dict[str, Any] | None = None,
+        disabled_query_params: dict[str, str] | None = None,
         body: Any | None = None,
         encrypt_request_data: bool = False,
         requires_auth: bool = False,
@@ -122,7 +130,12 @@ class Endpoint(UUIDPK, BaseAggregate):
             status=EndpointStatusEnum.UNKNOWN,
         )
         endpoint.set_request_data(
-            headers=headers, query_params=query_params, body=body, encrypt=encrypt_request_data
+            headers=headers,
+            query_params=query_params,
+            body=body,
+            encrypt=encrypt_request_data,
+            disabled_headers=disabled_headers,
+            disabled_query_params=disabled_query_params,
         )
         return endpoint
 
@@ -168,6 +181,14 @@ class Endpoint(UUIDPK, BaseAggregate):
         return unseal(self._query_params)
 
     @property
+    def disabled_headers(self) -> dict[str, Any]:
+        return unseal(self._disabled_headers)
+
+    @property
+    def disabled_query_params(self) -> dict[str, str]:
+        return unseal(self._disabled_query_params)
+
+    @property
     def body(self) -> Any | None:
         return unseal(self._body)
 
@@ -178,10 +199,14 @@ class Endpoint(UUIDPK, BaseAggregate):
         query_params: dict[str, str] | None,
         body: Any | None,
         encrypt: bool,
+        disabled_headers: dict[str, Any] | None = None,
+        disabled_query_params: dict[str, str] | None = None,
     ) -> None:
         self.encrypt_request_data = encrypt
         self._headers = seal(headers or {}, encrypt=encrypt)
         self._query_params = seal(query_params or {}, encrypt=encrypt)
+        self._disabled_headers = seal(disabled_headers or {}, encrypt=encrypt)
+        self._disabled_query_params = seal(disabled_query_params or {}, encrypt=encrypt)
         self._body = seal(body, encrypt=encrypt)
 
     # endregion Request data
@@ -204,12 +229,19 @@ class Endpoint(UUIDPK, BaseAggregate):
         expected_status: int,
         match_mode: ResponseMatchModeEnum,
         expected_response: Any | None,
+        disabled_headers: dict[str, Any] | None = None,
+        disabled_query_params: dict[str, str] | None = None,
     ) -> None:
         self.name = name
         self.method = method.upper()
         self.path = path
         self.set_request_data(
-            headers=headers, query_params=query_params, body=body, encrypt=encrypt_request_data
+            headers=headers,
+            query_params=query_params,
+            body=body,
+            encrypt=encrypt_request_data,
+            disabled_headers=disabled_headers,
+            disabled_query_params=disabled_query_params,
         )
         self.requires_auth = requires_auth
         self.timeout_seconds = timeout_seconds

@@ -2,17 +2,52 @@ import { Component, forwardRef, Input, signal } from '@angular/core';
 import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
+import { TooltipModule } from 'primeng/tooltip';
 
-interface Row {
+export interface KeyValueRow {
   key: string;
   value: string;
+  enabled: boolean;
 }
+
+export interface KeyValueSplit {
+  enabled: Record<string, string>;
+  disabled: Record<string, string>;
+}
+
+export function rowsFromRecords(
+  enabled: Record<string, string> | null | undefined,
+  disabled: Record<string, string> | null | undefined,
+): KeyValueRow[] {
+  return [
+    ...Object.entries(enabled ?? {}).map(([key, value]) => ({ key, value, enabled: true })),
+    ...Object.entries(disabled ?? {}).map(([key, value]) => ({ key, value, enabled: false })),
+  ];
+}
+
+export function recordsFromRows(rows: KeyValueRow[] | null | undefined): KeyValueSplit {
+  const split: KeyValueSplit = { enabled: {}, disabled: {} };
+  for (const row of rows ?? []) {
+    if (row.key.trim()) (row.enabled ? split.enabled : split.disabled)[row.key] = row.value;
+  }
+  return split;
+}
+
+type EditorValue = Record<string, string> | KeyValueRow[];
 
 @Component({
   selector: 'app-key-value-editor',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, ButtonModule, InputTextModule],
+  imports: [
+    FormsModule,
+    TranslatePipe,
+    ButtonModule,
+    CheckboxModule,
+    InputTextModule,
+    TooltipModule,
+  ],
   templateUrl: './key-value-editor.component.html',
   styleUrl: './key-value-editor.component.scss',
   providers: [
@@ -27,27 +62,24 @@ export class KeyValueEditorComponent implements ControlValueAccessor {
   // #region Inputs
   @Input() keyPlaceholder = 'Key';
   @Input() valuePlaceholder = 'Value';
+  @Input() withEnabled = false;
   // #endregion
 
   // #region State
-  rows = signal<Row[]>([{ key: '', value: '' }]);
+  rows = signal<KeyValueRow[]>([_blankRow()]);
   disabled = false;
   // #endregion
 
   // #region ControlValueAccessor
-  private _onChange: (value: Record<string, string>) => void = () => {};
+  private _onChange: (value: EditorValue) => void = () => {};
   private _onTouched: () => void = () => {};
 
-  writeValue(value: Record<string, string> | null): void {
-    const entries = Object.entries(value ?? {});
-    this.rows.set(
-      entries.length
-        ? entries.map(([key, val]) => ({ key, value: val }))
-        : [{ key: '', value: '' }],
-    );
+  writeValue(value: EditorValue | null): void {
+    const rows = Array.isArray(value) ? value : rowsFromRecords(value, null);
+    this.rows.set(rows.length ? rows.map((row) => ({ ...row })) : [_blankRow()]);
   }
 
-  registerOnChange(fn: (value: Record<string, string>) => void): void {
+  registerOnChange(fn: (value: EditorValue) => void): void {
     this._onChange = fn;
   }
 
@@ -67,13 +99,13 @@ export class KeyValueEditorComponent implements ControlValueAccessor {
   }
 
   addRow(): void {
-    this.rows.update((rows) => [...rows, { key: '', value: '' }]);
+    this.rows.update((rows) => [...rows, _blankRow()]);
   }
 
   removeRow(index: number): void {
     this.rows.update((rows) => {
       const next = rows.filter((_, i) => i !== index);
-      return next.length ? next : [{ key: '', value: '' }];
+      return next.length ? next : [_blankRow()];
     });
     this._emit();
   }
@@ -81,11 +113,14 @@ export class KeyValueEditorComponent implements ControlValueAccessor {
 
   // #region Private
   private _emit(): void {
-    const value: Record<string, string> = {};
-    for (const row of this.rows()) {
-      if (row.key.trim()) value[row.key] = row.value;
-    }
-    this._onChange(value);
+    const rows = this.rows().filter((row) => row.key.trim());
+    this._onChange(
+      this.withEnabled ? rows.map((row) => ({ ...row })) : recordsFromRows(rows).enabled,
+    );
   }
   // #endregion
+}
+
+function _blankRow(): KeyValueRow {
+  return { key: '', value: '', enabled: true };
 }

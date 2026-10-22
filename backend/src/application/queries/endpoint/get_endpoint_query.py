@@ -32,6 +32,8 @@ class GetEndpointQueryHandler:
             path=endpoint.path,
             headers=endpoint.headers,
             query_params=endpoint.query_params,
+            disabled_headers=endpoint.disabled_headers,
+            disabled_query_params=endpoint.disabled_query_params,
             body=endpoint.body,
             encrypt_request_data=endpoint.encrypt_request_data,
             requires_auth=endpoint.requires_auth,

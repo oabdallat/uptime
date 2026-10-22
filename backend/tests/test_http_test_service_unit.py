@@ -2,13 +2,23 @@ import ssl
 
 import httpx
 import pytest
+from cryptography.fernet import Fernet
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.commands.http_test.execute.try_http_request_command import (
     TryHttpRequestCommand,
     TryHttpRequestCommandHandler,
 )
 from src.application.interfaces.i_http_test_service import HttpTestRequest
+from src.domain.entities.aggregates.project.project import Project
+from src.domain.entities.project_environment import ProjectEnvironment
+from src.domain.entities.project_monitoring_profile import ProjectMonitoringProfile
+from src.infrastructure.repositories.project_repository import SQLProjectRepository
+from src.infrastructure.services.monitoring.http_checker_service import HttpCheckerService
 from src.infrastructure.services.monitoring.http_test_service import HttpTestService
+from src.infrastructure.services.security.cryptography_service import CryptographyService
+from src.infrastructure.services.security.key_holder import key_holder
+from tests.test_run_checks_command_unit import preserve_key_holder  # noqa: F401
 
 
 @pytest.mark.anyio
@@ -103,3 +113,51 @@ async def test_try_request_non_certificate_failure_is_not_flagged():
 
     assert result.certificate_error is False
     assert result.error is not None
+
+
+@pytest.mark.anyio
+async def test_try_request_with_auth_fetches_token_and_retries_on_401(
+    db_session: AsyncSession, preserve_key_holder
+):
+    key_holder.set_key(Fernet.generate_key())
+    project = Project.create(name="P")
+    monitoring = ProjectMonitoringProfile.create()
+    environment = ProjectEnvironment.create(name="Default", base_url="https://api.example.com", is_default=True)
+    environment.set_token_request(
+        method="POST", path="/oauth/token", headers={}, query_params={}, body=None,
+        access_field=None, refresh_field=None,
+    )
+    monitoring.add_environment(environment)
+    project.enable_monitoring(monitoring)
+    projects = SQLProjectRepository(db_session)
+    await projects.save(project)
+
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/oauth/token":
+            return httpx.Response(200, json={"access_token": "fresh"})
+        seen.append(request.headers.get("authorization", ""))
+        if request.headers.get("authorization") == "Bearer fresh":
+            return httpx.Response(200, json={"ok": True})
+        return httpx.Response(401)
+
+    transport = httpx.MockTransport(handler)
+    command_handler = TryHttpRequestCommandHandler(
+        http_test_service=HttpTestService(transport=transport),
+        project_repository=projects,
+        auth_service=HttpCheckerService(CryptographyService(), transport=transport),
+    )
+
+    result = await command_handler.handle(
+        TryHttpRequestCommand(
+            method="GET",
+            url="https://api.example.com/orders",
+            requires_auth=True,
+            project_id=project.id,
+            environment_id=environment.id,
+        )
+    )
+
+    assert result.status_code == 200
+    assert seen == ["", "Bearer fresh"]

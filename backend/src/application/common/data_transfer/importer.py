@@ -266,6 +266,8 @@ class DataImporter:
                 project_id=project.id, environment_id=environment.id, name=exported.name,
                 method=exported.method, path=exported.path, headers=exported.headers,
                 query_params=exported.query_params, body=exported.body,
+                disabled_headers=exported.disabled_headers,
+                disabled_query_params=exported.disabled_query_params,
                 encrypt_request_data=exported.encrypt_request_data, requires_auth=exported.requires_auth, timeout_seconds=exported.timeout_seconds, verify_ssl=exported.verify_ssl,
                 expected_status=exported.expected_status, match_mode=exported.match_mode,
                 expected_response=exported.expected_response,
@@ -280,6 +282,8 @@ class DataImporter:
             existing.update_details(
                 name=exported.name, method=exported.method, path=exported.path,
                 headers=exported.headers, query_params=exported.query_params, body=exported.body,
+                disabled_headers=exported.disabled_headers,
+                disabled_query_params=exported.disabled_query_params,
                 encrypt_request_data=exported.encrypt_request_data, requires_auth=exported.requires_auth, timeout_seconds=exported.timeout_seconds, verify_ssl=exported.verify_ssl,
                 expected_status=exported.expected_status, match_mode=exported.match_mode,
                 expected_response=exported.expected_response,

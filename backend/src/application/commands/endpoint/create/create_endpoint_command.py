@@ -22,6 +22,8 @@ class CreateEndpointCommand:
     path: str
     headers: dict[str, Any] | None
     query_params: dict[str, str] | None
+    disabled_headers: dict[str, Any] | None
+    disabled_query_params: dict[str, str] | None
     body: Any | None
     encrypt_request_data: bool
     requires_auth: bool
@@ -58,6 +60,8 @@ class CreateEndpointCommandHandler:
             path=command.path,
             headers=command.headers,
             query_params=command.query_params,
+            disabled_headers=command.disabled_headers,
+            disabled_query_params=command.disabled_query_params,
             body=command.body,
             encrypt_request_data=command.encrypt_request_data,
             requires_auth=command.requires_auth,
@@ -81,6 +85,8 @@ def _to_details_dto(endpoint: Endpoint) -> EndpointDetailsDTO:
         path=endpoint.path,
         headers=endpoint.headers,
         query_params=endpoint.query_params,
+        disabled_headers=endpoint.disabled_headers,
+        disabled_query_params=endpoint.disabled_query_params,
         body=endpoint.body,
         encrypt_request_data=endpoint.encrypt_request_data,
         requires_auth=endpoint.requires_auth,

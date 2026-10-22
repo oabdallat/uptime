@@ -88,6 +88,8 @@ def _to_exported_endpoint(endpoint: Endpoint, environment_name: str) -> Exported
         path=endpoint.path,
         headers=_str_map(endpoint.headers),
         query_params=_str_map(endpoint.query_params),
+        disabled_headers=_str_map(endpoint.disabled_headers),
+        disabled_query_params=_str_map(endpoint.disabled_query_params),
         body=endpoint.body,
         encrypt_request_data=endpoint.encrypt_request_data,
         requires_auth=endpoint.requires_auth,

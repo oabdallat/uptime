@@ -10,6 +10,7 @@ import httpx
 from src.application.common.request_template import resolve_json_path, substitute_refresh_token
 from src.application.common.response_matching import matches_json_shape, validate_json_schema
 from src.application.interfaces.i_cryptography_service import ICryptographyService
+from src.application.interfaces.i_environment_auth_service import IEnvironmentAuthService
 from src.application.interfaces.i_http_checker_service import (
     EndpointCheckOutcome,
     IHttpCheckerService,
@@ -29,7 +30,7 @@ _DEFAULT_ACCESS_FIELD = "access_token"
 _DEFAULT_REFRESH_FIELD = "refresh_token"
 
 
-class HttpCheckerService(IHttpCheckerService):
+class HttpCheckerService(IHttpCheckerService, IEnvironmentAuthService):
     def __init__(
         self,
         crypto: ICryptographyService,
@@ -44,30 +45,51 @@ class HttpCheckerService(IHttpCheckerService):
         environment: ProjectEnvironment,
         endpoint: Endpoint,
     ) -> EndpointCheckOutcome:
-        outcome = await self._attempt(environment, endpoint)
-        if not endpoint.requires_auth or outcome.http_status != _UNAUTHORIZED_STATUS:
-            return outcome
+        if not endpoint.requires_auth:
+            return await self._attempt(environment, endpoint, {})
 
-        if await self._renew_credentials(environment, endpoint.verify_ssl, self._try_refresh):
-            outcome = await self._attempt(environment, endpoint)
+        return await self.with_auth_retry(
+            environment,
+            endpoint.verify_ssl,
+            lambda auth_headers: self._attempt(environment, endpoint, auth_headers),
+            lambda outcome: outcome.http_status == _UNAUTHORIZED_STATUS,
+        )
 
-        if outcome.http_status == _UNAUTHORIZED_STATUS and await self._renew_credentials(
-            environment, endpoint.verify_ssl, self._fetch_and_cache_token
+    async def with_auth_retry[T](
+        self,
+        environment: ProjectEnvironment,
+        verify: bool,
+        send: Callable[[dict[str, str]], Awaitable[T]],
+        is_unauthorized: Callable[[T], bool],
+    ) -> T:
+        result = await send(self._bearer_headers(environment))
+        if not is_unauthorized(result):
+            return result
+
+        if await self._renew_credentials(environment, verify, self._try_refresh):
+            result = await send(self._bearer_headers(environment))
+
+        if is_unauthorized(result) and await self._renew_credentials(
+            environment, verify, self._fetch_and_cache_token
         ):
-            outcome = await self._attempt(environment, endpoint)
+            result = await send(self._bearer_headers(environment))
 
-        return outcome
+        return result
+
+    def _bearer_headers(self, environment: ProjectEnvironment) -> dict[str, str]:
+        if not environment.cached_access_token_encrypted:
+            return {}
+        token = self._crypto.decrypt_string(environment.cached_access_token_encrypted)
+        return {"Authorization": f"Bearer {token}"}
 
     # region Request
 
-    async def _attempt(self, environment: ProjectEnvironment, endpoint: Endpoint) -> EndpointCheckOutcome:
+    async def _attempt(
+        self, environment: ProjectEnvironment, endpoint: Endpoint, auth_headers: dict[str, str]
+    ) -> EndpointCheckOutcome:
         start = time.monotonic()
         url = _join_url(environment.base_url, endpoint.path)
-        headers = dict(endpoint.headers or {})
-
-        if endpoint.requires_auth and environment.cached_access_token_encrypted:
-            token = self._crypto.decrypt_string(environment.cached_access_token_encrypted)
-            headers["Authorization"] = f"Bearer {token}"
+        headers = {**(endpoint.headers or {}), **auth_headers}
 
         try:
             async with create_http_client(

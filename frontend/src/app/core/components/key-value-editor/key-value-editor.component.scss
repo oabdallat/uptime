@@ -9,6 +9,15 @@
   gap: 0.5rem;
   align-items: center;
 
+  &.kv-row--off .kv-key,
+  &.kv-row--off .kv-value {
+    opacity: 0.5;
+  }
+
+  .kv-enabled {
+    flex: 0 0 auto;
+  }
+
   .kv-key {
     flex: 0 0 35%;
   }

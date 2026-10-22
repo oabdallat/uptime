@@ -293,6 +293,60 @@ def test_encrypt_request_data_survives_export_and_import(client: TestClient, lau
 # endregion Encrypt request data
 
 
+# region Disabled headers and query params
+
+@pytest.mark.parametrize("encrypt", [False, True])
+def test_disabled_headers_and_query_params_are_kept_apart_from_the_active_ones(
+    client: TestClient, launch_headers: dict, encrypt: bool
+):
+    project_id, environment_id = create_monitored_project(client, launch_headers)
+    endpoint_id = _create_with(
+        client, launch_headers, project_id, environment_id,
+        headers={"X-On": "1"}, disabledHeaders={"X-Off": "2"},
+        queryParams={"on": "1"}, disabledQueryParams={"off": "2"}, encryptRequestData=encrypt,
+    )
+
+    details = client.get(f"/api/v1/endpoints/{endpoint_id}", headers=launch_headers).json()
+    assert details["headers"] == {"X-On": "1"}
+    assert details["disabledHeaders"] == {"X-Off": "2"}
+    assert details["queryParams"] == {"on": "1"}
+    assert details["disabledQueryParams"] == {"off": "2"}
+
+    update = {"name": "Health", "path": "/health", "headers": {"X-Off": "2"}, "encryptRequestData": encrypt}
+    response = client.put(f"/api/v1/endpoints/{endpoint_id}", json=update, headers=launch_headers)
+    assert response.status_code == 200
+    assert response.json()["headers"] == {"X-Off": "2"}
+    assert response.json()["disabledHeaders"] == {}
+    assert response.json()["disabledQueryParams"] == {}
+
+
+def test_disabled_headers_and_query_params_survive_export_and_import(
+    client: TestClient, launch_headers: dict
+):
+    project_id, environment_id = create_monitored_project(client, launch_headers)
+    _create_with(
+        client, launch_headers, project_id, environment_id,
+        disabledHeaders={"X-Off": "2"}, disabledQueryParams={"off": "2"},
+    )
+    exported = client.post(
+        "/api/v1/data-transfer/export", json={"categories": ["projects"]}, headers=launch_headers
+    ).json()["content"]
+    client.delete(f"/api/v1/projects/{project_id}", headers=launch_headers)
+    response = client.post(
+        "/api/v1/data-transfer/import",
+        json={"content": exported, "categories": ["projects"]},
+        headers=launch_headers,
+    )
+    assert response.status_code == 200, response.text
+
+    summary = client.get("/api/v1/endpoints", headers=launch_headers).json()["data"][0]
+    details = client.get(f"/api/v1/endpoints/{summary['id']}", headers=launch_headers).json()
+    assert details["disabledHeaders"] == {"X-Off": "2"}
+    assert details["disabledQueryParams"] == {"off": "2"}
+
+# endregion Disabled headers and query params
+
+
 # region Verify SSL
 
 def test_verify_ssl_defaults_to_on_and_can_be_turned_off(client: TestClient, launch_headers: dict):

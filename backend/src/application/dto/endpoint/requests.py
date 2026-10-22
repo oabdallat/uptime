@@ -19,6 +19,8 @@ class CreateEndpointRequest(BaseModel):
     path: str = Field(..., min_length=1, max_length=2048)
     headers: dict[str, str] = Field(default_factory=dict)
     query_params: dict[str, str] = Field(default_factory=dict)
+    disabled_headers: dict[str, str] = Field(default_factory=dict)
+    disabled_query_params: dict[str, str] = Field(default_factory=dict)
     body: Any | None = None
     encrypt_request_data: bool = False
     requires_auth: bool = False
@@ -45,6 +47,8 @@ class UpdateEndpointRequest(BaseModel):
     path: str = Field(..., min_length=1, max_length=2048)
     headers: dict[str, str] = Field(default_factory=dict)
     query_params: dict[str, str] = Field(default_factory=dict)
+    disabled_headers: dict[str, str] = Field(default_factory=dict)
+    disabled_query_params: dict[str, str] = Field(default_factory=dict)
     body: Any | None = None
     encrypt_request_data: bool = False
     requires_auth: bool = False

@@ -54,6 +54,7 @@ from src.application.common.data_transfer.envelope import DataFileCodec
 from src.application.interfaces.i_cryptography_service import ICryptographyService
 from src.application.interfaces.i_backup_service import IBackupService, IRuntimeReloader
 from src.application.interfaces.i_export_crypto_service import IExportCryptoService
+from src.application.interfaces.i_environment_auth_service import IEnvironmentAuthService
 from src.application.interfaces.i_http_checker_service import IHttpCheckerService
 from src.application.interfaces.i_email_test_service import IEmailTestService
 from src.application.interfaces.i_http_test_service import IHttpTestService
@@ -202,11 +203,15 @@ def get_app_configuration_service(
 
 
 @lru_cache(maxsize=1)
-def _get_http_checker_service() -> IHttpCheckerService:
+def _get_http_checker_service() -> HttpCheckerService:
     return HttpCheckerService(crypto=CryptographyService())
 
 
 def get_http_checker_service() -> IHttpCheckerService:
+    return _get_http_checker_service()
+
+
+def get_environment_auth_service() -> IEnvironmentAuthService:
     return _get_http_checker_service()
 
 
@@ -468,8 +473,12 @@ def get_run_checks_command(
 # region Http Test Command Handlers
 def get_try_http_request_command(
     http_test: Annotated[IHttpTestService, Depends(get_http_test_service)],
+    project_repo: Annotated[IProjectRepository, Depends(get_project_repository)],
+    auth_service: Annotated[IEnvironmentAuthService, Depends(get_environment_auth_service)],
 ) -> TryHttpRequestCommandHandler:
-    return TryHttpRequestCommandHandler(http_test_service=http_test)
+    return TryHttpRequestCommandHandler(
+        http_test_service=http_test, project_repository=project_repo, auth_service=auth_service
+    )
 
 
 # endregion Http Test Command Handlers
