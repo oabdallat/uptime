@@ -1,6 +1,16 @@
 <div class="kv-editor">
   @for (row of rows(); track $index) {
-    <div class="kv-row">
+    <div class="kv-row" [class.kv-row--off]="withEnabled && !row.enabled">
+      @if (withEnabled) {
+        <p-checkbox
+          class="kv-enabled"
+          [(ngModel)]="row.enabled"
+          [binary]="true"
+          [disabled]="disabled"
+          [pTooltip]="'common.enabled' | translate"
+          (ngModelChange)="onRowChange()"
+        />
+      }
       <input
         dir="ltr"
         pInputText

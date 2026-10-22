@@ -6,7 +6,6 @@ import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
@@ -14,10 +13,16 @@ import { SelectModule } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { TooltipModule } from 'primeng/tooltip';
 import { catchError, of, switchMap, tap } from 'rxjs';
 import { TooltipLabelDirective } from '../../../core/directives/tooltip-label.directive';
-import { KeyValueEditorComponent } from '../../../core/components/key-value-editor/key-value-editor.component';
+import {
+  KeyValueEditorComponent,
+  KeyValueRow,
+  recordsFromRows,
+  rowsFromRecords,
+} from '../../../core/components/key-value-editor/key-value-editor.component';
 import { ValidationMessageComponent } from '../../../core/components/validation-message/validation-message.component';
 import { EndpointCheckResultDto } from '../../../core/dtos/check-run.dto';
 import {
@@ -49,7 +54,7 @@ const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'
     DatePipe,
     TranslatePipe,
     ButtonModule,
-    CheckboxModule,
+    ToggleSwitchModule,
     TableModule,
     DialogModule,
     InputTextModule,
@@ -88,8 +93,8 @@ export class EndpointsComponent implements OnInit {
       expectedStatus: [200, Validators.required],
       matchMode: [ResponseMatchMode.StatusOnly, Validators.required],
       expectedResponseText: [''],
-      headers: [{} as Record<string, string>],
-      queryParams: [{} as Record<string, string>],
+      headers: [[] as KeyValueRow[]],
+      queryParams: [[] as KeyValueRow[]],
       bodyText: [''],
       encryptRequestData: [false],
       verifySsl: [true],
@@ -249,8 +254,8 @@ export class EndpointsComponent implements OnInit {
       expectedStatus: 200,
       matchMode: ResponseMatchMode.StatusOnly,
       expectedResponseText: '',
-      headers: {},
-      queryParams: {},
+      headers: [],
+      queryParams: [],
       bodyText: '',
       encryptRequestData: false,
       verifySsl: true,
@@ -277,8 +282,8 @@ export class EndpointsComponent implements OnInit {
         expectedResponseText: details.expectedResponse
           ? JSON.stringify(details.expectedResponse, null, 2)
           : '',
-        headers: details.headers ?? {},
-        queryParams: details.queryParams ?? {},
+        headers: rowsFromRecords(details.headers, details.disabledHeaders),
+        queryParams: rowsFromRecords(details.queryParams, details.disabledQueryParams),
         bodyText:
           details.body !== null && details.body !== undefined
             ? JSON.stringify(details.body, null, 2)
@@ -323,6 +328,9 @@ export class EndpointsComponent implements OnInit {
       return;
     }
 
+    const headers = recordsFromRows(raw.headers);
+    const queryParams = recordsFromRows(raw.queryParams);
+
     this.isSaving.set(true);
     const editing = this.editTarget();
     const obs = editing
@@ -330,8 +338,10 @@ export class EndpointsComponent implements OnInit {
           name: raw.name!,
           method: raw.method!,
           path: raw.path!,
-          headers: raw.headers ?? {},
-          queryParams: raw.queryParams ?? {},
+          headers: headers.enabled,
+          queryParams: queryParams.enabled,
+          disabledHeaders: headers.disabled,
+          disabledQueryParams: queryParams.disabled,
           body,
           encryptRequestData: raw.encryptRequestData ?? false,
           verifySsl: raw.verifySsl ?? true,
@@ -348,8 +358,10 @@ export class EndpointsComponent implements OnInit {
           name: raw.name!,
           method: raw.method!,
           path: raw.path!,
-          headers: raw.headers ?? {},
-          queryParams: raw.queryParams ?? {},
+          headers: headers.enabled,
+          queryParams: queryParams.enabled,
+          disabledHeaders: headers.disabled,
+          disabledQueryParams: queryParams.disabled,
           body,
           encryptRequestData: raw.encryptRequestData ?? false,
           verifySsl: raw.verifySsl ?? true,
@@ -387,10 +399,13 @@ export class EndpointsComponent implements OnInit {
       .tryRequest({
         method: raw.method || 'GET',
         url: _joinUrl(baseUrl, raw.path),
-        headers: raw.headers || {},
-        queryParams: raw.queryParams || {},
+        headers: recordsFromRows(raw.headers).enabled,
+        queryParams: recordsFromRows(raw.queryParams).enabled,
         body: raw.bodyText || null,
         verifySsl: raw.verifySsl ?? true,
+        requiresAuth: raw.requiresAuth ?? false,
+        projectId: raw.projectId || undefined,
+        environmentId: raw.environmentId || undefined,
       })
       .subscribe({
         next: (result) => {

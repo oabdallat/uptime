@@ -265,6 +265,17 @@ textarea {
   color: var(--app-danger);
 }
 
+.hint-icon {
+  color: var(--p-text-muted-color);
+  font-size: 0.9rem;
+  cursor: help;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--p-text-color);
+  }
+}
+
 .full-width {
   width: 100%;
 }

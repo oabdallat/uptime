@@ -215,6 +215,7 @@
       <label>{{ 'endpoints.headers' | translate }} ({{ 'common.optional' | translate }})</label>
       <app-key-value-editor
         formControlName="headers"
+        [withEnabled]="true"
         keyPlaceholder="Header name"
         valuePlaceholder="Value"
       />
@@ -223,6 +224,7 @@
       <label>{{ 'projects.queryParams' | translate }} ({{ 'common.optional' | translate }})</label>
       <app-key-value-editor
         formControlName="queryParams"
+        [withEnabled]="true"
         keyPlaceholder="Param name"
         valuePlaceholder="Value"
       />
@@ -241,24 +243,32 @@
       </div>
     }
     <div class="form-field checkbox-field">
-      <p-checkbox formControlName="requiresAuth" [binary]="true" inputId="requiresAuth" />
+      <p-toggleswitch formControlName="requiresAuth" inputId="requiresAuth" />
       <label for="requiresAuth">{{ 'endpoints.requiresAuth' | translate }}</label>
+      <i
+        class="pi pi-info-circle hint-icon"
+        tabindex="0"
+        [pTooltip]="'endpoints.requiresAuthHint' | translate"
+      ></i>
     </div>
-    <span class="field-hint">{{ 'endpoints.requiresAuthHint' | translate }}</span>
     <div class="form-field checkbox-field">
-      <p-checkbox
-        formControlName="encryptRequestData"
-        [binary]="true"
-        inputId="encryptRequestData"
-      />
+      <p-toggleswitch formControlName="encryptRequestData" inputId="encryptRequestData" />
       <label for="encryptRequestData">{{ 'endpoints.encryptRequestData' | translate }}</label>
+      <i
+        class="pi pi-info-circle hint-icon"
+        tabindex="0"
+        [pTooltip]="'endpoints.encryptRequestDataHint' | translate"
+      ></i>
     </div>
-    <span class="field-hint">{{ 'endpoints.encryptRequestDataHint' | translate }}</span>
     <div class="form-field checkbox-field">
-      <p-checkbox formControlName="verifySsl" [binary]="true" inputId="verifySsl" />
+      <p-toggleswitch formControlName="verifySsl" inputId="verifySsl" />
       <label for="verifySsl">{{ 'endpoints.verifySsl' | translate }}</label>
+      <i
+        class="pi pi-info-circle hint-icon"
+        tabindex="0"
+        [pTooltip]="'endpoints.verifySslHint' | translate"
+      ></i>
     </div>
-    <span class="field-hint">{{ 'endpoints.verifySslHint' | translate }}</span>
     @if (!form.value.verifySsl && form.value.requiresAuth) {
       <span class="field-hint field-hint--warn">{{
         'endpoints.verifySslAuthWarning' | translate

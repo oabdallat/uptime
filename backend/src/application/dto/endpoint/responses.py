@@ -41,6 +41,8 @@ class EndpointDetailsDTO(BaseModel):
     path: str
     headers: dict[str, Any]
     query_params: dict[str, str]
+    disabled_headers: dict[str, Any]
+    disabled_query_params: dict[str, str]
     body: Any | None
     encrypt_request_data: bool
     requires_auth: bool

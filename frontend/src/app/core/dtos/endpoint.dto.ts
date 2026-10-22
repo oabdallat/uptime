@@ -39,6 +39,8 @@ export interface EndpointDetailsDto {
   readonly path: string;
   readonly headers: Record<string, string>;
   readonly queryParams: Record<string, string>;
+  readonly disabledHeaders: Record<string, string>;
+  readonly disabledQueryParams: Record<string, string>;
   readonly body: unknown;
   readonly encryptRequestData: boolean;
   readonly requiresAuth: boolean;
@@ -64,6 +66,8 @@ export interface CreateEndpointDto {
   path: string;
   headers?: Record<string, string>;
   queryParams?: Record<string, string>;
+  disabledHeaders?: Record<string, string>;
+  disabledQueryParams?: Record<string, string>;
   body?: unknown;
   encryptRequestData?: boolean;
   requiresAuth?: boolean;
@@ -80,6 +84,8 @@ export interface UpdateEndpointDto {
   path: string;
   headers?: Record<string, string>;
   queryParams?: Record<string, string>;
+  disabledHeaders?: Record<string, string>;
+  disabledQueryParams?: Record<string, string>;
   body?: unknown;
   encryptRequestData?: boolean;
   requiresAuth?: boolean;
