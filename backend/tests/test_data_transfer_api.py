@@ -116,7 +116,7 @@ def test_plain_export_contains_the_data_but_no_cached_tokens(client: TestClient,
     project = file["payload"]["projects"][0]
     assert project["name"] == "Prod API"
     assert project["endpoints"][0]["name"] == "Health"
-    assert project["monitoring"]["environments"][0]["tokenRequest"]["path"] == "/login"
+    assert project["monitoring"]["environments"][0]["auth"]["tokenRequest"]["path"] == "/login"
     assert "cachedAccessToken" not in json.dumps(file)
     assert "settings" not in file["payload"] or file["payload"]["settings"] is None
 
@@ -278,9 +278,9 @@ def test_restore_after_delete_brings_everything_back(client: TestClient, launch_
 
     restored = _project_details(client, launch_headers, "Prod API")
     environment = restored["monitoring"]["environments"][0]
-    assert environment["tokenRequestPath"] == "/login"
-    assert environment["tokenAccessField"] == "data.token"
-    assert environment["tokenRequestHeaders"] == {"X-Client": "uptime"}
+    assert environment["auth"]["loginRequest"]["path"] == "/login"
+    assert environment["auth"]["loginRequest"]["accessField"] == "data.token"
+    assert environment["auth"]["loginRequest"]["headers"] == {"X-Client": "uptime"}
     endpoint = _endpoints(client, launch_headers)[0]
     assert endpoint["name"] == "Health"
     assert endpoint["expectedStatus"] == 204

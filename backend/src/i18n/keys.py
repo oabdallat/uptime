@@ -34,12 +34,15 @@ class ProjectKeys:
     environment_not_found      = "projects.environment_not_found"
     duplicate_environment_name = "projects.duplicate_environment_name"
     environment_in_use         = "projects.environment_in_use"
+    auth_secret_required       = "projects.auth_secret_required"
 
 
 class EndpointKeys:
     not_found      = "endpoints.not_found"
     already_exists = "endpoints.already_exists"
     invalid_expected_response = "endpoints.invalid_expected_response"
+    auth_secret_required      = "endpoints.auth_secret_required"
+    invalid_auth              = "endpoints.invalid_auth"
 
 
 class CronJobKeys:
@@ -80,6 +83,10 @@ class BackupKeys:
     in_progress          = "backup.in_progress"
 
 
+class SettingsKeys:
+    channel_incomplete = "settings.channel_incomplete"
+
+
 class Keys:
     common      = CommonKeys()
     validation  = ValidationKeys()
@@ -91,3 +98,4 @@ class Keys:
     check_run   = CheckRunKeys()
     data_transfer = DataTransferKeys()
     backup      = BackupKeys()
+    settings    = SettingsKeys()

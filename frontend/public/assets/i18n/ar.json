@@ -175,11 +175,7 @@
     "createProject": "إنشاء المشروع",
     "details": "التفاصيل",
     "authSection": "المصادقة",
-    "requiresLoginHint": "نقاط النهاية الموسومة كموثّقة يُرفق بها رمز الوصول تلقائيًا. استجابة 401 تُشغّل تجديد الرمز أو تسجيل دخول جديد خلف الكواليس.",
-    "authNone": "بدون تسجيل دخول",
-    "authConfigured": "تسجيل الدخول مُهيّأ",
-    "authSetUp": "إعداد تسجيل الدخول",
-    "removeLogin": "إزالة تسجيل الدخول",
+    "authSetUp": "إعداد",
     "loginRequest": "طلب تسجيل الدخول",
     "loginRequestHint": "أنشئه كما تفعل في Postman. تُحفظ القيم كنص عادي كي تراها دائمًا.",
     "loginPath": "نقطة نهاية تسجيل الدخول",
@@ -190,7 +186,8 @@
     "refreshRequest": "طلب التجديد",
     "firstEnvironmentHint": "أضف بيئة كي يكون لنقاط النهاية رابط أساسي.",
     "responseTitle": "نتيجة الاختبار",
-    "refreshPath": "نقطة نهاية التجديد"
+    "refreshPath": "نقطة نهاية التجديد",
+    "removeAuth": "إزالة المصادقة"
   },
   "endpoints": {
     "emptyTitle": "لا توجد نقاط نهاية بعد",
@@ -220,8 +217,6 @@
     "headers": "الترويسات",
     "body": "محتوى الطلب",
     "bodyPlaceholder": "{\n  \"key\": \"value\"\n}",
-    "requiresAuth": "موثّقة",
-    "requiresAuthHint": "يرفق رمز المشروع (يُجلب ويُخزَّن مؤقتًا تلقائيًا) كترويسة Authorization: Bearer.",
     "encryptRequestData": "تشفير بيانات الطلب",
     "encryptRequestDataHint": "يخزّن ترويسات هذه النقطة ومعاملات الاستعلام والمحتوى مشفّرة. أثناء قفل خزنة محمية بكلمة مرور، تُتخطّى فحوصاتها بدلًا من تنفيذها.",
     "verifySsl": "التحقق من شهادة SSL",
@@ -241,7 +236,16 @@
     "httpStatus": "حالة HTTP",
     "duration": "المدة",
     "noHistory": "لا يوجد سجل فحص بعد.",
-    "noEnvironmentsHint": "لا توجد بيئات لهذا المشروع بعد. أضف واحدة من إعدادات المراقبة الخاصة به أولًا."
+    "noEnvironmentsHint": "لا توجد بيئات لهذا المشروع بعد. أضف واحدة من إعدادات المراقبة الخاصة به أولًا.",
+    "authentication": "المصادقة",
+    "authModes": {
+      "inherit": "استخدام مصادقة البيئة",
+      "none": "بدون",
+      "custom": "مخصصة"
+    },
+    "inheritHint": "يستخدم مصادقة البيئة: {{method}}.",
+    "inheritNoneHint": "لا تملك البيئة مصادقة، لذا تُرسل الطلبات بدون بيانات اعتماد.",
+    "authNoneHint": "تُرسل الطلبات بدون بيانات اعتماد حتى لو كانت للبيئة بيانات."
   },
   "cronJobs": {
     "emptyTitle": "لا توجد مهام مجدولة بعد",
@@ -321,12 +325,10 @@
     "saveMonitoring": "حفظ إعدادات المراقبة",
     "notificationsSection": "الإشعارات",
     "notificationsSubtitle": "اعلم عندما يتوقف أحد المشاريع. يُعلن عن كل مشروع مرة واحدة، ثم يصمت Uptime بشأنه طوال المدة التي تختارها أدناه.",
-    "notificationChannelsTitle": "طريقة التنبيه",
+    "notificationChannelsTitle": "على هذا الجهاز",
     "osNotifications": "عرض إشعار في ويندوز",
     "osNotificationsHint": "يظهر من أيقونة Uptime في شريط المهام. إن لم يظهر، تحقق من أن إشعارات ويندوز ومساعد التركيز تسمح بذلك.",
-    "emailNotifications": "إرسال بريد إلكتروني",
-    "emailNotificationsHint": "تُرسل التنبيهات من حساب SMTP المضبوط أدناه.",
-    "emailNotificationsNeedsSetup": "اضبط خادم البريد أدناه لتفعيل هذا الخيار.",
+    "emailNotificationsNeedsSetup": "يتطلب خادم البريد وعنوان المرسل أعلاه.",
     "preferencesTitle": "التفضيلات",
     "themeLabel": "السمة",
     "themeHint": "اختر مظهر Uptime.",
@@ -347,10 +349,9 @@
     "saveNotifications": "حفظ إعدادات الإشعارات",
     "recipients": "المستلمون",
     "recipientsPlaceholder": "أضف بريدًا إلكترونيًا واضغط Enter",
-    "recipientsHint": "تُرسل تنبيهات الأعطال إلى هذه العناوين عند تفعيل «إرسال بريد إلكتروني».",
+    "recipientsHint": "تُرسل تنبيهات الأعطال إلى هذه العناوين.",
     "retentionDays": "الاحتفاظ بسجل الفحوصات لمدة (أيام)",
     "defaultTimeout": "المهلة الافتراضية لنقطة النهاية (ثوانٍ)",
-    "configureEmail": "إعداد…",
     "emailSection": "البريد الإلكتروني (SMTP)",
     "emailHint": "استخدم أي مزوّد بريد يدعم SMTP، مثل Gmail وOutlook وAmazon SES وSendGrid وMailgun وResend.",
     "smtpHost": "خادم SMTP",
@@ -381,6 +382,61 @@
     },
     "senderEmail": "بريد المرسل",
     "senderEmailHint": "استخدم عنوانًا تملكه وقمت بتوثيقه لدى مزوّدك، وليس أي عنوان على نطاقه.",
+    "channelsTitle": "تنبيهات البريد والدردشة والإشعارات",
+    "channelsHint": "احصل على تنبيه التعطل نفسه في التطبيق الذي تستخدمه. تحتاج كل قناة إلى إعداد لمرة واحدة، ويمكنك تجربتها قبل الحفظ.",
+    "channelNames": {
+      "telegram": "تيليجرام",
+      "slack": "Slack",
+      "discord": "Discord",
+      "matrix": "Matrix",
+      "ntfy": "ntfy"
+    },
+    "channelHints": {
+      "telegram": "أرسل رسالة إلى محادثة أو مجموعة عبر البوت الخاص بك.",
+      "slack": "انشر في قناة باستخدام Webhook وارد.",
+      "discord": "انشر في قناة باستخدام Webhook.",
+      "matrix": "أرسل إلى غرفة على أي خادم Matrix.",
+      "ntfy": "إشعار على هاتفك عبر ntfy.sh أو خادمك الخاص."
+    },
+    "channelSetup": {
+      "telegram": "أنشئ بوتًا عبر @BotFather للحصول على الرمز، وأرسل للبوت رسالة، ثم استخدم معرّف تلك المحادثة أو المجموعة.",
+      "slack": "في Slack أنشئ تطبيقًا، وفعّل Incoming Webhooks وأضف واحدًا للقناة. الصق رابطه هنا.",
+      "discord": "في خادمك افتح إعدادات القناة ثم التكاملات ثم Webhooks وأنشئ واحدًا. الصق رابطه هنا.",
+      "matrix": "استخدم حساب بوت على خادمك. رمز الوصول من ذلك الحساب، ومعرّف الغرفة يشبه !abc:example.org (وليس الاسم المستعار #).",
+      "ntfy": "اختر اسم موضوع يصعب تخمينه، ثم اشترك فيه في تطبيق ntfy. استخدم الرمز فقط إذا كان الموضوع محميًا."
+    },
+    "channelFields": {
+      "botToken": "رمز البوت",
+      "chatId": "معرّف المحادثة",
+      "webhookUrl": "رابط Webhook",
+      "homeserverUrl": "رابط الخادم",
+      "accessToken": "رمز الوصول",
+      "roomId": "معرّف الغرفة",
+      "serverUrl": "رابط الخادم",
+      "topic": "الموضوع"
+    },
+    "channelOn": "مفعّلة",
+    "channelOff": "متوقفة",
+    "channelSetUp": "إعداد",
+    "channelSecretSaved": "محفوظ. اتركه فارغًا للإبقاء عليه",
+    "channelEnable": "إرسال التنبيهات هنا",
+    "channelEnableHint": "يتطلب تعبئة كل الحقول المطلوبة.",
+    "channelTestTitle": "جرّب إعداداتك",
+    "channelTestHint": "يرسل رسالة حقيقية باستخدام القيم أعلاه، فلا حاجة للحفظ أولًا.",
+    "channelSendTest": "إرسال رسالة تجريبية",
+    "channelTestSuccess": "أُرسلت الرسالة التجريبية. تحقق من القناة.",
+    "channelRemove": "إزالة",
+    "channelTestError": {
+      "incomplete": "املأ كل الحقول المطلوبة أولًا.",
+      "timeout": "لم تستجب الخدمة في الوقت المناسب.",
+      "connection_failed": "تعذر الاتصال. تحقق من العنوان ومن شبكتك.",
+      "tls_failed": "فشل الاتصال الآمن. شهادة الخادم غير موثوقة.",
+      "auth_failed": "تم رفض الرمز. تحقق منه وحاول مرة أخرى.",
+      "not_found": "غير موجود. تحقق من رابط Webhook أو معرّف المحادثة أو الغرفة أو الموضوع.",
+      "rate_limited": "الخدمة تحدّ من الطلبات. حاول بعد قليل.",
+      "rejected": "رفضت الخدمة الرسالة.",
+      "unknown": "تعذر إرسال الرسالة."
+    },
     "securitySection": "الأمان",
     "unlockMethodTitle": "طريقة فتح Uptime",
     "setPasswordAction": "تعيين كلمة مرور…",
@@ -477,7 +533,9 @@
         "cron_job_invalid": "المهمة المجدولة \"{{item}}\": جدولها أو نطاقها غير صالح.",
         "cron_job_project_missing": "المهمة المجدولة \"{{item}}\": مشروعها غير موجود هنا. استورد المشاريع أيضًا.",
         "cron_job_endpoints_missing": "المهمة المجدولة \"{{item}}\": لا توجد هنا أي من نقاط نهايتها. استورد المشاريع أيضًا.",
-        "cron_job_endpoints_partial": "المهمة المجدولة \"{{item}}\": بعض نقاط نهايتها غير موجودة هنا وتم استبعادها."
+        "cron_job_endpoints_partial": "المهمة المجدولة \"{{item}}\": بعض نقاط نهايتها غير موجودة هنا وتم استبعادها.",
+        "environment_auth_invalid": "البيئة \"{{item}}\": تم تجاهل مصادقتها لأنها تحتاج سرًّا غير موجود في الملف. صدّر إلى ملف مشفّر لتضمين الأسرار.",
+        "endpoint_auth_invalid": "نقطة النهاية \"{{item}}\": تم تجاهل مصادقتها الخاصة لأنها تحتاج سرًّا غير موجود في الملف. صدّر إلى ملف مشفّر لتضمين الأسرار."
       },
       "done": "تم",
       "importAction": "استيراد…"
@@ -549,5 +607,50 @@
     "empty": "لا توجد نتائج",
     "projects": "المشاريع",
     "endpoints": "نقاط النهاية"
+  },
+  "auth": {
+    "method": "الطريقة",
+    "types": {
+      "none": "بدون مصادقة",
+      "basic": "مصادقة أساسية (Basic)",
+      "bearer": "رمز حامل (Bearer)",
+      "api_key": "مفتاح API",
+      "oauth2": "OAuth 2.0",
+      "login_request": "طلب تسجيل الدخول"
+    },
+    "hints": {
+      "none": "تُرسل الطلبات بدون بيانات اعتماد.",
+      "basic": "يرسل اسم المستخدم وكلمة المرور في ترويسة Authorization.",
+      "bearer": "يرسل رمزًا في ترويسة Authorization.",
+      "api_key": "يرسل مفتاحًا في ترويسة أو في معامل الاستعلام.",
+      "oauth2": "يحصل على رمز وصول من خادم OAuth 2.0 ويحتفظ به ويجدده عند انتهاء صلاحيته.",
+      "login_request": "يستدعي نقطة تسجيل الدخول الخاصة بك ويأخذ الرمز من استجابتها ويجدده بطلب تحديث اختياري."
+    },
+    "username": "اسم المستخدم",
+    "password": "كلمة المرور",
+    "token": "الرمز",
+    "prefix": "البادئة",
+    "keyName": "اسم المفتاح",
+    "keyValue": "قيمة المفتاح",
+    "addTo": "إضافة إلى",
+    "locations": {
+      "header": "الترويسة",
+      "query": "معامل الاستعلام"
+    },
+    "grantType": "نوع المنح",
+    "grants": {
+      "client_credentials": "بيانات اعتماد العميل",
+      "password": "كلمة المرور"
+    },
+    "clientAuthentication": "إرسال بيانات اعتماد العميل",
+    "clientAuthentications": {
+      "body": "في جسم الطلب",
+      "basic_header": "كترويسة Basic"
+    },
+    "tokenUrl": "رابط الرمز",
+    "clientId": "معرّف العميل",
+    "clientSecret": "سر العميل",
+    "scope": "النطاق",
+    "secretSaved": "محفوظ. اتركه فارغًا للإبقاء عليه."
   }
 }

@@ -14,7 +14,10 @@ from src.domain.entities.aggregates.project.project import Project
 from src.domain.entities.project_environment import ProjectEnvironment
 from src.domain.entities.project_monitoring_profile import ProjectMonitoringProfile
 from src.infrastructure.repositories.project_repository import SQLProjectRepository
-from src.infrastructure.services.monitoring.http_checker_service import HttpCheckerService
+from src.infrastructure.services.monitoring.auth_service import AuthService
+from src.application.dto.auth.requests import BasicAuthFields
+from src.domain.enums.auth_type_enum import AuthTypeEnum
+from src.domain.enums.endpoint_auth_mode_enum import EndpointAuthModeEnum
 from src.infrastructure.services.monitoring.http_test_service import HttpTestService
 from src.infrastructure.services.security.cryptography_service import CryptographyService
 from src.infrastructure.services.security.key_holder import key_holder
@@ -123,6 +126,7 @@ async def test_try_request_with_auth_fetches_token_and_retries_on_401(
     project = Project.create(name="P")
     monitoring = ProjectMonitoringProfile.create()
     environment = ProjectEnvironment.create(name="Default", base_url="https://api.example.com", is_default=True)
+    environment.set_auth(AuthTypeEnum.LOGIN_REQUEST, {})
     environment.set_token_request(
         method="POST", path="/oauth/token", headers={}, query_params={}, body=None,
         access_field=None, refresh_field=None,
@@ -146,18 +150,192 @@ async def test_try_request_with_auth_fetches_token_and_retries_on_401(
     command_handler = TryHttpRequestCommandHandler(
         http_test_service=HttpTestService(transport=transport),
         project_repository=projects,
-        auth_service=HttpCheckerService(CryptographyService(), transport=transport),
+        auth_service=AuthService(CryptographyService(), transport=transport),
     )
 
     result = await command_handler.handle(
         TryHttpRequestCommand(
             method="GET",
             url="https://api.example.com/orders",
-            requires_auth=True,
+            auth_mode=EndpointAuthModeEnum.INHERIT,
             project_id=project.id,
             environment_id=environment.id,
         )
     )
 
     assert result.status_code == 200
-    assert seen == ["", "Bearer fresh"]
+    assert seen == ["Bearer fresh"]
+
+
+async def _saved_environment(db_session: AsyncSession, *, refresh_token: str | None):
+    project = Project.create(name="P")
+    monitoring = ProjectMonitoringProfile.create()
+    environment = ProjectEnvironment.create(name="Default", base_url="https://api.example.com", is_default=True)
+    if refresh_token is not None:
+        crypto = CryptographyService()
+        environment.cache_credentials(
+            access_token_encrypted=crypto.encrypt_string("access"),
+            refresh_token_encrypted=crypto.encrypt_string(refresh_token),
+        )
+    monitoring.add_environment(environment)
+    project.enable_monitoring(monitoring)
+    projects = SQLProjectRepository(db_session)
+    await projects.save(project)
+    return projects, project, environment
+
+
+@pytest.mark.anyio
+async def test_try_request_substitutes_the_stored_refresh_token(
+    db_session: AsyncSession, preserve_key_holder
+):
+    key_holder.set_key(Fernet.generate_key())
+    projects, project, environment = await _saved_environment(db_session, refresh_token="rt-old")
+    captured: dict[str, str] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["body"] = request.content.decode()
+        captured["header"] = request.headers.get("x-refresh", "")
+        return httpx.Response(200, json={"ok": True})
+
+    transport = httpx.MockTransport(handler)
+    command_handler = TryHttpRequestCommandHandler(
+        http_test_service=HttpTestService(transport=transport),
+        project_repository=projects,
+        auth_service=AuthService(CryptographyService(), transport=transport),
+    )
+
+    result = await command_handler.handle(
+        TryHttpRequestCommand(
+            method="POST",
+            url="https://api.example.com/refresh",
+            headers={"X-Refresh": "{{refreshToken}}"},
+            body='{"RefreshToken": "{{refreshToken}}"}',
+            project_id=project.id,
+            environment_id=environment.id,
+        )
+    )
+
+    assert result.status_code == 200
+    assert captured == {"body": '{"RefreshToken": "rt-old"}', "header": "rt-old"}
+
+
+@pytest.mark.anyio
+async def test_try_request_reports_when_no_refresh_token_is_stored(
+    db_session: AsyncSession, preserve_key_holder
+):
+    key_holder.set_key(Fernet.generate_key())
+    projects, project, environment = await _saved_environment(db_session, refresh_token=None)
+    sent: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(request)
+        return httpx.Response(200)
+
+    transport = httpx.MockTransport(handler)
+    command_handler = TryHttpRequestCommandHandler(
+        http_test_service=HttpTestService(transport=transport),
+        project_repository=projects,
+        auth_service=AuthService(CryptographyService(), transport=transport),
+    )
+
+    result = await command_handler.handle(
+        TryHttpRequestCommand(
+            method="POST",
+            url="https://api.example.com/refresh",
+            body='{"RefreshToken": "{{refreshToken}}"}',
+            project_id=project.id,
+            environment_id=environment.id,
+        )
+    )
+
+    assert sent == []
+    assert result.status_code is None
+    assert result.error is not None and "refresh token" in result.error
+
+
+# region Auth methods
+
+def _auth_command_handler(projects, transport: httpx.MockTransport) -> TryHttpRequestCommandHandler:
+    return TryHttpRequestCommandHandler(
+        http_test_service=HttpTestService(transport=transport),
+        project_repository=projects,
+        auth_service=AuthService(CryptographyService(), transport=transport),
+    )
+
+
+@pytest.mark.anyio
+async def test_try_request_inherit_sends_the_environments_static_credentials(
+    db_session: AsyncSession, preserve_key_holder
+):
+    key_holder.set_key(Fernet.generate_key())
+    projects, project, environment = await _saved_environment(db_session, refresh_token=None)
+    environment.set_auth(AuthTypeEnum.API_KEY, {"name": "key", "value": "k1", "location": "query"})
+    await projects.save(project)
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200)
+
+    result = await _auth_command_handler(projects, httpx.MockTransport(handler)).handle(
+        TryHttpRequestCommand(
+            method="GET", url="https://api.example.com/orders", query_params={"page": "1"},
+            auth_mode=EndpointAuthModeEnum.INHERIT,
+            project_id=project.id, environment_id=environment.id,
+        )
+    )
+
+    assert result.status_code == 200
+    assert dict(seen[0].url.params) == {"page": "1", "key": "k1"}
+
+
+@pytest.mark.anyio
+async def test_try_request_custom_uses_the_unsaved_settings_and_ignores_the_environment(
+    db_session: AsyncSession, preserve_key_holder
+):
+    key_holder.set_key(Fernet.generate_key())
+    projects, project, environment = await _saved_environment(db_session, refresh_token=None)
+    environment.set_auth(AuthTypeEnum.BEARER, {"token": "environment-token"})
+    await projects.save(project)
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers.get("authorization", ""))
+        return httpx.Response(200)
+
+    result = await _auth_command_handler(projects, httpx.MockTransport(handler)).handle(
+        TryHttpRequestCommand(
+            method="GET", url="https://api.example.com/orders",
+            auth_mode=EndpointAuthModeEnum.CUSTOM,
+            auth=BasicAuthFields(username="ada", password="pw"),
+            project_id=project.id, environment_id=environment.id,
+        )
+    )
+
+    assert result.status_code == 200
+    assert seen == ["Basic YWRhOnB3"]
+
+
+@pytest.mark.anyio
+async def test_try_request_none_sends_no_credentials(db_session: AsyncSession, preserve_key_holder):
+    key_holder.set_key(Fernet.generate_key())
+    projects, project, environment = await _saved_environment(db_session, refresh_token=None)
+    environment.set_auth(AuthTypeEnum.BEARER, {"token": "environment-token"})
+    await projects.save(project)
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers.get("authorization", ""))
+        return httpx.Response(200)
+
+    await _auth_command_handler(projects, httpx.MockTransport(handler)).handle(
+        TryHttpRequestCommand(
+            method="GET", url="https://api.example.com/orders",
+            auth_mode=EndpointAuthModeEnum.NONE,
+            project_id=project.id, environment_id=environment.id,
+        )
+    )
+
+    assert seen == [""]
+
+# endregion Auth methods

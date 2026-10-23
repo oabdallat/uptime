@@ -4,6 +4,8 @@ from functools import lru_cache
 import httpx
 import truststore
 
+from src.shared.configuration import get_config
+
 
 @lru_cache(maxsize=1)
 def _ssl_context() -> ssl.SSLContext:
@@ -14,7 +16,10 @@ def create_http_client(
     *, timeout: float, transport: httpx.AsyncBaseTransport | None = None, verify: bool = True
 ) -> httpx.AsyncClient:
     return httpx.AsyncClient(
-        timeout=timeout, transport=transport, verify=_ssl_context() if verify else False
+        timeout=timeout,
+        transport=transport,
+        verify=_ssl_context() if verify else False,
+        headers={"User-Agent": f"Uptime/{get_config().general.version}"},
     )
 
 

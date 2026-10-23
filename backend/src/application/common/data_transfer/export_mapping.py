@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from src.application.common.auth_mapping import to_auth_fields
 from src.application.common.app_configurations import (
     EmailProviderSettings,
     MonitoringSettings,
@@ -12,17 +13,18 @@ from src.application.dto.data_transfer.payload import (
     ExportedEnvironment,
     ExportedMonitoring,
     ExportedProject,
-    ExportedRefreshRequest,
     ExportedSettings,
-    ExportedTokenRequest,
 )
 from src.domain.entities.aggregates.cron_job.cron_job import CronJob
 from src.domain.entities.aggregates.endpoint.endpoint import Endpoint
 from src.domain.entities.aggregates.project.project import Project
 from src.domain.entities.project_environment import ProjectEnvironment
+from src.domain.enums.endpoint_auth_mode_enum import EndpointAuthModeEnum
 
 
-def to_exported_project(project: Project, endpoints: list[Endpoint]) -> ExportedProject:
+def to_exported_project(
+    project: Project, endpoints: list[Endpoint], *, include_secrets: bool
+) -> ExportedProject:
     environments = sorted(
         project.monitoring.environments if project.monitoring else [], key=lambda e: e.sort_order
     )
@@ -35,51 +37,35 @@ def to_exported_project(project: Project, endpoints: list[Endpoint]) -> Exported
         color=project.color,
         is_active=project.is_active,
         monitoring=(
-            ExportedMonitoring(environments=[_to_exported_environment(e) for e in environments])
+            ExportedMonitoring(
+                environments=[_to_exported_environment(e, include_secrets) for e in environments]
+            )
             if project.monitoring is not None
             else None
         ),
         endpoints=[
-            _to_exported_endpoint(e, environment_names[e.environment_id])
+            _to_exported_endpoint(e, environment_names[e.environment_id], include_secrets)
             for e in sorted(endpoints, key=lambda e: (environment_names.get(e.environment_id, ""), e.name))
             if e.environment_id in environment_names
         ],
     )
 
 
-def _to_exported_environment(environment: ProjectEnvironment) -> ExportedEnvironment:
-    token_request = None
-    login, refresh = environment.token_request, environment.refresh_request
-    if login is not None and environment.has_token_request:
-        refresh_request = None
-        if refresh is not None and environment.has_refresh_request:
-            refresh_request = ExportedRefreshRequest(
-                method=refresh.method,
-                path=refresh.path,
-                headers=_str_map(refresh.headers),
-                query_params=_str_map(refresh.query_params),
-                body=refresh.body,
-            )
-        token_request = ExportedTokenRequest(
-            method=login.method,
-            path=login.path,
-            headers=_str_map(login.headers),
-            query_params=_str_map(login.query_params),
-            body=login.body,
-            access_field=environment.token_access_field,
-            refresh_field=environment.token_refresh_field,
-            refresh_request=refresh_request,
-        )
+def _to_exported_environment(
+    environment: ProjectEnvironment, include_secrets: bool
+) -> ExportedEnvironment:
     return ExportedEnvironment(
         name=environment.name,
         base_url=environment.base_url,
         is_default=environment.is_default,
         sort_order=environment.sort_order,
-        token_request=token_request,
+        auth=to_auth_fields(environment, include_secrets=include_secrets),
     )
 
 
-def _to_exported_endpoint(endpoint: Endpoint, environment_name: str) -> ExportedEndpoint:
+def _to_exported_endpoint(
+    endpoint: Endpoint, environment_name: str, include_secrets: bool
+) -> ExportedEndpoint:
     return ExportedEndpoint(
         ref=str(endpoint.id),
         environment=environment_name,
@@ -92,7 +78,12 @@ def _to_exported_endpoint(endpoint: Endpoint, environment_name: str) -> Exported
         disabled_query_params=_str_map(endpoint.disabled_query_params),
         body=endpoint.body,
         encrypt_request_data=endpoint.encrypt_request_data,
-        requires_auth=endpoint.requires_auth,
+        auth_mode=endpoint.auth_mode,
+        auth=(
+            to_auth_fields(endpoint, include_secrets=include_secrets)
+            if endpoint.auth_mode is EndpointAuthModeEnum.CUSTOM
+            else None
+        ),
         timeout_seconds=endpoint.timeout_seconds,
         verify_ssl=endpoint.verify_ssl,
         expected_status=endpoint.expected_status,

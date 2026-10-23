@@ -12,6 +12,8 @@ from src.domain.entities.aggregates.project.project import Project
 from src.domain.entities.project_environment import ProjectEnvironment
 from src.domain.entities.project_monitoring_profile import ProjectMonitoringProfile
 from src.domain.enums.endpoint_type_enum import EndpointTypeEnum
+from src.domain.enums.auth_type_enum import AuthTypeEnum
+from src.domain.enums.endpoint_auth_mode_enum import EndpointAuthModeEnum
 from src.domain.enums.response_match_mode_enum import ResponseMatchModeEnum
 from src.infrastructure.repositories.data_transfer_repository import SQLDataTransferRepository
 from src.infrastructure.repositories.endpoint_repository import SQLEndpointRepository
@@ -25,6 +27,7 @@ async def _seed_project(db: AsyncSession, name: str = "P") -> tuple[Project, Pro
     project = Project.create(name=name)
     monitoring = ProjectMonitoringProfile.create()
     environment = ProjectEnvironment.create(name="Default", base_url="https://api.example.com", is_default=True)
+    environment.set_auth(AuthTypeEnum.LOGIN_REQUEST, {})
     environment.set_token_request(
         method="POST",
         path="/login",
@@ -103,7 +106,8 @@ async def test_toggling_encryption_rewrites_the_stored_data(db_session: AsyncSes
         endpoint.update_details(
             name=endpoint.name, method=endpoint.method, path=endpoint.path,
             headers=endpoint.headers, query_params=endpoint.query_params, body=endpoint.body,
-            encrypt_request_data=encrypt, requires_auth=False, timeout_seconds=30.0, verify_ssl=True,
+            encrypt_request_data=encrypt, auth_mode=EndpointAuthModeEnum.INHERIT, auth_type=AuthTypeEnum.NONE, auth_config=None,
+            timeout_seconds=30.0, verify_ssl=True,
             expected_status=200, match_mode=ResponseMatchModeEnum.STATUS_ONLY, expected_response=None,
         )
 

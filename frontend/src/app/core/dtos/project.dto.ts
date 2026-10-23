@@ -1,3 +1,5 @@
+import { AuthDto, AuthFields } from './auth.dto';
+
 export type ProjectCapability = 'monitoring';
 
 // #region Monitoring capability
@@ -7,21 +9,7 @@ export interface ProjectEnvironmentDto {
   readonly baseUrl: string;
   readonly isDefault: boolean;
   readonly sortOrder: number;
-  readonly hasTokenRequest: boolean;
-  readonly tokenRequestMethod: string | null;
-  readonly tokenRequestPath: string | null;
-  readonly tokenRequestHeaders: Record<string, string>;
-  readonly tokenRequestQueryParams: Record<string, string>;
-  readonly tokenRequestBody: string | null;
-  readonly tokenAccessField: string | null;
-  readonly tokenRefreshField: string | null;
-  readonly hasRefreshRequest: boolean;
-  readonly refreshRequestMethod: string | null;
-  readonly refreshRequestPath: string | null;
-  readonly refreshRequestHeaders: Record<string, string>;
-  readonly refreshRequestQueryParams: Record<string, string>;
-  readonly refreshRequestBody: string | null;
-  readonly hasCachedToken: boolean;
+  readonly auth: AuthDto;
 }
 
 export interface ProjectMonitoringProfileDto {
@@ -78,25 +66,6 @@ export interface UpdateProjectDto {
 // #endregion
 
 // #region Requests — monitoring capability
-export interface RefreshRequestFields {
-  method?: string;
-  path?: string;
-  headers?: Record<string, string>;
-  queryParams?: Record<string, string>;
-  body?: string;
-}
-
-export interface TokenRequestFields {
-  method?: string;
-  path?: string;
-  headers?: Record<string, string>;
-  queryParams?: Record<string, string>;
-  body?: string;
-  accessField?: string;
-  refreshField?: string;
-  refreshRequest?: RefreshRequestFields;
-}
-
 export interface EnableMonitoringDto {
   environments?: ProjectEnvironmentFields[];
 }
@@ -106,7 +75,7 @@ export interface ProjectEnvironmentFields {
   baseUrl: string;
   isDefault: boolean;
   sortOrder: number;
-  tokenRequest?: TokenRequestFields;
+  auth: AuthFields;
 }
 
 export type AddProjectEnvironmentDto = ProjectEnvironmentFields;

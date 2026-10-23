@@ -5,6 +5,9 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 
+from src.application.dto.auth.responses import AuthDTO
+from src.domain.enums.auth_type_enum import AuthTypeEnum
+from src.domain.enums.endpoint_auth_mode_enum import EndpointAuthModeEnum
 from src.domain.enums.endpoint_status_enum import EndpointStatusEnum
 from src.domain.enums.response_match_mode_enum import ResponseMatchModeEnum
 
@@ -21,7 +24,8 @@ class EndpointListItemDTO(BaseModel):
     path: str
     expected_status: int
     match_mode: ResponseMatchModeEnum
-    requires_auth: bool
+    auth_mode: EndpointAuthModeEnum
+    auth_type: AuthTypeEnum | None
     encrypt_request_data: bool
     is_active: bool
     status: EndpointStatusEnum
@@ -45,7 +49,8 @@ class EndpointDetailsDTO(BaseModel):
     disabled_query_params: dict[str, str]
     body: Any | None
     encrypt_request_data: bool
-    requires_auth: bool
+    auth_mode: EndpointAuthModeEnum
+    auth: AuthDTO | None
     timeout_seconds: float
     verify_ssl: bool
     expected_status: int

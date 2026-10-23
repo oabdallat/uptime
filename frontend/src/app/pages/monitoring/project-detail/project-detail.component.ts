@@ -13,19 +13,21 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
+import { AuthEditorComponent } from '../../../core/components/auth-editor/auth-editor.component';
 import { KeyValueEditorComponent } from '../../../core/components/key-value-editor/key-value-editor.component';
 import { ValidationMessageComponent } from '../../../core/components/validation-message/validation-message.component';
 import { HTTP_URL_PATTERN } from '../../../core/constants/app.constants';
 import { TooltipLabelDirective } from '../../../core/directives/tooltip-label.directive';
 import { TryHttpRequestResultDto } from '../../../core/dtos/http-test.dto';
+import { AuthType, TokenRequestFields } from '../../../core/dtos/auth.dto';
 import {
   ProjectDetailsDto,
   ProjectEnvironmentDto,
   ProjectEnvironmentFields,
-  TokenRequestFields,
 } from '../../../core/dtos/project.dto';
 import { HttpTestService } from '../../../core/services/http-test.service';
 import { ProjectService } from '../../../core/services/project.service';
+import { AuthForm } from '../../../core/utils/auth-form';
 import { validateOnSubmit } from '../../../core/utils/form-validation.util';
 
 type TestTarget = 'login' | 'refresh';
@@ -34,7 +36,6 @@ interface EnvironmentFormValue {
   name: string;
   baseUrl: string;
   isDefault: boolean;
-  requiresLogin: boolean;
   tokenRequestMethod: string;
   tokenRequestPath: string;
   tokenRequestHeaders: Record<string, string>;
@@ -71,6 +72,7 @@ const _MAX_SUGGESTED_FIELD_DEPTH = 2;
     TooltipLabelDirective,
     ValidationMessageComponent,
     KeyValueEditorComponent,
+    AuthEditorComponent,
   ],
   templateUrl: './project-detail.component.html',
   styleUrl: './project-detail.component.scss',
@@ -97,7 +99,6 @@ export class ProjectDetailComponent implements OnInit {
       name: ['', Validators.required],
       baseUrl: ['', [Validators.required, Validators.pattern(HTTP_URL_PATTERN)]],
       isDefault: [false],
-      requiresLogin: [false],
       tokenRequestMethod: ['POST'],
       tokenRequestPath: [''],
       tokenRequestHeaders: [{} as Record<string, string>],
@@ -112,8 +113,11 @@ export class ProjectDetailComponent implements OnInit {
       refreshRequestQueryParams: [{} as Record<string, string>],
       refreshRequestBody: [''],
     });
-    this._requirePathWhen('requiresLogin', 'tokenRequestPath');
-    this._requirePathWhen('canRefresh', 'refreshRequestPath');
+    this.authForm = new AuthForm(this._fb);
+    this.authForm.group.get('type')!.valueChanges.subscribe(() => this._syncLoginValidators());
+    this.environmentForm
+      .get('canRefresh')!
+      .valueChanges.subscribe(() => this._syncLoginValidators());
   }
   // #endregion
 
@@ -130,11 +134,14 @@ export class ProjectDetailComponent implements OnInit {
   // #region Forms
   projectForm: FormGroup;
   environmentForm: FormGroup;
+  authForm: AuthForm;
+
+  readonly AuthType = AuthType;
   // #endregion
 
   // #region Environment dialog
   showEnvironmentModal = signal(false);
-  showLoginModal = signal(false);
+  showAuthModal = signal(false);
   editEnvironment = signal<ProjectEnvironmentDto | null>(null);
   // #endregion
 
@@ -237,51 +244,54 @@ export class ProjectDetailComponent implements OnInit {
   }
 
   openEditEnvironment(item: ProjectEnvironmentDto): void {
-    this._loadEnvironment(item, false);
+    this._loadEnvironment(item);
     this.showEnvironmentModal.set(true);
   }
 
-  openLogin(item: ProjectEnvironmentDto): void {
-    this._loadEnvironment(item, true);
-    this.showLoginModal.set(true);
+  openAuth(item: ProjectEnvironmentDto): void {
+    this._loadEnvironment(item);
+    this.showAuthModal.set(true);
   }
 
-  removeLogin(): void {
+  removeAuth(): void {
     this._confirmationService.confirm({
       header: this._translate.instant('common.confirmDeleteTitle'),
       message: this._translate.instant('common.confirmDeleteMessage'),
       accept: () => {
-        this.environmentForm.patchValue({ requiresLogin: false });
+        this.authForm.type = AuthType.None;
         this.saveEnvironment();
       },
     });
   }
 
-  private _loadEnvironment(item: ProjectEnvironmentDto, withLogin: boolean): void {
+  private _loadEnvironment(item: ProjectEnvironmentDto): void {
     this.editEnvironment.set(item);
+    const login = item.auth.loginRequest;
+    const refresh = login?.refreshRequest ?? null;
     this._resetEnvironmentForm({
       name: item.name,
       baseUrl: item.baseUrl,
       isDefault: item.isDefault,
-      requiresLogin: item.hasTokenRequest || withLogin,
-      tokenRequestMethod: item.tokenRequestMethod ?? 'POST',
-      tokenRequestPath: item.tokenRequestPath ?? '',
-      tokenRequestHeaders: item.tokenRequestHeaders ?? {},
-      tokenRequestQueryParams: item.tokenRequestQueryParams ?? {},
-      tokenRequestBody: item.tokenRequestBody ?? '',
-      tokenAccessField: item.tokenAccessField ?? '',
-      tokenRefreshField: item.tokenRefreshField ?? '',
-      canRefresh: item.hasRefreshRequest,
-      refreshRequestMethod: item.refreshRequestMethod ?? 'POST',
-      refreshRequestPath: item.refreshRequestPath ?? '',
-      refreshRequestHeaders: item.refreshRequestHeaders ?? {},
-      refreshRequestQueryParams: item.refreshRequestQueryParams ?? {},
-      refreshRequestBody: item.refreshRequestBody ?? '',
+      tokenRequestMethod: login?.method ?? 'POST',
+      tokenRequestPath: login?.path ?? '',
+      tokenRequestHeaders: login?.headers ?? {},
+      tokenRequestQueryParams: login?.queryParams ?? {},
+      tokenRequestBody: login?.body ?? '',
+      tokenAccessField: login?.accessField ?? '',
+      tokenRefreshField: login?.refreshField ?? '',
+      canRefresh: refresh !== null,
+      refreshRequestMethod: refresh?.method ?? 'POST',
+      refreshRequestPath: refresh?.path ?? '',
+      refreshRequestHeaders: refresh?.headers ?? {},
+      refreshRequestQueryParams: refresh?.queryParams ?? {},
+      refreshRequestBody: refresh?.body ?? '',
     });
+    this.authForm.patch(item.auth);
+    this._syncLoginValidators();
   }
 
   saveEnvironment(): void {
-    if (!validateOnSubmit(this.environmentForm)) return;
+    if (!validateOnSubmit(this.environmentForm) || !validateOnSubmit(this.authForm.group)) return;
     this.isSaving.set(true);
     const raw = this.environmentForm.getRawValue() as EnvironmentFormValue;
     const editing = this.editEnvironment();
@@ -291,7 +301,7 @@ export class ProjectDetailComponent implements OnInit {
       baseUrl: raw.baseUrl.trim(),
       isDefault: first || raw.isDefault,
       sortOrder: editing?.sortOrder ?? this.environments().length,
-      tokenRequest: this._buildTokenRequest(raw),
+      auth: this.authForm.toFields(this._buildTokenRequest(raw)),
     };
 
     const obs: Observable<unknown> = !this.monitoring()
@@ -304,7 +314,7 @@ export class ProjectDetailComponent implements OnInit {
       next: () => {
         this.isSaving.set(false);
         this.showEnvironmentModal.set(false);
-        this.showLoginModal.set(false);
+        this.showAuthModal.set(false);
         this.load();
       },
       error: () => this.isSaving.set(false),
@@ -328,7 +338,6 @@ export class ProjectDetailComponent implements OnInit {
       name: '',
       baseUrl: '',
       isDefault: false,
-      requiresLogin: false,
       tokenRequestMethod: 'POST',
       tokenRequestPath: '',
       tokenRequestHeaders: {},
@@ -344,38 +353,41 @@ export class ProjectDetailComponent implements OnInit {
       refreshRequestBody: '',
       ...values,
     });
+    this.authForm.patch(null);
     this.testTarget.set(null);
     this.testResult.set(null);
     this.suggestedFields.set([]);
   }
 
   private _buildTokenRequest(raw: EnvironmentFormValue): TokenRequestFields {
-    const login = raw.requiresLogin;
-    const refresh = login && raw.canRefresh;
     return {
       method: raw.tokenRequestMethod || 'POST',
-      path: login ? raw.tokenRequestPath || undefined : undefined,
-      headers: login ? raw.tokenRequestHeaders : {},
-      queryParams: login ? raw.tokenRequestQueryParams : {},
-      body: login ? raw.tokenRequestBody || undefined : undefined,
-      accessField: login ? raw.tokenAccessField || undefined : undefined,
-      refreshField: login ? raw.tokenRefreshField || undefined : undefined,
+      path: raw.tokenRequestPath || undefined,
+      headers: raw.tokenRequestHeaders,
+      queryParams: raw.tokenRequestQueryParams,
+      body: raw.tokenRequestBody || undefined,
+      accessField: raw.tokenAccessField || undefined,
+      refreshField: raw.tokenRefreshField || undefined,
       refreshRequest: {
         method: raw.refreshRequestMethod || 'POST',
-        path: refresh ? raw.refreshRequestPath || undefined : undefined,
-        headers: refresh ? raw.refreshRequestHeaders : {},
-        queryParams: refresh ? raw.refreshRequestQueryParams : {},
-        body: refresh ? raw.refreshRequestBody || undefined : undefined,
+        path: raw.canRefresh ? raw.refreshRequestPath || undefined : undefined,
+        headers: raw.canRefresh ? raw.refreshRequestHeaders : {},
+        queryParams: raw.canRefresh ? raw.refreshRequestQueryParams : {},
+        body: raw.canRefresh ? raw.refreshRequestBody || undefined : undefined,
       },
     };
   }
 
-  private _requirePathWhen(switchName: string, pathName: string): void {
+  private _syncLoginValidators(): void {
+    const isLogin = this.authForm.type === AuthType.LoginRequest;
+    this._setPathRequired('tokenRequestPath', isLogin);
+    this._setPathRequired('refreshRequestPath', isLogin && !!this.environmentForm.value.canRefresh);
+  }
+
+  private _setPathRequired(pathName: string, required: boolean): void {
     const path = this.environmentForm.get(pathName)!;
-    this.environmentForm.get(switchName)!.valueChanges.subscribe((on: boolean) => {
-      path.setValidators(on ? [Validators.required] : []);
-      path.updateValueAndValidity();
-    });
+    path.setValidators(required ? [Validators.required] : []);
+    path.updateValueAndValidity({ emitEvent: false });
   }
   // #endregion
 
@@ -412,6 +424,8 @@ export class ProjectDetailComponent implements OnInit {
         headers: req.headers || {},
         queryParams: req.queryParams || {},
         body: req.body || null,
+        projectId: this.projectId,
+        environmentId: this.editEnvironment()?.id,
       })
       .subscribe({
         next: (result) => {

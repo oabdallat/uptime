@@ -23,7 +23,8 @@ async def try_http_request(
             query_params=body.query_params,
             body=body.body,
             verify_ssl=body.verify_ssl,
-            requires_auth=body.requires_auth,
+            auth_mode=body.auth_mode,
+            auth=body.auth,
             project_id=body.project_id,
             environment_id=body.environment_id,
         )

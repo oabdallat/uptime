@@ -20,8 +20,9 @@ not installed by a plain `uv sync`) — this script always invokes it via
 
 import shutil
 import subprocess
-import sys
 from pathlib import Path
+
+import sync_version
 
 ROOT = Path(__file__).resolve().parent.parent
 BACKEND_DIR = ROOT / "backend"
@@ -39,10 +40,6 @@ def _run(command: list[str], cwd: Path) -> None:
     resolved = shutil.which(command[0]) or command[0]
     print(f"$ {' '.join(command)}  (cwd={cwd})")
     subprocess.run([resolved, *command[1:]], cwd=cwd, check=True)
-
-
-def _sync_version() -> None:
-    _run([sys.executable, str(ROOT / ".scripts" / "sync_version.py")], cwd=ROOT)
 
 
 def _build_frontend() -> None:
@@ -98,7 +95,7 @@ def _build_nsis_installer() -> None:
 
 
 def main() -> None:
-    _sync_version()
+    sync_version.main()
     _build_frontend()
     _build_backend_exe()
     _build_inno_installer()

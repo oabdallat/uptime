@@ -5,6 +5,7 @@ from uuid import UUID
 
 from src.application.dto.endpoint.responses import EndpointListItemDTO
 from src.application.dto.paged_response_dto import PagedResponseDTO
+from src.domain.enums.endpoint_auth_mode_enum import EndpointAuthModeEnum
 from src.domain.interfaces.i_endpoint_repository import IEndpointRepository
 from src.domain.interfaces.i_project_repository import IProjectRepository
 
@@ -42,7 +43,12 @@ class ListEndpointsQueryHandler:
                     path=endpoint.path,
                     expected_status=endpoint.expected_status,
                     match_mode=endpoint.match_mode,
-                    requires_auth=endpoint.requires_auth,
+                    auth_mode=endpoint.auth_mode,
+                    auth_type=(
+                        endpoint.auth_type
+                        if endpoint.auth_mode is EndpointAuthModeEnum.CUSTOM
+                        else None
+                    ),
                     encrypt_request_data=endpoint.encrypt_request_data,
                     is_active=endpoint.is_active,
                     status=endpoint.status,

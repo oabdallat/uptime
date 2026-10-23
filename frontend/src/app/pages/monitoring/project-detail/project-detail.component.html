@@ -91,16 +91,19 @@
             <bdi dir="ltr">{{ item.baseUrl }}</bdi>
           </td>
           <td>
-            @if (item.hasTokenRequest) {
-              <p-tag severity="info" [value]="'projects.authConfigured' | translate" />
+            @if (item.auth.type !== AuthType.None) {
+              <p-tag severity="info" [value]="'auth.types.' + item.auth.type | translate" />
             }
             <button
               pButton
               type="button"
               class="p-button-text p-button-sm"
-              (click)="openLogin(item)"
+              (click)="openAuth(item)"
             >
-              {{ (item.hasTokenRequest ? 'common.edit' : 'projects.authSetUp') | translate }}
+              {{
+                (item.auth.type !== AuthType.None ? 'common.edit' : 'projects.authSetUp')
+                  | translate
+              }}
             </button>
           </td>
           <td class="actions-cell">
@@ -184,16 +187,15 @@
 <!-- ===================== LOGIN DIALOG ===================== -->
 
 <p-dialog
-  [visible]="showLoginModal()"
-  (visibleChange)="showLoginModal.set($event)"
+  [visible]="showAuthModal()"
+  (visibleChange)="showAuthModal.set($event)"
   (onShow)="onDialogShow()"
   [header]="('projects.authSection' | translate) + ' — ' + (editEnvironment()?.name ?? '')"
   [modal]="true"
   [style]="{ width: '44rem' }"
 >
-  <form [formGroup]="environmentForm" class="form-grid">
-    <span class="field-hint">{{ 'projects.requiresLoginHint' | translate }}</span>
-    <div class="auth-section">
+  <app-auth-editor [auth]="authForm">
+    <div class="auth-section" [formGroup]="environmentForm">
       <div class="section-header">
         <h3>{{ 'projects.loginRequest' | translate }}</h3>
       </div>
@@ -228,6 +230,7 @@
         <label>{{ 'endpoints.headers' | translate }}</label>
         <app-key-value-editor
           formControlName="tokenRequestHeaders"
+          [headerSuggestions]="true"
           keyPlaceholder="Header name"
           valuePlaceholder="Value"
         />
@@ -383,6 +386,7 @@
           <label>{{ 'endpoints.headers' | translate }}</label>
           <app-key-value-editor
             formControlName="refreshRequestHeaders"
+            [headerSuggestions]="true"
             keyPlaceholder="Header name"
             valuePlaceholder="Value"
           />
@@ -442,19 +446,19 @@
         }
       }
     </div>
-  </form>
+  </app-auth-editor>
   <ng-template #footer>
-    @if (editEnvironment()?.hasTokenRequest) {
+    @if (editEnvironment()?.auth?.type !== AuthType.None) {
       <button
         pButton
         type="button"
         class="p-button-text p-button-danger remove-login"
-        (click)="removeLogin()"
+        (click)="removeAuth()"
       >
-        {{ 'projects.removeLogin' | translate }}
+        {{ 'projects.removeAuth' | translate }}
       </button>
     }
-    <button pButton type="button" class="p-button-text" (click)="showLoginModal.set(false)">
+    <button pButton type="button" class="p-button-text" (click)="showAuthModal.set(false)">
       {{ 'common.cancel' | translate }}
     </button>
     <button pButton type="button" [loading]="isSaving()" (click)="saveEnvironment()">

@@ -19,6 +19,7 @@ from src.infrastructure.repositories.app_configuration_repository import SQLAppC
 from src.infrastructure.services.app_configuration_service import AppConfigurationService
 from src.infrastructure.services.security.cryptography_service import CryptographyService
 from src.infrastructure.services.monitoring.http_checker_service import HttpCheckerService
+from src.infrastructure.services.monitoring.channel_sender import ChannelSender
 from src.infrastructure.services.monitoring.smtp_email_service import SmtpEmailService
 from src.infrastructure.services.system.os_notifier import OsNotifier
 from src.shared.logger import logger
@@ -65,4 +66,5 @@ async def _execute_cron_job_async(cron_job_id: str) -> None:
                 ),
                 os_notifier=OsNotifier(),
                 email_service_factory=SmtpEmailService,
+                channel_sender=ChannelSender(),
             ).handle(NotifyEndpointFailuresCommand(endpoint_ids=failed_ids))

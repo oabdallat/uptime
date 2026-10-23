@@ -7,8 +7,15 @@ from src.application.commands.notification import (
     NotifyEndpointFailuresCommand,
     NotifyEndpointFailuresCommandHandler,
 )
-from src.application.common.app_configurations import EmailProviderSettings, NotificationSettings
+from src.application.common.app_configurations import (
+    ChannelSettings,
+    EmailProviderSettings,
+    NotificationSettings,
+    NtfySettings,
+    SlackSettings,
+)
 from src.application.dto.notification.responses import ProjectDownDTO
+from src.application.interfaces.i_channel_sender import ChannelSendResult, IChannelSender
 from src.application.interfaces.i_email_service import IEmailService
 from src.application.interfaces.i_os_notifier import IOsNotifier
 from src.domain.entities.aggregates.endpoint.endpoint import Endpoint
@@ -43,11 +50,22 @@ class _FakeEmailService(IEmailService):
         return True
 
 
+class _FakeChannelSender(IChannelSender):
+    def __init__(self, ok: bool = True) -> None:
+        self.ok = ok
+        self.sent: list[tuple[ChannelSettings, str, str]] = []
+
+    async def send(self, settings: ChannelSettings, title: str, body: str) -> ChannelSendResult:
+        self.sent.append((settings, title, body))
+        return ChannelSendResult() if self.ok else ChannelSendResult(error_code="rejected")
+
+
 class _Setup:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
         self.os = _FakeOsNotifier()
         self.email = _FakeEmailService()
+        self.channels = _FakeChannelSender()
         self.configurations = AppConfigurationService(
             repository=SQLAppConfigurationRepository(db), cryptography=CryptographyService()
         )
@@ -106,6 +124,7 @@ class _Setup:
             app_configuration_service=self.configurations,
             os_notifier=self.os,
             email_service_factory=lambda _settings: self.email,
+            channel_sender=self.channels,
         ).handle(NotifyEndpointFailuresCommand(endpoint_ids=tuple(e.id for e in endpoints)))
 
     async def project_of(self, endpoint: Endpoint) -> Project:
@@ -245,3 +264,46 @@ async def test_inactive_projects_are_not_announced(setup: _Setup):
     await setup.notify(endpoint)
 
     assert setup.os.calls == []
+
+
+@pytest.mark.anyio
+async def test_chat_channels_are_notified_even_when_os_and_email_are_off(setup: _Setup):
+    await setup.configure(os_enabled=False, email_enabled=False)
+    await setup.configurations.save_settings(
+        SlackSettings(enabled=True, webhook_url="https://hooks.slack.test/T/B/x")
+    )
+    await setup.configurations.save_settings(NtfySettings(enabled=True, topic="alerts"))
+    endpoint = await setup.failing_endpoint()
+
+    await setup.notify(endpoint)
+
+    assert {type(s) for s, _, _ in setup.channels.sent} == {SlackSettings, NtfySettings}
+    _, title, body = setup.channels.sent[0]
+    assert title == "Shop is down" and "Health (Prod)" in body and "https://api.example.com/health" in body
+    assert (await setup.project_of(endpoint)).last_notified_at is not None
+
+
+@pytest.mark.anyio
+async def test_disabled_or_incomplete_channels_are_left_out(setup: _Setup):
+    await setup.configure(os_enabled=False, email_enabled=False)
+    await setup.configurations.save_settings(SlackSettings(enabled=False, webhook_url="https://h.test/x"))
+    await setup.configurations.save_settings(NtfySettings(enabled=True, topic=None))
+    endpoint = await setup.failing_endpoint()
+
+    await setup.notify(endpoint)
+
+    assert setup.channels.sent == []
+    assert (await setup.project_of(endpoint)).last_notified_at is None
+
+
+@pytest.mark.anyio
+async def test_the_project_is_only_marked_when_some_channel_delivered(setup: _Setup):
+    await setup.configure(os_enabled=False, email_enabled=False)
+    await setup.configurations.save_settings(SlackSettings(enabled=True, webhook_url="https://h.test/x"))
+    setup.channels.ok = False
+    endpoint = await setup.failing_endpoint()
+
+    await setup.notify(endpoint)
+
+    assert len(setup.channels.sent) == 1
+    assert (await setup.project_of(endpoint)).last_notified_at is None

@@ -125,7 +125,7 @@ class RunChecksCommandHandler:
         if environment is None:
             return None
 
-        needs_vault = endpoint.requires_auth or endpoint.encrypt_request_data
+        needs_vault = endpoint.auth_source(environment) is not None or endpoint.encrypt_request_data
         if needs_vault and not key_holder.is_unlocked():
             check_run.add_result(
                 EndpointCheckResult.create(

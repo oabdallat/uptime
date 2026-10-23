@@ -13,6 +13,8 @@ from src.application.interfaces.i_http_checker_service import (
     EndpointCheckOutcome,
     IHttpCheckerService,
 )
+from src.domain.enums.auth_type_enum import AuthTypeEnum
+from src.domain.enums.endpoint_auth_mode_enum import EndpointAuthModeEnum
 from src.domain.enums.check_result_status_enum import CheckResultStatusEnum
 from src.domain.entities.aggregates.cron_job.cron_job import CronJob
 from src.domain.enums.cron_job_scope_enum import CronJobScopeEnum
@@ -106,10 +108,11 @@ async def test_healthy_check_updates_endpoint_and_check_run(db_session: AsyncSes
 @pytest.mark.anyio
 async def test_locked_vault_skips_endpoints_needing_credentials(db_session: AsyncSession, preserve_key_holder):
     project, environment = _monitored_project()
+    environment.set_auth(AuthTypeEnum.BEARER, {"token": "t"})
     await SQLProjectRepository(db_session).save(project)
     endpoint = Endpoint.create(
         project_id=project.id, environment_id=environment.id, name="Health", method="GET",
-        path="/health", requires_auth=True,
+        path="/health", auth_mode=EndpointAuthModeEnum.INHERIT,
     )
     await SQLEndpointRepository(db_session).save(endpoint)
     key_holder.clear()  # lock only after the encrypted columns were written
@@ -217,10 +220,11 @@ class _VaultLockingChecker(IHttpCheckerService):
 async def test_vault_locking_mid_run_is_a_skip_not_a_failure(db_session: AsyncSession, preserve_key_holder):
     key_holder.set_key(Fernet.generate_key())
     project, environment = _monitored_project()
+    environment.set_auth(AuthTypeEnum.BEARER, {"token": "t"})
     await SQLProjectRepository(db_session).save(project)
     endpoint = Endpoint.create(
         project_id=project.id, environment_id=environment.id, name="Health", method="GET",
-        path="/health", requires_auth=True,
+        path="/health", auth_mode=EndpointAuthModeEnum.INHERIT,
     )
     await SQLEndpointRepository(db_session).save(endpoint)
 

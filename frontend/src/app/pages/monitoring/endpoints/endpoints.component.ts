@@ -15,7 +15,8 @@ import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { TooltipModule } from 'primeng/tooltip';
-import { catchError, of, switchMap, tap } from 'rxjs';
+import { catchError, of, startWith, switchMap, tap } from 'rxjs';
+import { AuthEditorComponent } from '../../../core/components/auth-editor/auth-editor.component';
 import { TooltipLabelDirective } from '../../../core/directives/tooltip-label.directive';
 import {
   KeyValueEditorComponent,
@@ -24,6 +25,7 @@ import {
   rowsFromRecords,
 } from '../../../core/components/key-value-editor/key-value-editor.component';
 import { ValidationMessageComponent } from '../../../core/components/validation-message/validation-message.component';
+import { AuthType, EndpointAuthMode } from '../../../core/dtos/auth.dto';
 import { EndpointCheckResultDto } from '../../../core/dtos/check-run.dto';
 import {
   EndpointDetailsDto,
@@ -41,8 +43,11 @@ import { EndpointService } from '../../../core/services/endpoint.service';
 import { HttpTestService } from '../../../core/services/http-test.service';
 import { ProjectService } from '../../../core/services/project.service';
 import { DEFAULT_PAGE_SIZE } from '../../../core/constants/app.constants';
+import { AuthForm } from '../../../core/utils/auth-form';
 import { fetchAllPages } from '../../../core/utils/paging.util';
 import { validateOnSubmit } from '../../../core/utils/form-validation.util';
+
+const CUSTOM_AUTH_TYPES = [AuthType.Basic, AuthType.Bearer, AuthType.ApiKey, AuthType.OAuth2];
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 
@@ -66,6 +71,7 @@ const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'
     TooltipLabelDirective,
     ValidationMessageComponent,
     KeyValueEditorComponent,
+    AuthEditorComponent,
   ],
   templateUrl: './endpoints.component.html',
   styleUrl: './endpoints.component.scss',
@@ -98,10 +104,19 @@ export class EndpointsComponent implements OnInit {
       bodyText: [''],
       encryptRequestData: [false],
       verifySsl: [true],
-      requiresAuth: [false],
+      authMode: [EndpointAuthMode.Inherit],
       timeoutSeconds: [30],
       isActive: [true],
     });
+    this.authForm = new AuthForm(this._fb);
+    this.form.get('authMode')!.valueChanges.subscribe((mode: EndpointAuthMode) => {
+      if (mode === EndpointAuthMode.Custom && !CUSTOM_AUTH_TYPES.includes(this.authForm.type)) {
+        this.authForm.type = AuthType.Bearer;
+      }
+    });
+    this._translate.onLangChange
+      .pipe(startWith(null), takeUntilDestroyed(this._destroyRef))
+      .subscribe(() => this.authModeOptions.set(this._buildAuthModeOptions()));
   }
   // #endregion
 
@@ -127,6 +142,11 @@ export class EndpointsComponent implements OnInit {
       return body;
     }
   });
+
+  readonly EndpointAuthMode = EndpointAuthMode;
+  readonly customAuthTypes = CUSTOM_AUTH_TYPES;
+  authForm: AuthForm;
+  authModeOptions = signal<{ value: EndpointAuthMode; label: string }[]>([]);
 
   environments = signal<ProjectEnvironmentDto[]>([]);
   isLoadingEnvironments = signal(false);
@@ -259,10 +279,11 @@ export class EndpointsComponent implements OnInit {
       bodyText: '',
       encryptRequestData: false,
       verifySsl: true,
-      requiresAuth: false,
+      authMode: EndpointAuthMode.Inherit,
       timeoutSeconds: 30,
       isActive: true,
     });
+    this.authForm.patch(null);
     this.showModal.set(true);
   }
 
@@ -290,10 +311,11 @@ export class EndpointsComponent implements OnInit {
             : '',
         encryptRequestData: details.encryptRequestData,
         verifySsl: details.verifySsl,
-        requiresAuth: details.requiresAuth,
+        authMode: details.authMode,
         timeoutSeconds: details.timeoutSeconds,
         isActive: details.isActive,
       });
+      this.authForm.patch(details.auth);
       this.showModal.set(true);
     });
   }
@@ -308,6 +330,12 @@ export class EndpointsComponent implements OnInit {
 
   save(): void {
     if (!validateOnSubmit(this.form)) return;
+    if (
+      this.form.value.authMode === EndpointAuthMode.Custom &&
+      !validateOnSubmit(this.authForm.group)
+    ) {
+      return;
+    }
     const raw = this.form.value;
 
     let expectedResponse: unknown = null;
@@ -345,7 +373,8 @@ export class EndpointsComponent implements OnInit {
           body,
           encryptRequestData: raw.encryptRequestData ?? false,
           verifySsl: raw.verifySsl ?? true,
-          requiresAuth: raw.requiresAuth!,
+          authMode: raw.authMode!,
+          auth: this._customAuth(),
           expectedStatus: raw.expectedStatus!,
           matchMode: raw.matchMode!,
           expectedResponse,
@@ -365,7 +394,8 @@ export class EndpointsComponent implements OnInit {
           body,
           encryptRequestData: raw.encryptRequestData ?? false,
           verifySsl: raw.verifySsl ?? true,
-          requiresAuth: raw.requiresAuth!,
+          authMode: raw.authMode!,
+          auth: this._customAuth(),
           expectedStatus: raw.expectedStatus!,
           matchMode: raw.matchMode!,
           expectedResponse,
@@ -403,7 +433,8 @@ export class EndpointsComponent implements OnInit {
         queryParams: recordsFromRows(raw.queryParams).enabled,
         body: raw.bodyText || null,
         verifySsl: raw.verifySsl ?? true,
-        requiresAuth: raw.requiresAuth ?? false,
+        authMode: raw.authMode ?? EndpointAuthMode.Inherit,
+        auth: this._customAuth(),
         projectId: raw.projectId || undefined,
         environmentId: raw.environmentId || undefined,
       })
@@ -414,6 +445,26 @@ export class EndpointsComponent implements OnInit {
         },
         error: () => this.isSendingTestRequest.set(false),
       });
+  }
+
+  inheritedAuthType(): AuthType {
+    return (
+      this.environments().find((e) => e.id === this.form.value.environmentId)?.auth.type ??
+      AuthType.None
+    );
+  }
+
+  private _customAuth() {
+    return this.form.value.authMode === EndpointAuthMode.Custom
+      ? this.authForm.toFields()
+      : undefined;
+  }
+
+  private _buildAuthModeOptions(): { value: EndpointAuthMode; label: string }[] {
+    return Object.values(EndpointAuthMode).map((value) => ({
+      value,
+      label: this._translate.instant(`endpoints.authModes.${value}`),
+    }));
   }
 
   retryWithoutVerification(): void {

@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from src.application.common.app_configurations import (
+    CHANNELS,
     EmailProviderSettings,
     MonitoringSettings,
     NotificationSettings,
@@ -21,6 +22,7 @@ _SETTINGS_GROUPS: tuple[type[SettingsDataclass], ...] = (
     EmailProviderSettings,
     SecuritySettings,
     SetupSettings,
+    *(spec.settings_type for spec in CHANNELS.values()),
 )
 
 

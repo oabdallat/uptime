@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from src.application.commands.project.capability_inputs import MonitoringInput, apply_token_request
+from src.application.commands.project.capability_inputs import MonitoringInput, apply_auth
 from src.application.common.failure import Failure
 from src.application.common.project_mapping import to_project_details_dto
 from src.application.dto.project.responses import ProjectDetailsDTO
@@ -46,7 +46,8 @@ class CreateProjectCommandHandler:
                         name=environment_input.name, base_url=environment_input.base_url,
                         is_default=environment_input.is_default, sort_order=environment_input.sort_order,
                     )
-                    apply_token_request(environment, environment_input.token_request)
+                    if (failure := apply_auth(environment, environment_input.auth)) is not None:
+                        return failure
                     monitoring.add_environment(environment)
             except DuplicateEnvironmentNameError:
                 return Failure.conflict(Keys.project.duplicate_environment_name)

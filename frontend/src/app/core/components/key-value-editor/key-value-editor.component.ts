@@ -1,3 +1,4 @@
+import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { Component, forwardRef, Input, signal } from '@angular/core';
 import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -5,6 +6,9 @@ import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
 import { TooltipModule } from 'primeng/tooltip';
+import { COMMON_HEADERS, COMMON_HEADER_VALUES } from '../../constants/http-headers.constants';
+
+let nextEditorId = 0;
 
 export interface KeyValueRow {
   key: string;
@@ -45,6 +49,7 @@ type EditorValue = Record<string, string> | KeyValueRow[];
     TranslatePipe,
     ButtonModule,
     CheckboxModule,
+    DragDropModule,
     InputTextModule,
     TooltipModule,
   ],
@@ -63,6 +68,19 @@ export class KeyValueEditorComponent implements ControlValueAccessor {
   @Input() keyPlaceholder = 'Key';
   @Input() valuePlaceholder = 'Value';
   @Input() withEnabled = false;
+  @Input() headerSuggestions = false;
+  // #endregion
+
+  // #region Suggestions
+  readonly listId = `kv-${nextEditorId++}`;
+  readonly commonHeaders = COMMON_HEADERS;
+  readonly valueSuggestions = Object.entries(COMMON_HEADER_VALUES);
+
+  valueListFor(key: string): string | null {
+    return this.headerSuggestions && key.trim().toLowerCase() in COMMON_HEADER_VALUES
+      ? `${this.listId}-${key.trim().toLowerCase()}`
+      : null;
+  }
   // #endregion
 
   // #region State
@@ -100,6 +118,16 @@ export class KeyValueEditorComponent implements ControlValueAccessor {
 
   addRow(): void {
     this.rows.update((rows) => [...rows, _blankRow()]);
+  }
+
+  moveRow(event: CdkDragDrop<KeyValueRow[]>): void {
+    if (event.previousIndex === event.currentIndex) return;
+    this.rows.update((rows) => {
+      const next = [...rows];
+      moveItemInArray(next, event.previousIndex, event.currentIndex);
+      return next;
+    });
+    this._emit();
   }
 
   removeRow(index: number): void {

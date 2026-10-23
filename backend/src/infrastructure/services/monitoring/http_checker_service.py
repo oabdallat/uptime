@@ -1,16 +1,11 @@
-import asyncio
 import json
 import time
-from collections.abc import Awaitable, Callable
-from typing import Any
-from uuid import UUID
 
 import httpx
 
-from src.application.common.request_template import resolve_json_path, substitute_refresh_token
 from src.application.common.response_matching import matches_json_shape, validate_json_schema
 from src.application.interfaces.i_cryptography_service import ICryptographyService
-from src.application.interfaces.i_environment_auth_service import IEnvironmentAuthService
+from src.application.interfaces.i_auth_service import NO_AUTH, IAuthService, RequestAuth
 from src.application.interfaces.i_http_checker_service import (
     EndpointCheckOutcome,
     IHttpCheckerService,
@@ -19,77 +14,49 @@ from src.domain.entities.aggregates.endpoint.endpoint import Endpoint
 from src.domain.enums.endpoint_status_enum import EndpointStatusEnum
 from src.domain.enums.response_match_mode_enum import ResponseMatchModeEnum
 from src.domain.entities.project_environment import ProjectEnvironment
+from src.infrastructure.services.monitoring.auth_service import AuthService
 from src.infrastructure.services.monitoring.http_client import create_http_client
-from src.shared.logger import logger
 
 _SNAPSHOT_MAX_CHARS = 4096
 _MAX_BODY_BYTES = 1024 * 1024
-_AUTH_REQUEST_TIMEOUT_SECONDS = 15.0
 _UNAUTHORIZED_STATUS = 401
-_DEFAULT_ACCESS_FIELD = "access_token"
-_DEFAULT_REFRESH_FIELD = "refresh_token"
 
 
-class HttpCheckerService(IHttpCheckerService, IEnvironmentAuthService):
+class HttpCheckerService(IHttpCheckerService):
     def __init__(
         self,
         crypto: ICryptographyService,
         transport: httpx.AsyncBaseTransport | None = None,
+        auth: IAuthService | None = None,
     ) -> None:
-        self._crypto = crypto
         self._transport = transport
-        self._credential_locks: dict[UUID, asyncio.Lock] = {}
+        self._auth = auth or AuthService(crypto, transport)
 
     async def check_endpoint(
         self,
         environment: ProjectEnvironment,
         endpoint: Endpoint,
     ) -> EndpointCheckOutcome:
-        if not endpoint.requires_auth:
-            return await self._attempt(environment, endpoint, {})
+        source = endpoint.auth_source(environment)
+        if source is None:
+            return await self._attempt(environment, endpoint, NO_AUTH)
 
-        return await self.with_auth_retry(
-            environment,
+        return await self._auth.with_auth_retry(
+            source,
             endpoint.verify_ssl,
-            lambda auth_headers: self._attempt(environment, endpoint, auth_headers),
+            lambda auth: self._attempt(environment, endpoint, auth),
             lambda outcome: outcome.http_status == _UNAUTHORIZED_STATUS,
         )
-
-    async def with_auth_retry[T](
-        self,
-        environment: ProjectEnvironment,
-        verify: bool,
-        send: Callable[[dict[str, str]], Awaitable[T]],
-        is_unauthorized: Callable[[T], bool],
-    ) -> T:
-        result = await send(self._bearer_headers(environment))
-        if not is_unauthorized(result):
-            return result
-
-        if await self._renew_credentials(environment, verify, self._try_refresh):
-            result = await send(self._bearer_headers(environment))
-
-        if is_unauthorized(result) and await self._renew_credentials(
-            environment, verify, self._fetch_and_cache_token
-        ):
-            result = await send(self._bearer_headers(environment))
-
-        return result
-
-    def _bearer_headers(self, environment: ProjectEnvironment) -> dict[str, str]:
-        if not environment.cached_access_token_encrypted:
-            return {}
-        token = self._crypto.decrypt_string(environment.cached_access_token_encrypted)
-        return {"Authorization": f"Bearer {token}"}
 
     # region Request
 
     async def _attempt(
-        self, environment: ProjectEnvironment, endpoint: Endpoint, auth_headers: dict[str, str]
+        self, environment: ProjectEnvironment, endpoint: Endpoint, auth: RequestAuth
     ) -> EndpointCheckOutcome:
         start = time.monotonic()
         url = _join_url(environment.base_url, endpoint.path)
-        headers = {**(endpoint.headers or {}), **auth_headers}
+        headers = {**(endpoint.headers or {}), **auth.headers}
+        params = {**(endpoint.query_params or {}), **auth.query_params}
 
         try:
             async with create_http_client(
@@ -99,7 +66,7 @@ class HttpCheckerService(IHttpCheckerService, IEnvironmentAuthService):
                     endpoint.method,
                     url,
                     headers=headers,
-                    params=endpoint.query_params or None,
+                    params=params or None,
                     json=endpoint.body,
                 ) as response:
                     body = await _read_capped(response)
@@ -115,106 +82,6 @@ class HttpCheckerService(IHttpCheckerService, IEnvironmentAuthService):
         return self._evaluate(endpoint, response, body, _elapsed_ms(start))
 
     # endregion Request
-
-    # region Auth
-
-    async def _renew_credentials(
-        self,
-        environment: ProjectEnvironment,
-        verify: bool,
-        renew: Callable[[ProjectEnvironment, bool], Awaitable[bool]],
-    ) -> bool:
-        stale = environment.cached_access_token_encrypted
-        lock = self._credential_locks.setdefault(environment.id, asyncio.Lock())
-        async with lock:
-            if environment.cached_access_token_encrypted != stale:
-                return True
-            return await renew(environment, verify)
-
-    async def _try_refresh(self, environment: ProjectEnvironment, verify: bool) -> bool:
-        request = environment.refresh_request
-        if not environment.cached_refresh_token_encrypted or request is None or not request.path:
-            return False
-        refresh_token = self._crypto.decrypt_string(environment.cached_refresh_token_encrypted)
-        url = _join_url(environment.base_url, request.path)
-
-        method = (request.method or "POST").upper()
-        headers = {
-            k: substitute_refresh_token(v, refresh_token) for k, v in (request.headers or {}).items()
-        }
-        params = {
-            k: substitute_refresh_token(v, refresh_token)
-            for k, v in (request.query_params or {}).items()
-        }
-        body = request.body
-        content = substitute_refresh_token(body, refresh_token).encode() if body else None
-
-        try:
-            async with create_http_client(
-                timeout=_AUTH_REQUEST_TIMEOUT_SECONDS, transport=self._transport, verify=verify
-            ) as client:
-                response = await client.request(
-                    method, url, headers=headers, params=params or None, content=content,
-                )
-            response.raise_for_status()
-            payload = response.json()
-        except (httpx.HTTPError, ValueError) as exc:
-            logger.warning(
-                "Refresh token request failed for environment {eid}: {err}",
-                eid=environment.id,
-                err=str(exc),
-            )
-            return False
-
-        return self._cache_credentials_from_payload(environment, payload)
-
-    async def _fetch_and_cache_token(self, environment: ProjectEnvironment, verify: bool) -> bool:
-        request = environment.token_request
-        if request is None or not request.path:
-            return False
-        url = _join_url(environment.base_url, request.path)
-
-        method = (request.method or "POST").upper()
-        headers = request.headers or {}
-        params = request.query_params or {}
-        body = request.body
-
-        try:
-            async with create_http_client(
-                timeout=_AUTH_REQUEST_TIMEOUT_SECONDS, transport=self._transport, verify=verify
-            ) as client:
-                response = await client.request(
-                    method, url, headers=headers, params=params or None,
-                    content=body.encode() if body else None,
-                )
-            response.raise_for_status()
-            payload = response.json()
-        except (httpx.HTTPError, ValueError) as exc:
-            logger.warning(
-                "Token fetch failed for environment {eid}: {err}",
-                eid=environment.id,
-                err=str(exc),
-            )
-            return False
-
-        return self._cache_credentials_from_payload(environment, payload)
-
-    def _cache_credentials_from_payload(self, environment: ProjectEnvironment, payload: Any) -> bool:
-        access_field = environment.token_access_field or _DEFAULT_ACCESS_FIELD
-        access_token = resolve_json_path(payload, access_field)
-        if not access_token:
-            return False
-
-        refresh_field = environment.token_refresh_field or _DEFAULT_REFRESH_FIELD
-        refresh_token = resolve_json_path(payload, refresh_field)
-
-        environment.cache_credentials(
-            access_token_encrypted=self._crypto.encrypt_string(access_token),
-            refresh_token_encrypted=self._crypto.encrypt_string(refresh_token) if refresh_token else None,
-        )
-        return True
-
-    # endregion Auth
 
     # region Evaluation
 

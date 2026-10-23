@@ -43,7 +43,9 @@ erDiagram
         string base_url
         bool is_default
         int sort_order
-        string token_access_field "how to read the token response"
+        enum auth_type "none | basic | bearer | api_key | oauth2 | login_request"
+        json auth_config "encrypted; secrets are write-only"
+        string token_access_field "login request: how to read the response"
         string token_refresh_field
         string cached_access_token_encrypted
         string cached_refresh_token_encrypted
@@ -60,7 +62,11 @@ erDiagram
         json query_params
         json body
         bool encrypt_request_data
-        bool requires_auth
+        enum auth_mode "inherit | none | custom"
+        enum auth_type "custom only: basic | bearer | api_key | oauth2"
+        json auth_config "custom only; encrypted"
+        string cached_access_token_encrypted
+        string cached_refresh_token_encrypted
         float timeout_seconds
         bool verify_ssl
         int expected_status
@@ -128,7 +134,15 @@ Notes:
 - `Endpoint.status`/`last_checked_at` are caches, only ever written by
   `mark_checked` alongside a real (non-skipped) result, so they can't drift
   from the check-run history.
-- An environment's login and token-refresh requests are `ENDPOINT` rows with
+- **Authentication.** An environment has one auth method (`AuthHolderMixin`: `auth_type`, an
+  encrypted `auth_config`, and the token it last obtained). An endpoint's `auth_mode` is `inherit`
+  (the environment's method, the default), `none`, or `custom` (its own `basic`/`bearer`/`api_key`/
+  `oauth2`; a login request is environment-only). Secrets inside `auth_config` (passwords, tokens,
+  keys, client secrets) are write-only: responses carry only the names of the ones that are set,
+  and an update that omits one keeps the stored value (`domain/common/auth_config.py`).
+  `basic`/`bearer`/`api_key` are static; `oauth2` and `login_request` fetch a token, cache it, and
+  renew it on a 401 (`AuthService`).
+- With the `login_request` method, the environment's login and token-refresh requests are `ENDPOINT` rows with
   `type` = `token` / `refresh` (at most one of each per environment — partial unique
   index), owned by `ProjectEnvironment.token_request` / `.refresh_request`. They are
   always stored encrypted, never monitored, and invisible to every monitored-endpoint

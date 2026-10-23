@@ -1,0 +1,173 @@
+<div class="form-grid" [formGroup]="auth().group">
+  <div class="form-field">
+    <label>{{ 'auth.method' | translate }}</label>
+    <p-select
+      formControlName="type"
+      appendTo="body"
+      [options]="typeOptions()"
+      optionLabel="label"
+      optionValue="value"
+    />
+    <span class="field-hint">{{ 'auth.hints.' + auth().type | translate }}</span>
+  </div>
+
+  @switch (auth().type) {
+    @case (AuthType.Basic) {
+      <div class="form-row">
+        <div class="form-field">
+          <label>{{ 'auth.username' | translate }}</label>
+          <input dir="ltr" pInputText formControlName="basicUsername" autocomplete="off" />
+          <app-validation-message [fcontrol]="auth().group.get('basicUsername')" />
+        </div>
+        <div class="form-field">
+          <label>{{ 'auth.password' | translate }}</label>
+          <input
+            dir="ltr"
+            pInputText
+            type="password"
+            formControlName="basicPassword"
+            autocomplete="new-password"
+            [placeholder]="placeholderFor('basicPassword')"
+          />
+          <app-validation-message [fcontrol]="auth().group.get('basicPassword')" />
+        </div>
+      </div>
+    }
+
+    @case (AuthType.Bearer) {
+      <div class="form-row">
+        <div class="form-field">
+          <label>{{ 'auth.token' | translate }}</label>
+          <input
+            dir="ltr"
+            pInputText
+            type="password"
+            formControlName="bearerToken"
+            autocomplete="new-password"
+            [placeholder]="placeholderFor('bearerToken')"
+          />
+          <app-validation-message [fcontrol]="auth().group.get('bearerToken')" />
+        </div>
+        <div class="form-field">
+          <label>{{ 'auth.prefix' | translate }}</label>
+          <input dir="ltr" pInputText formControlName="bearerPrefix" />
+          <app-validation-message [fcontrol]="auth().group.get('bearerPrefix')" />
+        </div>
+      </div>
+    }
+
+    @case (AuthType.ApiKey) {
+      <div class="form-row">
+        <div class="form-field">
+          <label>{{ 'auth.keyName' | translate }}</label>
+          <input dir="ltr" pInputText formControlName="apiKeyName" placeholder="X-API-Key" />
+          <app-validation-message [fcontrol]="auth().group.get('apiKeyName')" />
+        </div>
+        <div class="form-field">
+          <label>{{ 'auth.keyValue' | translate }}</label>
+          <input
+            dir="ltr"
+            pInputText
+            type="password"
+            formControlName="apiKeyValue"
+            autocomplete="new-password"
+            [placeholder]="placeholderFor('apiKeyValue')"
+          />
+          <app-validation-message [fcontrol]="auth().group.get('apiKeyValue')" />
+        </div>
+      </div>
+      <div class="form-field">
+        <label>{{ 'auth.addTo' | translate }}</label>
+        <p-select
+          formControlName="apiKeyLocation"
+          appendTo="body"
+          [options]="optionsOf(locations, 'auth.locations')"
+          optionLabel="label"
+          optionValue="value"
+        />
+      </div>
+    }
+
+    @case (AuthType.OAuth2) {
+      <div class="form-row">
+        <div class="form-field">
+          <label>{{ 'auth.grantType' | translate }}</label>
+          <p-select
+            formControlName="oauthGrantType"
+            appendTo="body"
+            [options]="optionsOf(grants, 'auth.grants')"
+            optionLabel="label"
+            optionValue="value"
+          />
+        </div>
+        <div class="form-field">
+          <label>{{ 'auth.clientAuthentication' | translate }}</label>
+          <p-select
+            formControlName="oauthClientAuthentication"
+            appendTo="body"
+            [options]="optionsOf(clientAuthentications, 'auth.clientAuthentications')"
+            optionLabel="label"
+            optionValue="value"
+          />
+        </div>
+      </div>
+      <div class="form-field">
+        <label>{{ 'auth.tokenUrl' | translate }}</label>
+        <input
+          dir="ltr"
+          pInputText
+          formControlName="oauthTokenUrl"
+          placeholder="https://auth.example.com/oauth/token"
+        />
+        <app-validation-message [fcontrol]="auth().group.get('oauthTokenUrl')" />
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label>{{ 'auth.clientId' | translate }}</label>
+          <input dir="ltr" pInputText formControlName="oauthClientId" autocomplete="off" />
+          <app-validation-message [fcontrol]="auth().group.get('oauthClientId')" />
+        </div>
+        <div class="form-field">
+          <label>{{ 'auth.clientSecret' | translate }} ({{ 'common.optional' | translate }})</label>
+          <input
+            dir="ltr"
+            pInputText
+            type="password"
+            formControlName="oauthClientSecret"
+            autocomplete="new-password"
+            [placeholder]="placeholderFor('oauthClientSecret')"
+          />
+        </div>
+      </div>
+      @if (auth().value.oauthGrantType === 'password') {
+        <div class="form-row">
+          <div class="form-field">
+            <label>{{ 'auth.username' | translate }}</label>
+            <input dir="ltr" pInputText formControlName="oauthUsername" autocomplete="off" />
+            <app-validation-message [fcontrol]="auth().group.get('oauthUsername')" />
+          </div>
+          <div class="form-field">
+            <label>{{ 'auth.password' | translate }}</label>
+            <input
+              dir="ltr"
+              pInputText
+              type="password"
+              formControlName="oauthPassword"
+              autocomplete="new-password"
+              [placeholder]="placeholderFor('oauthPassword')"
+            />
+            <app-validation-message [fcontrol]="auth().group.get('oauthPassword')" />
+          </div>
+        </div>
+      }
+      <div class="form-field">
+        <label>{{ 'auth.scope' | translate }} ({{ 'common.optional' | translate }})</label>
+        <input dir="ltr" pInputText formControlName="oauthScope" placeholder="read write" />
+      </div>
+    }
+
+    @case (AuthType.LoginRequest) {
+      <ng-content />
+    }
+  }
+</div>

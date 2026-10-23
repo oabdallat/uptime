@@ -2,22 +2,44 @@
 #define MyAppVersion "__APP_VERSION__"
 #define MyAppPublisher "Uptime"
 #define MyAppExeName "Uptime.exe"
+#define MyAppUrl "https://github.com/oabdallat/uptime"
 #define RepoRoot "..\.."
 #define DistDir RepoRoot + "\.build\dist\Uptime"
+; Drawn by .scripts/make_installer_art.py. Each list is one image at 100, 125, 150 and 200 % scaling.
+#define Art RepoRoot + "\.scripts\assets\installer"
+#define Panel(Theme) Art + "\panel-" + Theme + "-164x314.png," + Art + "\panel-" + Theme + "-192x386.png," + Art + "\panel-" + Theme + "-246x459.png," + Art + "\panel-" + Theme + "-328x604.png"
+#define Badge(Theme) Art + "\badge-" + Theme + "-55x55.png," + Art + "\badge-" + Theme + "-64x68.png," + Art + "\badge-" + Theme + "-83x80.png," + Art + "\badge-" + Theme + "-110x106.png"
 
 [Setup]
 AppId={{B6C1B4C1-6E6F-4B7B-9C6A-6B7C9D4B0A11}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
+AppPublisherURL={#MyAppUrl}
+AppSupportURL={#MyAppUrl}/issues
+AppUpdatesURL={#MyAppUrl}/releases
+AppCopyright=Copyright (C) {#MyAppPublisher}
+AppMutex=Uptime.SingleInstance
+SetupMutex=UptimeSetup
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 UninstallDisplayIcon={app}\{#MyAppExeName}
+UninstallDisplayName={#MyAppName}
+SetupIconFile={#RepoRoot}\backend\assets\icon.ico
+VersionInfoVersion={#MyAppVersion}.0
+VersionInfoCompany={#MyAppPublisher}
+VersionInfoDescription={#MyAppName} Setup
+VersionInfoProductName={#MyAppName}
 OutputDir={#RepoRoot}\.build\dist\installer
 OutputBaseFilename=Uptime-Setup-{#MyAppVersion}
 Compression=lzma2
 SolidCompression=yes
-WizardStyle=modern
+WizardStyle=modern dynamic
+DisableWelcomePage=no
+WizardImageFile={#Panel("light")}
+WizardImageFileDynamicDark={#Panel("dark")}
+WizardSmallImageFile={#Badge("light")}
+WizardSmallImageFileDynamicDark={#Badge("dark")}
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
@@ -47,3 +69,50 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: 
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+function InstalledVersion(): String;
+var
+  UninstallKey: String;
+begin
+  // ExpandConstant turns the "{{" that escapes the AppId's brace back into "{".
+  UninstallKey := ExpandConstant('Software\Microsoft\Windows\CurrentVersion\Uninstall\{#SetupSetting("AppId")}_is1');
+  Result := '';
+  if not RegQueryStringValue(HKCU, UninstallKey, 'DisplayVersion', Result) then
+    if not RegQueryStringValue(HKLM, UninstallKey, 'DisplayVersion', Result) then
+      Result := '';
+end;
+
+function CompareVersions(const Installed, Incoming: String): Integer;
+var
+  InstalledPacked, IncomingPacked: Int64;
+begin
+  if StrToVersion(Installed, InstalledPacked) and StrToVersion(Incoming, IncomingPacked) then
+    Result := ComparePackedVersion(IncomingPacked, InstalledPacked)
+  else
+    Result := CompareStr(Incoming, Installed);
+end;
+
+function InitializeSetup(): Boolean;
+var
+  Installed, Message: String;
+begin
+  Result := True;
+  Installed := InstalledVersion();
+  if (Installed = '') or WizardSilent() then
+    Exit;
+
+  case CompareVersions(Installed, '{#MyAppVersion}') of
+    1:
+      Message := '{#MyAppName} ' + Installed + ' is already installed.' + #13#10#13#10 +
+        'Update it to version {#MyAppVersion}? Your projects and settings are kept.';
+    0:
+      Message := '{#MyAppName} {#MyAppVersion} is already installed.' + #13#10#13#10 +
+        'Reinstall it? Your projects and settings are kept.';
+  else
+    Message := 'A newer version of {#MyAppName} (' + Installed + ') is already installed.' + #13#10#13#10 +
+      'Install the older version {#MyAppVersion} over it anyway?';
+  end;
+
+  Result := MsgBox(Message, mbConfirmation, MB_YESNO) = IDYES;
+end;

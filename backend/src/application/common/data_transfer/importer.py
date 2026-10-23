@@ -3,14 +3,14 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
-from src.application.commands.project.capability_inputs import (
-    RefreshRequestInput,
-    TokenRequestInput,
-    apply_token_request,
-)
+from src.application.commands.project.capability_inputs import apply_auth
+from src.application.dto.auth.requests import AuthFields, auth_parts
+from src.domain.common.auth_config import MissingAuthSecretError, merge_auth_config
+from src.domain.enums.auth_type_enum import AuthTypeEnum
+from src.domain.enums.endpoint_auth_mode_enum import EndpointAuthModeEnum
 from src.application.dto.data_transfer.responses import (
     ImportCountsDTO,
     ImportItemSummaryDTO,
@@ -22,7 +22,6 @@ from src.application.dto.data_transfer.payload import (
     ExportedEndpoint,
     ExportedMonitoring,
     ExportedProject,
-    ExportedTokenRequest,
     ExportPayload,
 )
 from src.domain.entities.aggregates.cron_job.cron_job import CronJob
@@ -41,6 +40,8 @@ Outcome = Literal["created", "updated", "skipped"]
 _KIND_ORDER = ("projects", "environments", "endpoints", "cron_jobs", "settings", "email_credentials")
 
 WARNING_ENDPOINT_ENVIRONMENT_MISSING = "endpoint_environment_missing"
+WARNING_ENVIRONMENT_AUTH_INVALID = "environment_auth_invalid"
+WARNING_ENDPOINT_AUTH_INVALID = "endpoint_auth_invalid"
 WARNING_CRON_JOB_INVALID = "cron_job_invalid"
 WARNING_CRON_JOB_PROJECT_MISSING = "cron_job_project_missing"
 WARNING_CRON_JOB_ENDPOINTS_MISSING = "cron_job_endpoints_missing"
@@ -237,7 +238,7 @@ class DataImporter:
                     name=exported.name, base_url=exported.base_url,
                     is_default=takes_default, sort_order=exported.sort_order,
                 )
-                apply_token_request(environment, _to_token_input(exported.token_request))
+                self._apply_environment_auth(project, environment, exported.auth, outcome)
                 profile.add_environment(environment)
                 outcome.count("environments", "created")
             elif replace:
@@ -245,10 +246,34 @@ class DataImporter:
                     existing.id, name=exported.name, base_url=exported.base_url,
                     is_default=exported.is_default, sort_order=exported.sort_order,
                 )
-                apply_token_request(existing, _to_token_input(exported.token_request))
+                self._apply_environment_auth(project, existing, exported.auth, outcome)
                 outcome.count("environments", "updated")
             else:
                 outcome.count("environments", "skipped")
+
+    def _apply_environment_auth(
+        self, project: Project, environment: ProjectEnvironment, auth: AuthFields, outcome: ImportOutcome
+    ) -> None:
+        if apply_auth(environment, auth) is not None:
+            outcome.warn(WARNING_ENVIRONMENT_AUTH_INVALID, f"{project.name} / {environment.name}")
+
+    def _endpoint_auth(
+        self,
+        exported: ExportedEndpoint,
+        project: Project,
+        outcome: ImportOutcome,
+        existing: Endpoint | None = None,
+    ) -> dict[str, Any]:
+        auth_type, auth_config = auth_parts(exported.auth)
+        old_type, old_config = (
+            (existing.auth_type, existing.auth_config) if existing is not None else (AuthTypeEnum.NONE, {})
+        )
+        try:
+            merge_auth_config(old_type, old_config, auth_type, auth_config)
+        except MissingAuthSecretError:
+            outcome.warn(WARNING_ENDPOINT_AUTH_INVALID, f"{project.name} / {exported.name}")
+            return {"auth_mode": EndpointAuthModeEnum.NONE, "auth_type": AuthTypeEnum.NONE, "auth_config": {}}
+        return {"auth_mode": exported.auth_mode, "auth_type": auth_type, "auth_config": auth_config}
 
     def _merge_endpoint(
         self,
@@ -268,7 +293,8 @@ class DataImporter:
                 query_params=exported.query_params, body=exported.body,
                 disabled_headers=exported.disabled_headers,
                 disabled_query_params=exported.disabled_query_params,
-                encrypt_request_data=exported.encrypt_request_data, requires_auth=exported.requires_auth, timeout_seconds=exported.timeout_seconds, verify_ssl=exported.verify_ssl,
+                encrypt_request_data=exported.encrypt_request_data, **self._endpoint_auth(exported, project, outcome),
+                timeout_seconds=exported.timeout_seconds, verify_ssl=exported.verify_ssl,
                 expected_status=exported.expected_status, match_mode=exported.match_mode,
                 expected_response=exported.expected_response,
             )
@@ -284,7 +310,8 @@ class DataImporter:
                 headers=exported.headers, query_params=exported.query_params, body=exported.body,
                 disabled_headers=exported.disabled_headers,
                 disabled_query_params=exported.disabled_query_params,
-                encrypt_request_data=exported.encrypt_request_data, requires_auth=exported.requires_auth, timeout_seconds=exported.timeout_seconds, verify_ssl=exported.verify_ssl,
+                encrypt_request_data=exported.encrypt_request_data, **self._endpoint_auth(exported, project, outcome, existing),
+                timeout_seconds=exported.timeout_seconds, verify_ssl=exported.verify_ssl,
                 expected_status=exported.expected_status, match_mode=exported.match_mode,
                 expected_response=exported.expected_response,
             )
@@ -370,26 +397,3 @@ class DataImporter:
             outcome.cron_jobs_changed = True
 
     # endregion Cron jobs
-
-
-def _to_token_input(token_request: ExportedTokenRequest | None) -> TokenRequestInput | None:
-    if token_request is None:
-        return None
-    refresh = token_request.refresh_request
-    return TokenRequestInput(
-        method=token_request.method,
-        path=token_request.path,
-        headers=token_request.headers,
-        query_params=token_request.query_params,
-        body=token_request.body,
-        access_field=token_request.access_field,
-        refresh_field=token_request.refresh_field,
-        refresh_request=(
-            RefreshRequestInput(
-                method=refresh.method, path=refresh.path, headers=refresh.headers,
-                query_params=refresh.query_params, body=refresh.body,
-            )
-            if refresh is not None
-            else None
-        ),
-    )
