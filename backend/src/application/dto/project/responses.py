@@ -4,6 +4,8 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 
+from src.application.dto.auth.responses import AuthDTO
+
 _CAMEL = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
 
@@ -15,21 +17,7 @@ class ProjectEnvironmentDTO(BaseModel):
     base_url: str
     is_default: bool
     sort_order: int
-    has_token_request: bool
-    token_request_method: str | None
-    token_request_path: str | None
-    token_request_headers: dict[str, str]
-    token_request_query_params: dict[str, str]
-    token_request_body: str | None
-    token_access_field: str | None
-    token_refresh_field: str | None
-    has_refresh_request: bool
-    refresh_request_method: str | None
-    refresh_request_path: str | None
-    refresh_request_headers: dict[str, str]
-    refresh_request_query_params: dict[str, str]
-    refresh_request_body: str | None
-    has_cached_token: bool
+    auth: AuthDTO
 
 
 class ProjectMonitoringProfileDTO(BaseModel):

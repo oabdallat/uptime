@@ -105,10 +105,10 @@ def test_create_project_with_monitoring_enables_it_in_one_call(
     assert response.status_code == 201
     monitoring = response.json()["monitoring"]
     assert [e["baseUrl"] for e in monitoring["environments"]] == ["https://api.example.com"]
-    assert monitoring["environments"][0]["hasTokenRequest"] is False
+    assert monitoring["environments"][0]["auth"]["type"] == "none"
 
 
-def test_add_environment_with_token_request_stores_it_in_the_clear(
+def test_add_environment_with_a_login_request_returns_it_in_the_clear(
     client: TestClient, launch_headers: dict
 ):
     project_id, _ = create_monitored_project(client, launch_headers, name="Token API")
@@ -118,20 +118,23 @@ def test_add_environment_with_token_request_stores_it_in_the_clear(
         json={
             "name": "Staging",
             "baseUrl": "https://staging.example.com",
-            "tokenRequest": {
-                "path": "/token",
-                "headers": {"Client-Id": "abc"},
-                "body": "client_secret=not-so-secret-value",
+            "auth": {
+                "type": "login_request",
+                "tokenRequest": {
+                    "path": "/token",
+                    "headers": {"Client-Id": "abc"},
+                    "body": "client_secret=not-so-secret-value",
+                },
             },
         },
         headers=launch_headers,
     )
     assert response.status_code == 201
-    body = response.json()
-    assert body["hasTokenRequest"] is True
-    assert body["tokenRequestPath"] == "/token"
-    assert body["tokenRequestHeaders"] == {"Client-Id": "abc"}
-    assert body["tokenRequestBody"] == "client_secret=not-so-secret-value"
+    auth = response.json()["auth"]
+    assert auth["type"] == "login_request"
+    assert auth["loginRequest"]["path"] == "/token"
+    assert auth["loginRequest"]["headers"] == {"Client-Id": "abc"}
+    assert auth["loginRequest"]["body"] == "client_secret=not-so-secret-value"
 
 
 def test_enable_monitoring_on_existing_project(client: TestClient, launch_headers: dict):
@@ -174,18 +177,20 @@ def test_update_environment_replaces_its_token_request(
         f"/api/v1/projects/{project_id}/monitoring/environments/{environment_id}",
         json={
             "name": "Default", "baseUrl": "https://api.example.com", "isDefault": True,
-            "tokenRequest": {"path": "/v2/token", "headers": {"X-Api-Key": "new-value"}},
+            "auth": {
+                "type": "login_request",
+                "tokenRequest": {"path": "/v2/token", "headers": {"X-Api-Key": "new-value"}},
+            },
         },
         headers=launch_headers,
     )
     assert response.status_code == 200
-    body = response.json()
-    assert body["hasTokenRequest"] is True
-    assert body["tokenRequestPath"] == "/v2/token"
-    assert body["tokenRequestHeaders"] == {"X-Api-Key": "new-value"}
+    login = response.json()["auth"]["loginRequest"]
+    assert login["path"] == "/v2/token"
+    assert login["headers"] == {"X-Api-Key": "new-value"}
 
 
-def test_update_environment_without_token_request_field_clears_it(
+def test_update_environment_without_an_auth_field_clears_it(
     client: TestClient, launch_headers: dict
 ):
     project_id, environment_id = create_monitored_project(
@@ -194,7 +199,7 @@ def test_update_environment_without_token_request_field_clears_it(
         token_request={"path": "/token", "headers": {"Client-Id": "abc"}},
     )
     before = client.get(f"/api/v1/projects/{project_id}", headers=launch_headers).json()
-    assert before["monitoring"]["environments"][0]["hasTokenRequest"] is True
+    assert before["monitoring"]["environments"][0]["auth"]["type"] == "login_request"
 
     response = client.put(
         f"/api/v1/projects/{project_id}/monitoring/environments/{environment_id}",
@@ -202,13 +207,14 @@ def test_update_environment_without_token_request_field_clears_it(
         headers=launch_headers,
     )
     assert response.status_code == 200
-    assert response.json()["hasTokenRequest"] is False
+    assert response.json()["auth"]["type"] == "none"
+    assert response.json()["auth"]["loginRequest"] is None
 
     after = client.get(f"/api/v1/projects/{project_id}", headers=launch_headers).json()
-    assert after["monitoring"]["environments"][0]["hasTokenRequest"] is False
+    assert after["monitoring"]["environments"][0]["auth"]["type"] == "none"
 
 
-def test_update_environment_with_blank_token_request_path_clears_it(
+def test_a_login_request_without_a_path_is_rejected(
     client: TestClient, launch_headers: dict
 ):
     project_id, environment_id = create_monitored_project(
@@ -219,12 +225,11 @@ def test_update_environment_with_blank_token_request_path_clears_it(
         f"/api/v1/projects/{project_id}/monitoring/environments/{environment_id}",
         json={
             "name": "Default", "baseUrl": "https://api.example.com", "isDefault": True,
-            "tokenRequest": {"headers": {"X-Api-Key": "value"}},
+            "auth": {"type": "login_request", "tokenRequest": {"headers": {"X-Api-Key": "value"}}},
         },
         headers=launch_headers,
     )
-    assert response.status_code == 200
-    assert response.json()["hasTokenRequest"] is False
+    assert response.status_code == 422
 
 
 def test_disable_monitoring_removes_the_profile(client: TestClient, launch_headers: dict):

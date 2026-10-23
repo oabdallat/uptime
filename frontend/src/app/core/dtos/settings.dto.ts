@@ -1,5 +1,15 @@
 export type SmtpSecurity = 'starttls' | 'ssl' | 'none';
 
+export type ChannelKind = 'telegram' | 'slack' | 'discord' | 'matrix' | 'ntfy';
+
+export interface ChannelSettingsDto {
+  readonly kind: ChannelKind;
+  readonly enabled: boolean;
+  readonly isConfigured: boolean;
+  readonly fields: Record<string, string>;
+  readonly secretsSet: string[];
+}
+
 export interface AppSettingsDto {
   readonly isEmailConfigured: boolean;
   readonly smtpHost: string | null;
@@ -14,6 +24,7 @@ export interface AppSettingsDto {
   readonly renotifyAfterHours: number;
   readonly checkRunRetentionDays: number;
   readonly defaultEndpointTimeoutSeconds: number;
+  readonly channels: ChannelSettingsDto[];
 }
 
 export interface UpdateNotificationSettingsDto {
@@ -61,4 +72,32 @@ export interface SetEmailSettingsDto {
   smtpUsername: string | null;
   smtpPassword: string | null;
   senderEmail: string | null;
+}
+
+export type ChannelErrorCode =
+  | 'incomplete'
+  | 'timeout'
+  | 'connection_failed'
+  | 'tls_failed'
+  | 'auth_failed'
+  | 'not_found'
+  | 'rate_limited'
+  | 'rejected'
+  | 'unknown';
+
+export interface SetChannelDto {
+  kind: ChannelKind;
+  enabled: boolean;
+  fields: Record<string, string | null>;
+}
+
+export interface SendTestChannelDto {
+  kind: ChannelKind;
+  fields: Record<string, string | null>;
+}
+
+export interface ChannelTestResultDto {
+  readonly success: boolean;
+  readonly errorCode: ChannelErrorCode | null;
+  readonly detail: string | null;
 }

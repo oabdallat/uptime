@@ -116,10 +116,13 @@ def create_monitored_project(
     name: str = "Prod API",
     base_url: str = "https://api.example.com",
     token_request: dict | None = None,
+    auth: dict | None = None,
 ) -> tuple[str, str]:
     environment: dict = {"name": "Default", "baseUrl": base_url, "isDefault": True}
     if token_request is not None:
-        environment["tokenRequest"] = token_request
+        environment["auth"] = {"type": "login_request", "tokenRequest": token_request}
+    if auth is not None:
+        environment["auth"] = auth
     monitoring: dict = {"environments": [environment]}
     response = client.post(
         "/api/v1/projects",

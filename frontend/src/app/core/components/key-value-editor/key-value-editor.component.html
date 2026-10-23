@@ -1,45 +1,61 @@
 <div class="kv-editor">
-  @for (row of rows(); track $index) {
-    <div class="kv-row" [class.kv-row--off]="withEnabled && !row.enabled">
-      @if (withEnabled) {
-        <p-checkbox
-          class="kv-enabled"
-          [(ngModel)]="row.enabled"
-          [binary]="true"
-          [disabled]="disabled"
-          [pTooltip]="'common.enabled' | translate"
-          (ngModelChange)="onRowChange()"
-        />
-      }
-      <input
-        dir="ltr"
-        pInputText
-        class="kv-key"
-        [(ngModel)]="row.key"
-        (ngModelChange)="onRowChange()"
-        [placeholder]="keyPlaceholder"
-        [disabled]="disabled"
-      />
-      <input
-        dir="ltr"
-        pInputText
-        class="kv-value"
-        [(ngModel)]="row.value"
-        (ngModelChange)="onRowChange()"
-        [placeholder]="valuePlaceholder"
-        [disabled]="disabled"
-      />
-      <button
-        pButton
-        type="button"
-        class="p-button-text p-button-rounded p-button-danger"
-        [disabled]="disabled"
-        (click)="removeRow($index)"
+  <div
+    class="kv-rows"
+    cdkDropList
+    [cdkDropListDisabled]="disabled"
+    (cdkDropListDropped)="moveRow($event)"
+  >
+    @for (row of rows(); track row) {
+      <div
+        class="kv-row"
+        cdkDrag
+        cdkDragLockAxis="y"
+        [cdkDragPreviewContainer]="'parent'"
+        [class.kv-row--off]="withEnabled && !row.enabled"
       >
-        <i class="pi pi-trash"></i>
-      </button>
-    </div>
-  }
+        <i class="pi pi-bars kv-handle" cdkDragHandle></i>
+        @if (withEnabled) {
+          <p-checkbox
+            class="kv-enabled"
+            [(ngModel)]="row.enabled"
+            [binary]="true"
+            [disabled]="disabled"
+            [pTooltip]="'common.enabled' | translate"
+            (ngModelChange)="onRowChange()"
+          />
+        }
+        <input
+          dir="ltr"
+          pInputText
+          class="kv-key"
+          [(ngModel)]="row.key"
+          (ngModelChange)="onRowChange()"
+          [placeholder]="keyPlaceholder"
+          [attr.list]="headerSuggestions ? listId : null"
+          [disabled]="disabled"
+        />
+        <input
+          dir="ltr"
+          pInputText
+          class="kv-value"
+          [(ngModel)]="row.value"
+          [attr.list]="valueListFor(row.key)"
+          (ngModelChange)="onRowChange()"
+          [placeholder]="valuePlaceholder"
+          [disabled]="disabled"
+        />
+        <button
+          pButton
+          type="button"
+          class="p-button-text p-button-rounded p-button-danger"
+          [disabled]="disabled"
+          (click)="removeRow($index)"
+        >
+          <i class="pi pi-trash"></i>
+        </button>
+      </div>
+    }
+  </div>
   <button
     pButton
     type="button"
@@ -49,4 +65,18 @@
   >
     <i class="pi pi-plus"></i>{{ 'common.addRow' | translate }}
   </button>
+  @if (headerSuggestions) {
+    <datalist [id]="listId">
+      @for (name of commonHeaders; track name) {
+        <option [value]="name"></option>
+      }
+    </datalist>
+    @for (entry of valueSuggestions; track entry[0]) {
+      <datalist [id]="listId + '-' + entry[0]">
+        @for (value of entry[1]; track value) {
+          <option [value]="value"></option>
+        }
+      </datalist>
+    }
+  }
 </div>

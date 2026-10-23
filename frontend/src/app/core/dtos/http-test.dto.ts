@@ -1,3 +1,5 @@
+import { AuthFields, EndpointAuthMode } from './auth.dto';
+
 export interface TryHttpRequestDto {
   method: string;
   url: string;
@@ -5,7 +7,8 @@ export interface TryHttpRequestDto {
   queryParams?: Record<string, string>;
   body?: string | null;
   verifySsl?: boolean;
-  requiresAuth?: boolean;
+  authMode?: EndpointAuthMode;
+  auth?: AuthFields;
   projectId?: string;
   environmentId?: string;
 }

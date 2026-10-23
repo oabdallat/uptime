@@ -9,10 +9,15 @@ Selectable categories (`DataCategory`):
 
 | Category            | Contents                                                                    |
 | ------------------- | --------------------------------------------------------------------------- |
-| `projects`          | Projects, their environments (incl. login/refresh requests) and endpoints   |
+| `projects`          | Projects, their environments (incl. their auth method) and endpoints   |
 | `cron_jobs`         | Schedules and their scope (all / one project / specific endpoints)          |
 | `settings`          | Notification channels, recipients and pause, retention days, default timeout |
 | `email_credentials` | SMTP server settings incl. password + sender address — **only ever exported in an encrypted file** |
+
+The secrets of an environment's or endpoint's auth method (passwords, tokens, API keys, client
+secrets) are exported **only in an encrypted file**; a plain file keeps the rest of the settings, and
+importing it leaves a stored secret untouched (or skips the auth with a warning if there is none).
+A login request is the exception: its free-form headers/body are exported as written.
 
 Never exported: cached access/refresh tokens, runtime state (last check result, last run, last
 notified), check-run history (derived data, pruned by the retention job), and the vault itself

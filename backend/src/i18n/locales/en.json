@@ -28,12 +28,15 @@
     "monitoring_already_enabled": "Monitoring is already enabled on this project.",
     "environment_not_found": "Environment not found on this project.",
     "duplicate_environment_name": "An environment with this name already exists on this project.",
-    "environment_in_use": "This environment is still used by one or more endpoints."
+    "environment_in_use": "This environment is still used by one or more endpoints.",
+    "auth_secret_required": "A secret (password, token, key or client secret) is required for this authentication method."
   },
   "endpoints": {
     "not_found": "Endpoint not found.",
     "already_exists": "An endpoint with this name already exists in this project.",
-    "invalid_expected_response": "The expected response definition is not valid for the selected match mode."
+    "invalid_expected_response": "The expected response definition is not valid for the selected match mode.",
+    "auth_secret_required": "A secret (password, token, key or client secret) is required for this authentication method.",
+    "invalid_auth": "This authentication method can't be used on an endpoint."
   },
   "cron_jobs": {
     "not_found": "Cron job not found.",
@@ -68,5 +71,8 @@
     "in_progress": "Another backup or restore is already running.",
     "newer_schema": "This backup was made by a newer version of Uptime. Update the app to restore it.",
     "migration_failed": "This backup could not be upgraded to the current version. Nothing was changed."
+  },
+  "settings": {
+    "channel_incomplete": "Fill in every field before turning this channel on."
   }
 }

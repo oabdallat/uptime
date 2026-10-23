@@ -1,0 +1,131 @@
+<section class="settings-card">
+  <h2 class="card-title">{{ 'settings.channelsTitle' | translate }}</h2>
+  <span class="field-hint">{{ 'settings.channelsHint' | translate }}</span>
+
+  <ng-content />
+
+  @for (def of definitions; track def.kind) {
+    @let current = saved(def.kind);
+    <div class="action-row">
+      <span class="action-icon"><i class="pi" [class]="def.icon"></i></span>
+      <div class="action-text">
+        <span class="action-title">{{ 'settings.channelNames.' + def.kind | translate }}</span>
+        <span class="field-hint">{{ 'settings.channelHints.' + def.kind | translate }}</span>
+      </div>
+      <p-tag
+        [severity]="current?.enabled ? 'success' : 'secondary'"
+        [value]="
+          (current?.enabled
+            ? 'settings.channelOn'
+            : current?.isConfigured
+              ? 'settings.channelOff'
+              : 'settings.statusNotConfigured'
+          ) | translate
+        "
+      />
+      <button pButton type="button" class="p-button-outlined" (click)="open(def)">
+        {{ (current?.isConfigured ? 'common.edit' : 'settings.channelSetUp') | translate }}
+      </button>
+    </div>
+  }
+</section>
+
+@if (editing(); as def) {
+  <p-dialog
+    [visible]="true"
+    (visibleChange)="close()"
+    [header]="'settings.channelNames.' + def.kind | translate"
+    [modal]="true"
+    [closable]="!isSaving()"
+    [style]="{ width: '36rem' }"
+  >
+    <form [formGroup]="form" (ngSubmit)="save()" class="form-grid">
+      <div class="dialog-group">
+        <span class="field-hint">{{ 'settings.channelSetup.' + def.kind | translate }}</span>
+
+        @for (field of def.fields; track field.name) {
+          <div class="form-field">
+            <label>
+              {{ 'settings.channelFields.' + field.name | translate }}
+              @if (field.optional) {
+                ({{ 'common.optional' | translate }})
+              }
+            </label>
+            <input
+              dir="ltr"
+              pInputText
+              [type]="field.secret ? 'password' : 'text'"
+              [formControlName]="field.name"
+              [placeholder]="
+                isSecretSaved(field)
+                  ? ('settings.channelSecretSaved' | translate)
+                  : (field.placeholder ?? '')
+              "
+              autocomplete="off"
+            />
+          </div>
+        }
+      </div>
+
+      <div class="switch-row">
+        <div class="switch-text">
+          <label class="switch-title" for="channelEnabled">{{
+            'settings.channelEnable' | translate
+          }}</label>
+          <span class="field-hint">{{ 'settings.channelEnableHint' | translate }}</span>
+        </div>
+        <p-toggleswitch formControlName="enabled" inputId="channelEnabled" />
+      </div>
+
+      <div class="dialog-group">
+        <h2 class="card-title">{{ 'settings.channelTestTitle' | translate }}</h2>
+        <span class="field-hint">{{ 'settings.channelTestHint' | translate }}</span>
+        <div>
+          <button
+            pButton
+            type="button"
+            class="p-button-outlined"
+            [loading]="isTesting()"
+            (click)="sendTest()"
+          >
+            {{ 'settings.channelSendTest' | translate }}
+          </button>
+        </div>
+        @if (testResult(); as r) {
+          <p-message [severity]="r.ok ? 'success' : 'error'">
+            {{ r.message }}
+            @if (r.detail) {
+              <span class="field-hint mono">{{ r.detail }}</span>
+            }
+          </p-message>
+        }
+      </div>
+
+      <div class="dialog-actions">
+        @if (saved(def.kind)?.isConfigured) {
+          <button
+            pButton
+            type="button"
+            class="p-button-text p-button-danger"
+            [disabled]="isSaving()"
+            (click)="remove()"
+          >
+            {{ 'settings.channelRemove' | translate }}
+          </button>
+        }
+        <button
+          pButton
+          type="button"
+          class="p-button-text"
+          [disabled]="isSaving()"
+          (click)="close()"
+        >
+          {{ 'common.cancel' | translate }}
+        </button>
+        <button pButton type="submit" [loading]="isSaving()">
+          {{ 'common.save' | translate }}
+        </button>
+      </div>
+    </form>
+  </p-dialog>
+}

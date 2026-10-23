@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import Boolean, ForeignKey, Integer, String, UniqueConstraint, Uuid, and_
 from sqlalchemy.orm import Mapped, declared_attr, mapped_column, relationship
 
+from src.domain.common.auth_holder import AuthHolderMixin
 from src.domain.common.base import Base
 from src.domain.common.base_aggregate import TimestampMixin
 from src.domain.entities.aggregates.endpoint.endpoint import Endpoint
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
     from src.domain.entities.project_monitoring_profile import ProjectMonitoringProfile
 
 
-class ProjectEnvironment(Base, TimestampMixin):
+class ProjectEnvironment(Base, TimestampMixin, AuthHolderMixin):
     @declared_attr.directive
     def __tablename__(cls) -> str:
         return "project_environments"
@@ -39,9 +40,6 @@ class ProjectEnvironment(Base, TimestampMixin):
 
     token_access_field: Mapped[str | None] = mapped_column(String(128), nullable=True)
     token_refresh_field: Mapped[str | None] = mapped_column(String(128), nullable=True)
-
-    cached_access_token_encrypted: Mapped[str | None] = mapped_column(String, nullable=True)
-    cached_refresh_token_encrypted: Mapped[str | None] = mapped_column(String, nullable=True)
 
     token_request: Mapped[Endpoint | None] = relationship(
         Endpoint,
@@ -162,16 +160,6 @@ class ProjectEnvironment(Base, TimestampMixin):
             headers=headers, query_params=query_params, body=body, encrypt=True
         )
         return existing
-
-    def cache_credentials(
-        self, *, access_token_encrypted: str, refresh_token_encrypted: str | None
-    ) -> None:
-        self.cached_access_token_encrypted = access_token_encrypted
-        self.cached_refresh_token_encrypted = refresh_token_encrypted
-
-    def clear_cached_credentials(self) -> None:
-        self.cached_access_token_encrypted = None
-        self.cached_refresh_token_encrypted = None
 
     @property
     def has_token_request(self) -> bool:

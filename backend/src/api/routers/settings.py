@@ -1,17 +1,23 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 from src.api.dependencies import (
     get_app_settings_query,
+    get_send_test_channel_command,
     get_send_test_email_command,
+    get_set_channel_settings_command,
     get_set_email_settings_command,
     get_update_monitoring_settings_command,
     get_update_notification_settings_command,
 )
 from src.application.commands.app_settings import (
+    SendTestChannelCommand,
+    SendTestChannelCommandHandler,
     SendTestEmailCommand,
     SendTestEmailCommandHandler,
+    SetChannelSettingsCommand,
+    SetChannelSettingsCommandHandler,
     SetEmailSettingsCommand,
     SetEmailSettingsCommandHandler,
     UpdateMonitoringSettingsCommand,
@@ -20,15 +26,19 @@ from src.application.commands.app_settings import (
     UpdateNotificationSettingsCommandHandler,
 )
 from src.application.dto.app_settings.requests import (
+    SendTestChannelRequest,
     SendTestEmailRequest,
+    SetChannelRequest,
     SetEmailSettingsRequest,
     UpdateMonitoringSettingsRequest,
     UpdateNotificationSettingsRequest,
 )
 from src.application.dto.app_settings.responses import (
     AppSettingsDTO,
+    ChannelTestResultDTO,
     EmailTestResultDTO,
 )
+from src.application.common.failure import Failure
 from src.application.queries.app_settings import GetAppSettingsQuery, GetAppSettingsQueryHandler
 
 router = APIRouter(prefix="/settings", tags=["settings"])
@@ -106,3 +116,24 @@ async def send_test_email(
             recipient=body.recipient,
         )
     )
+
+
+@router.put("/channels", response_model=AppSettingsDTO)
+async def set_channel_settings(
+    body: SetChannelRequest,
+    handler: Annotated[SetChannelSettingsCommandHandler, Depends(get_set_channel_settings_command)],
+) -> AppSettingsDTO:
+    result = await handler.handle(
+        SetChannelSettingsCommand(kind=body.kind, enabled=body.enabled, fields=body.fields)
+    )
+    if isinstance(result, Failure):
+        raise HTTPException(status_code=result.http_status, detail=result.code)
+    return result
+
+
+@router.post("/channels/test", response_model=ChannelTestResultDTO)
+async def send_test_channel(
+    body: SendTestChannelRequest,
+    handler: Annotated[SendTestChannelCommandHandler, Depends(get_send_test_channel_command)],
+) -> ChannelTestResultDTO:
+    return await handler.handle(SendTestChannelCommand(kind=body.kind, fields=body.fields))

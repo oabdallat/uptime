@@ -2,31 +2,8 @@ from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field, field_validator
 
-from src.application.common.validators import HttpMethod
+from src.application.dto.auth.requests import AuthFields, NoAuthFields
 from src.application.dto.camel_config import CAMEL_CONFIG
-
-
-class RefreshRequestFields(BaseModel):
-    model_config = CAMEL_CONFIG
-
-    method: HttpMethod = "POST"
-    path: str | None = Field(default=None, max_length=2048)
-    headers: dict[str, str] = Field(default_factory=dict)
-    query_params: dict[str, str] = Field(default_factory=dict)
-    body: str | None = Field(default=None, max_length=8192)
-
-
-class TokenRequestFields(BaseModel):
-    model_config = CAMEL_CONFIG
-
-    method: HttpMethod = "POST"
-    path: str | None = Field(default=None, max_length=2048)
-    headers: dict[str, str] = Field(default_factory=dict)
-    query_params: dict[str, str] = Field(default_factory=dict)
-    body: str | None = Field(default=None, max_length=8192)
-    access_field: str | None = Field(default=None, max_length=128)
-    refresh_field: str | None = Field(default=None, max_length=128)
-    refresh_request: RefreshRequestFields | None = None
 
 
 class ProjectEnvironmentFields(BaseModel):
@@ -36,7 +13,7 @@ class ProjectEnvironmentFields(BaseModel):
     base_url: str = Field(..., min_length=1, max_length=2048)
     is_default: bool = False
     sort_order: int = 0
-    token_request: TokenRequestFields | None = None
+    auth: AuthFields = Field(default_factory=NoAuthFields)
 
     @field_validator("base_url")
     @classmethod

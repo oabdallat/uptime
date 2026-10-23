@@ -175,11 +175,7 @@
     "createProject": "Create project",
     "details": "Details",
     "authSection": "Authentication",
-    "requiresLoginHint": "Endpoints marked as authenticated get an access token attached automatically. A 401 triggers a refresh, or a fresh login, behind the scenes.",
-    "authNone": "No login",
-    "authConfigured": "Login configured",
-    "authSetUp": "Set up login",
-    "removeLogin": "Remove login",
+    "authSetUp": "Set up",
     "loginRequest": "Login request",
     "loginRequestHint": "Build it like a Postman request. Values are saved as plain text so you can always see them.",
     "loginPath": "Login endpoint",
@@ -190,7 +186,8 @@
     "refreshRequest": "Refresh request",
     "firstEnvironmentHint": "Add an environment so endpoints have a base URL to resolve against.",
     "responseTitle": "Test response",
-    "refreshPath": "Refresh endpoint"
+    "refreshPath": "Refresh endpoint",
+    "removeAuth": "Remove authentication"
   },
   "endpoints": {
     "emptyTitle": "No endpoints yet",
@@ -220,8 +217,6 @@
     "headers": "Headers",
     "body": "Request Body",
     "bodyPlaceholder": "{\n  \"key\": \"value\"\n}",
-    "requiresAuth": "Authenticated",
-    "requiresAuthHint": "Attaches the project's token (fetched and cached automatically) as an Authorization: Bearer header.",
     "encryptRequestData": "Encrypt request data",
     "encryptRequestDataHint": "Stores this endpoint's headers, query parameters and body encrypted. While a password-protected vault is locked, its checks are skipped instead of run.",
     "verifySsl": "Verify SSL certificate",
@@ -241,7 +236,16 @@
     "httpStatus": "HTTP Status",
     "duration": "Duration",
     "noHistory": "No check history yet.",
-    "noEnvironmentsHint": "This project has no environments yet. Add one under its Monitoring settings first."
+    "noEnvironmentsHint": "This project has no environments yet. Add one under its Monitoring settings first.",
+    "authentication": "Authentication",
+    "authModes": {
+      "inherit": "Use the environment's",
+      "none": "None",
+      "custom": "Custom"
+    },
+    "inheritHint": "Uses the environment's authentication: {{method}}.",
+    "inheritNoneHint": "The environment has no authentication, so requests are sent without credentials.",
+    "authNoneHint": "Requests are sent without credentials, even if the environment has some."
   },
   "cronJobs": {
     "emptyTitle": "No cron jobs yet",
@@ -321,12 +325,10 @@
     "saveMonitoring": "Save Monitoring Settings",
     "notificationsSection": "Notifications",
     "notificationsSubtitle": "Be told when a project goes down. Each project is announced once, then Uptime stays quiet about it for the pause you choose below.",
-    "notificationChannelsTitle": "How to notify you",
+    "notificationChannelsTitle": "On this computer",
     "osNotifications": "Show a Windows notification",
     "osNotificationsHint": "Shown from the Uptime tray icon. If you don't see it, check that Windows notifications and Focus assist allow it.",
-    "emailNotifications": "Send an email",
-    "emailNotificationsHint": "Failures are sent from the SMTP account configured below.",
-    "emailNotificationsNeedsSetup": "Set up the email server below to turn this on.",
+    "emailNotificationsNeedsSetup": "Needs the server and sender address above.",
     "preferencesTitle": "Preferences",
     "themeLabel": "Theme",
     "themeHint": "Choose how Uptime looks.",
@@ -347,10 +349,9 @@
     "saveNotifications": "Save Notification Settings",
     "recipients": "Recipients",
     "recipientsPlaceholder": "Add an email and press Enter",
-    "recipientsHint": "Failure alerts are emailed to these addresses when \"Send an email\" is on.",
+    "recipientsHint": "Failure alerts are emailed to these addresses.",
     "retentionDays": "Keep check-run history for (days)",
     "defaultTimeout": "Default endpoint timeout (seconds)",
-    "configureEmail": "Configure…",
     "emailSection": "Email (SMTP)",
     "emailHint": "Use any email provider that offers SMTP, such as Gmail, Outlook, Amazon SES, SendGrid, Mailgun or Resend.",
     "smtpHost": "SMTP server",
@@ -381,6 +382,61 @@
     },
     "senderEmail": "Sender Email",
     "senderEmailHint": "Use an address you own and have verified with your provider, not just any address on their domain.",
+    "channelsTitle": "Email, chat and push alerts",
+    "channelsHint": "Get the same down alert in the app you already use. Each channel needs a one-time setup, and you can test it before saving.",
+    "channelNames": {
+      "telegram": "Telegram",
+      "slack": "Slack",
+      "discord": "Discord",
+      "matrix": "Matrix",
+      "ntfy": "ntfy"
+    },
+    "channelHints": {
+      "telegram": "Message a chat or group through your own bot.",
+      "slack": "Post to a channel with an incoming webhook.",
+      "discord": "Post to a channel with a webhook.",
+      "matrix": "Send to a room on any Matrix server.",
+      "ntfy": "Push to your phone with ntfy.sh or your own server."
+    },
+    "channelSetup": {
+      "telegram": "Create a bot with @BotFather to get its token, send the bot a message, then use the chat ID of that chat or group.",
+      "slack": "In Slack, create an app, turn on Incoming Webhooks and add one for the channel. Paste its URL here.",
+      "discord": "In your server, open Channel settings, then Integrations, then Webhooks, and create one. Paste its URL here.",
+      "matrix": "Use a bot account on your server. The access token is from that account, and the room ID looks like !abc:example.org (not the #alias).",
+      "ntfy": "Pick a topic name that is hard to guess, then subscribe to it in the ntfy app. Use a token only if the topic is protected."
+    },
+    "channelFields": {
+      "botToken": "Bot token",
+      "chatId": "Chat ID",
+      "webhookUrl": "Webhook URL",
+      "homeserverUrl": "Homeserver URL",
+      "accessToken": "Access token",
+      "roomId": "Room ID",
+      "serverUrl": "Server URL",
+      "topic": "Topic"
+    },
+    "channelOn": "On",
+    "channelOff": "Off",
+    "channelSetUp": "Set up",
+    "channelSecretSaved": "Saved. Leave blank to keep it",
+    "channelEnable": "Send alerts here",
+    "channelEnableHint": "Needs every required field filled in.",
+    "channelTestTitle": "Test your settings",
+    "channelTestHint": "Sends a real message using the values above, so you don't need to save first.",
+    "channelSendTest": "Send test message",
+    "channelTestSuccess": "The test message was sent. Check the channel.",
+    "channelRemove": "Remove",
+    "channelTestError": {
+      "incomplete": "Fill in every required field first.",
+      "timeout": "The service did not respond in time.",
+      "connection_failed": "Could not connect. Check the address and your network.",
+      "tls_failed": "The secure connection failed. The server's certificate was not trusted.",
+      "auth_failed": "The token was rejected. Check it and try again.",
+      "not_found": "Not found. Check the webhook URL, chat ID, room ID or topic.",
+      "rate_limited": "The service is limiting requests. Try again in a moment.",
+      "rejected": "The service rejected the message.",
+      "unknown": "The message could not be sent."
+    },
     "securitySection": "Security",
     "unlockMethodTitle": "How Uptime unlocks",
     "setPasswordAction": "Set password…",
@@ -477,7 +533,9 @@
         "cron_job_invalid": "Cron job \"{{item}}\": its schedule or scope is not valid.",
         "cron_job_project_missing": "Cron job \"{{item}}\": its project doesn't exist here. Import the projects as well.",
         "cron_job_endpoints_missing": "Cron job \"{{item}}\": none of its endpoints exist here. Import the projects as well.",
-        "cron_job_endpoints_partial": "Cron job \"{{item}}\": some of its endpoints don't exist here and were left out."
+        "cron_job_endpoints_partial": "Cron job \"{{item}}\": some of its endpoints don't exist here and were left out.",
+        "environment_auth_invalid": "Environment \"{{item}}\": its authentication was left out because it needs a secret that the file doesn't contain. Export to an encrypted file to include secrets.",
+        "endpoint_auth_invalid": "Endpoint \"{{item}}\": its own authentication was left out because it needs a secret that the file doesn't contain. Export to an encrypted file to include secrets."
       },
       "done": "Done",
       "importAction": "Import…"
@@ -549,5 +607,50 @@
     "empty": "No results",
     "projects": "Projects",
     "endpoints": "Endpoints"
+  },
+  "auth": {
+    "method": "Method",
+    "types": {
+      "none": "No authentication",
+      "basic": "Basic Auth",
+      "bearer": "Bearer Token",
+      "api_key": "API Key",
+      "oauth2": "OAuth 2.0",
+      "login_request": "Login request"
+    },
+    "hints": {
+      "none": "Requests are sent without credentials.",
+      "basic": "Sends the username and password in an Authorization header.",
+      "bearer": "Sends a token in the Authorization header.",
+      "api_key": "Sends a key in a header or a query parameter.",
+      "oauth2": "Gets an access token from an OAuth 2.0 server, caches it and renews it when it expires.",
+      "login_request": "Calls your own login endpoint, takes the token from its response, and renews it with an optional refresh request."
+    },
+    "username": "Username",
+    "password": "Password",
+    "token": "Token",
+    "prefix": "Prefix",
+    "keyName": "Key name",
+    "keyValue": "Key value",
+    "addTo": "Add to",
+    "locations": {
+      "header": "Header",
+      "query": "Query parameter"
+    },
+    "grantType": "Grant type",
+    "grants": {
+      "client_credentials": "Client credentials",
+      "password": "Password"
+    },
+    "clientAuthentication": "Send client credentials",
+    "clientAuthentications": {
+      "body": "In the request body",
+      "basic_header": "As a Basic header"
+    },
+    "tokenUrl": "Token URL",
+    "clientId": "Client ID",
+    "clientSecret": "Client secret",
+    "scope": "Scope",
+    "secretSaved": "Saved. Leave blank to keep it."
   }
 }

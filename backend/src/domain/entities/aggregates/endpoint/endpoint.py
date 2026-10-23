@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Self
+from typing import TYPE_CHECKING, Any, Self
 from uuid import UUID
 
 from sqlalchemy import (
@@ -10,6 +10,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, declared_attr, mapped_column
 
+from src.domain.common.auth_config import InvalidEndpointAuthError
+from src.domain.common.auth_holder import AuthHolderMixin
+from src.domain.enums.auth_type_enum import AuthTypeEnum
+from src.domain.enums.endpoint_auth_mode_enum import EndpointAuthModeEnum
 from src.domain.enums.endpoint_status_enum import EndpointStatusEnum
 from src.domain.enums.endpoint_type_enum import EndpointTypeEnum
 from src.domain.enums.response_match_mode_enum import ResponseMatchModeEnum
@@ -19,8 +23,11 @@ from src.domain.common.base_pk import UUIDPK
 from src.domain.common.encrypted_types import seal, unseal
 from src.domain.common.utc_datetime import UTCDateTime
 
+if TYPE_CHECKING:
+    from src.domain.entities.project_environment import ProjectEnvironment
 
-class Endpoint(UUIDPK, BaseAggregate):
+
+class Endpoint(UUIDPK, AuthHolderMixin, BaseAggregate):
     @declared_attr.directive
     def __tablename__(cls) -> str:
         return "endpoints"
@@ -63,7 +70,12 @@ class Endpoint(UUIDPK, BaseAggregate):
     encrypt_request_data: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
     )
-    requires_auth: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    auth_mode: Mapped[EndpointAuthModeEnum] = mapped_column(
+        SAEnum(EndpointAuthModeEnum, native_enum=False),
+        nullable=False,
+        default=EndpointAuthModeEnum.INHERIT,
+        server_default=EndpointAuthModeEnum.INHERIT.name,
+    )
     timeout_seconds: Mapped[float] = mapped_column(Float, nullable=False, default=30.0)
     verify_ssl: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=true()
@@ -107,7 +119,9 @@ class Endpoint(UUIDPK, BaseAggregate):
         disabled_query_params: dict[str, str] | None = None,
         body: Any | None = None,
         encrypt_request_data: bool = False,
-        requires_auth: bool = False,
+        auth_mode: EndpointAuthModeEnum = EndpointAuthModeEnum.INHERIT,
+        auth_type: AuthTypeEnum = AuthTypeEnum.NONE,
+        auth_config: dict[str, Any] | None = None,
         timeout_seconds: float = 30.0,
         verify_ssl: bool = True,
         expected_status: int = 200,
@@ -120,7 +134,8 @@ class Endpoint(UUIDPK, BaseAggregate):
             name=name,
             method=method.upper(),
             path=path,
-            requires_auth=requires_auth,
+            auth_mode=EndpointAuthModeEnum.INHERIT,
+            auth_type=AuthTypeEnum.NONE,
             timeout_seconds=timeout_seconds,
             verify_ssl=verify_ssl,
             expected_status=expected_status,
@@ -137,6 +152,7 @@ class Endpoint(UUIDPK, BaseAggregate):
             disabled_headers=disabled_headers,
             disabled_query_params=disabled_query_params,
         )
+        endpoint.configure_auth(auth_mode, auth_type, auth_config)
         return endpoint
 
     @classmethod
@@ -159,7 +175,8 @@ class Endpoint(UUIDPK, BaseAggregate):
             name=f"{type.value.capitalize()} request",
             method=method.upper(),
             path=path,
-            requires_auth=False,
+            auth_mode=EndpointAuthModeEnum.NONE,
+            auth_type=AuthTypeEnum.NONE,
             is_active=False,
             status=EndpointStatusEnum.UNKNOWN,
         )
@@ -223,7 +240,9 @@ class Endpoint(UUIDPK, BaseAggregate):
         query_params: dict[str, str] | None,
         body: Any | None,
         encrypt_request_data: bool,
-        requires_auth: bool,
+        auth_mode: EndpointAuthModeEnum,
+        auth_type: AuthTypeEnum,
+        auth_config: dict[str, Any] | None,
         timeout_seconds: float,
         verify_ssl: bool,
         expected_status: int,
@@ -243,12 +262,32 @@ class Endpoint(UUIDPK, BaseAggregate):
             disabled_headers=disabled_headers,
             disabled_query_params=disabled_query_params,
         )
-        self.requires_auth = requires_auth
+        self.configure_auth(auth_mode, auth_type, auth_config)
         self.timeout_seconds = timeout_seconds
         self.verify_ssl = verify_ssl
         self.expected_status = expected_status
         self.match_mode = match_mode
         self.expected_response = expected_response
+
+    def configure_auth(
+        self,
+        mode: EndpointAuthModeEnum,
+        auth_type: AuthTypeEnum = AuthTypeEnum.NONE,
+        config: dict[str, Any] | None = None,
+    ) -> None:
+        if mode is EndpointAuthModeEnum.CUSTOM:
+            if auth_type in (AuthTypeEnum.NONE, AuthTypeEnum.LOGIN_REQUEST):
+                raise InvalidEndpointAuthError(f"'{auth_type.value}' cannot be a custom endpoint auth")
+            self.set_auth(auth_type, config or {})
+        else:
+            self.set_auth(AuthTypeEnum.NONE, {})
+        self.auth_mode = mode
+
+    def auth_source(self, environment: ProjectEnvironment) -> ProjectEnvironment | Endpoint | None:
+        if self.auth_mode is EndpointAuthModeEnum.NONE:
+            return None
+        source = self if self.auth_mode is EndpointAuthModeEnum.CUSTOM else environment
+        return source if source.auth_type is not AuthTypeEnum.NONE else None
 
     def activate(self) -> None:
         self.is_active = True

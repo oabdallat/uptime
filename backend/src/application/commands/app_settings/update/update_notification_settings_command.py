@@ -2,12 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from src.application.common.app_configurations import (
-    EmailProviderSettings,
-    MonitoringSettings,
-    NotificationSettings,
-)
-from src.application.common.app_settings_mapping import to_app_settings_dto
+from src.application.common.app_configurations import NotificationSettings
+from src.application.common.app_settings_mapping import load_app_settings_dto
 from src.application.dto.app_settings.responses import AppSettingsDTO
 from src.application.interfaces.i_app_configuration_service import IAppConfigurationService
 
@@ -32,7 +28,4 @@ class UpdateNotificationSettingsCommandHandler:
             renotify_after_hours=command.renotify_after_hours,
         )
         await self._app_configurations.save_settings(notifications)
-
-        monitoring = await self._app_configurations.get_settings(MonitoringSettings)
-        email = await self._app_configurations.get_settings(EmailProviderSettings)
-        return to_app_settings_dto(monitoring, notifications, email)
+        return await load_app_settings_dto(self._app_configurations)

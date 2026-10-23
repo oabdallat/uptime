@@ -7,8 +7,8 @@ from src.application.common.constants.path import LOGS_DIR
 
 
 class LoggingConfig(BaseSettings):
-    level: str = Field(default="INFO")
-    max_size: str = Field(default="200 MB")
+    level: str = Field(default="WARNING")
+    max_size: str = Field(default="5 MB")
     backup_count: int = Field(default=5, ge=1)
     log_to_console: bool = Field(default=False)
     diagnose: bool = Field(default=False)

@@ -16,6 +16,7 @@ import { ValidationMessageComponent } from '../../../core/components/validation-
 import { AppSettingsDto, SmtpSecurity } from '../../../core/dtos/settings.dto';
 import { SettingsService } from '../../../core/services/settings.service';
 import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
+import { NotificationChannelsComponent } from './channels/notification-channels.component';
 import { validateOnSubmit, showValidation } from '../../../core/utils/form-validation.util';
 
 interface TestOutcome {
@@ -40,6 +41,7 @@ interface TestOutcome {
     SelectModule,
     TagModule,
     ValidationMessageComponent,
+    NotificationChannelsComponent,
   ],
   templateUrl: './notifications.component.html',
 })
@@ -53,8 +55,6 @@ export class NotificationsComponent implements OnInit, HasUnsavedChanges {
   ) {
     this.form = this._fb.group({
       osEnabled: [true],
-      emailEnabled: [false],
-      emailRecipients: [[] as string[]],
       renotifyAfterHours: [24, [Validators.required, Validators.min(1), Validators.max(720)]],
     });
     this.emailForm = this._fb.group({
@@ -64,6 +64,8 @@ export class NotificationsComponent implements OnInit, HasUnsavedChanges {
       smtpUsername: [''],
       smtpPassword: [''],
       senderEmail: ['', Validators.email],
+      emailEnabled: [false],
+      emailRecipients: [[] as string[]],
       testRecipient: ['', Validators.email], // only used by the test button, never saved
     });
   }
@@ -128,14 +130,11 @@ export class NotificationsComponent implements OnInit, HasUnsavedChanges {
         this.form.reset(
           {
             osEnabled: s.osEnabled,
-            emailEnabled: s.emailEnabled,
-            emailRecipients: s.emailRecipients,
             renotifyAfterHours: s.renotifyAfterHours,
           },
           { emitEvent: false },
         );
         this._resetEmailForm(s);
-        this._syncEmailAvailability();
         this.isDirty.set(false);
         this.isLoading.set(false);
       },
@@ -165,10 +164,19 @@ export class NotificationsComponent implements OnInit, HasUnsavedChanges {
         smtpPassword: raw.smtpPassword || null,
         senderEmail: raw.senderEmail?.trim() || null,
       })
+      .pipe(
+        switchMap((s) =>
+          this._settingsService.updateNotifications({
+            osEnabled: s.osEnabled,
+            emailEnabled: raw.emailEnabled && s.isEmailConfigured,
+            emailRecipients: raw.emailRecipients,
+            renotifyAfterHours: s.renotifyAfterHours,
+          }),
+        ),
+      )
       .subscribe({
         next: (s) => {
           this.settings.set(s);
-          this._syncEmailAvailability();
           this.emailForm.patchValue({ smtpPassword: '' });
           this._messageService.add({
             severity: 'success',
@@ -187,13 +195,12 @@ export class NotificationsComponent implements OnInit, HasUnsavedChanges {
     if (!validateOnSubmit(this.form)) return;
     this.isSaving.set(true);
     const raw = this.form.getRawValue();
+    const saved = this.settings();
     this._settingsService
       .updateNotifications({
         osEnabled: raw.osEnabled,
-        emailEnabled: this.settings()?.isEmailConfigured
-          ? raw.emailEnabled
-          : (this.settings()?.emailEnabled ?? false),
-        emailRecipients: raw.emailRecipients,
+        emailEnabled: saved?.emailEnabled ?? false,
+        emailRecipients: saved?.emailRecipients ?? [],
         renotifyAfterHours: raw.renotifyAfterHours,
       })
       .subscribe({
@@ -273,22 +280,12 @@ export class NotificationsComponent implements OnInit, HasUnsavedChanges {
         smtpUsername: s.smtpUsername ?? '',
         smtpPassword: '',
         senderEmail: s.senderEmail ?? '',
+        emailEnabled: s.emailEnabled,
+        emailRecipients: [...s.emailRecipients],
         testRecipient: s.emailRecipients[0] ?? s.senderEmail ?? '',
       },
       { emitEvent: false },
     );
-  }
-  // #endregion
-  // #region Private
-  private _syncEmailAvailability(): void {
-    const control = this.form.get('emailEnabled');
-    if (!control) return;
-    if (this.settings()?.isEmailConfigured) {
-      control.enable({ emitEvent: false });
-    } else {
-      control.setValue(false, { emitEvent: false });
-      control.disable({ emitEvent: false });
-    }
   }
   // #endregion
 }

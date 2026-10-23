@@ -2,7 +2,7 @@
   "app": {
     "name": "Uptime",
     "short_name": "Uptime",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "default_language_code": "en",
     "description": "A personal control panel for your projects: scheduled health checks, dev tooling, and more",
     "environment": "development"
@@ -16,9 +16,7 @@
       "http://127.0.0.1:47292",
       "http://localhost:47292"
     ],
-    "allowed_headers": [
-      "*"
-    ],
+    "allowed_headers": ["*"],
     "allowed_credentials": true,
     "enable_cors": true,
     "enable_rate_limiting": false,
@@ -32,10 +30,10 @@
     "pool_pre_ping": true
   },
   "logging": {
-    "level": "DEBUG",
+    "level": "WARNING",
     "max_size": "10 MB",
     "backup_count": 5,
-    "log_to_console": true,
+    "log_to_console": false,
     "diagnose": false,
     "console_format": "<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>",
     "file_format": "{time:YYYY-MM-DD HH:mm:ss} | {level: <8} | {name}:{function}:{line} - {message}",

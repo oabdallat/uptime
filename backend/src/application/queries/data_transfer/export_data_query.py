@@ -56,7 +56,13 @@ class ExportDataQueryHandler:
             endpoints_by_project: dict[UUID, list[Endpoint]] = defaultdict(list)
             for endpoint in await self._repo.list_endpoints():
                 endpoints_by_project[endpoint.project_id].append(endpoint)
-            payload.projects = [to_exported_project(p, endpoints_by_project[p.id]) for p in projects]
+
+            payload.projects = [
+                to_exported_project(
+                    p, endpoints_by_project[p.id], include_secrets=query.password is not None
+                )
+                for p in projects
+            ]
 
         if DataCategory.CRON_JOBS in query.categories:
             payload.cron_jobs = [to_exported_cron_job(c) for c in await self._repo.list_cron_jobs()]

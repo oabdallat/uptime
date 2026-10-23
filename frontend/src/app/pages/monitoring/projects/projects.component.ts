@@ -14,6 +14,7 @@ import { RowActivateDirective } from '../../../core/directives/row-activate.dire
 import { TooltipLabelDirective } from '../../../core/directives/tooltip-label.directive';
 import { ValidationMessageComponent } from '../../../core/components/validation-message/validation-message.component';
 import { HTTP_URL_PATTERN, DEFAULT_PAGE_SIZE } from '../../../core/constants/app.constants';
+import { AuthType } from '../../../core/dtos/auth.dto';
 import { ProjectListItemDto } from '../../../core/dtos/project.dto';
 import { ProjectService } from '../../../core/services/project.service';
 import { validateOnSubmit } from '../../../core/utils/form-validation.util';
@@ -128,6 +129,7 @@ export class ProjectsComponent implements OnInit {
               baseUrl: raw.baseUrl!.trim(),
               isDefault: true,
               sortOrder: 0,
+              auth: { type: AuthType.None },
             },
           ],
         },

@@ -3,6 +3,16 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from src.application.common.failure import Failure
+from src.application.dto.auth.requests import (
+    AuthFields,
+    LoginRequestAuthFields,
+    NoAuthFields,
+    auth_config_of,
+)
+from src.domain.common.auth_config import MissingAuthSecretError
+from src.i18n.keys import Keys
+
 if TYPE_CHECKING:
     from src.domain.entities.project_environment import ProjectEnvironment
 
@@ -13,28 +23,7 @@ class EnvironmentInput:
     base_url: str
     is_default: bool = False
     sort_order: int = 0
-    token_request: TokenRequestInput | None = None
-
-
-@dataclass(frozen=True)
-class TokenRequestInput:
-    method: str = "POST"
-    path: str | None = None
-    headers: dict[str, str] = field(default_factory=dict)
-    query_params: dict[str, str] = field(default_factory=dict)
-    body: str | None = None
-    access_field: str | None = None
-    refresh_field: str | None = None
-    refresh_request: "RefreshRequestInput | None" = None
-
-
-@dataclass(frozen=True)
-class RefreshRequestInput:
-    method: str = "POST"
-    path: str | None = None
-    headers: dict[str, str] = field(default_factory=dict)
-    query_params: dict[str, str] = field(default_factory=dict)
-    body: str | None = None
+    auth: AuthFields = field(default_factory=NoAuthFields)
 
 
 @dataclass(frozen=True)
@@ -42,23 +31,32 @@ class MonitoringInput:
     environments: tuple[EnvironmentInput, ...] = field(default_factory=tuple)
 
 
-def apply_token_request(environment: "ProjectEnvironment", token_request: TokenRequestInput | None) -> None:
-    if token_request is not None and token_request.path:
-        environment.set_token_request(
-            method=token_request.method, path=token_request.path,
-            headers=token_request.headers, query_params=token_request.query_params,
-            body=token_request.body, access_field=token_request.access_field,
-            refresh_field=token_request.refresh_field,
-        )
-    else:
-        environment.clear_token_request()
+def apply_auth(environment: "ProjectEnvironment", auth: AuthFields) -> Failure | None:
+    try:
+        if isinstance(auth, LoginRequestAuthFields):
+            environment.set_auth(auth.type, {})
+            _apply_login_request(environment, auth)
+        else:
+            environment.set_auth(auth.type, auth_config_of(auth))
+            environment.clear_token_request()
+            environment.clear_refresh_request()
+    except MissingAuthSecretError:
+        return Failure(Keys.project.auth_secret_required)
+    return None
 
-    refresh_request = token_request.refresh_request if token_request is not None else None
-    if refresh_request is not None and refresh_request.path:
+
+def _apply_login_request(environment: "ProjectEnvironment", auth: LoginRequestAuthFields) -> None:
+    login = auth.token_request
+    environment.set_token_request(
+        method=login.method, path=login.path or "",
+        headers=login.headers, query_params=login.query_params, body=login.body,
+        access_field=login.access_field, refresh_field=login.refresh_field,
+    )
+    refresh = login.refresh_request
+    if refresh is not None and refresh.path:
         environment.set_refresh_request(
-            method=refresh_request.method, path=refresh_request.path,
-            headers=refresh_request.headers, query_params=refresh_request.query_params,
-            body=refresh_request.body,
+            method=refresh.method, path=refresh.path,
+            headers=refresh.headers, query_params=refresh.query_params, body=refresh.body,
         )
     else:
         environment.clear_refresh_request()

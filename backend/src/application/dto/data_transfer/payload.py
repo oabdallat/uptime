@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from pydantic.alias_generators import to_camel
 
 from src.application.common.response_matching import check_json_schema
+from src.application.dto.auth.requests import ENDPOINT_AUTH_TYPES, AuthFields, NoAuthFields
 from src.application.common.validators import EmailAddress, HttpMethod, check_min_interval
 from src.application.common.app_configurations.email_provider_settings import (
     DEFAULT_SMTP_PORT,
@@ -16,6 +17,7 @@ from src.application.common.app_configurations.email_provider_settings import (
 )
 from src.application.common.app_configurations.notification_settings import DEFAULT_RENOTIFY_AFTER_HOURS
 from src.domain.enums.cron_job_scope_enum import CronJobScopeEnum
+from src.domain.enums.endpoint_auth_mode_enum import EndpointAuthModeEnum
 from src.domain.enums.response_match_mode_enum import ResponseMatchModeEnum
 from src.domain.enums.trigger_type_enum import TriggerTypeEnum
 
@@ -37,29 +39,6 @@ class DataCategory(str, Enum):
 
 # region Projects
 
-class ExportedRefreshRequest(BaseModel):
-    model_config = _STRICT
-
-    method: HttpMethod = "POST"
-    path: str = Field(..., min_length=1, max_length=2048)
-    headers: dict[str, str] = Field(default_factory=dict, max_length=MAX_MAP_ENTRIES)
-    query_params: dict[str, str] = Field(default_factory=dict, max_length=MAX_MAP_ENTRIES)
-    body: str | None = Field(default=None, max_length=8192)
-
-
-class ExportedTokenRequest(BaseModel):
-    model_config = _STRICT
-
-    method: HttpMethod = "POST"
-    path: str = Field(..., min_length=1, max_length=2048)
-    headers: dict[str, str] = Field(default_factory=dict, max_length=MAX_MAP_ENTRIES)
-    query_params: dict[str, str] = Field(default_factory=dict, max_length=MAX_MAP_ENTRIES)
-    body: str | None = Field(default=None, max_length=8192)
-    access_field: str | None = Field(default=None, max_length=128)
-    refresh_field: str | None = Field(default=None, max_length=128)
-    refresh_request: ExportedRefreshRequest | None = None
-
-
 class ExportedEnvironment(BaseModel):
     model_config = _STRICT
 
@@ -67,7 +46,18 @@ class ExportedEnvironment(BaseModel):
     base_url: str = Field(..., min_length=1, max_length=2048)
     is_default: bool = False
     sort_order: int = Field(default=0, ge=0, le=10_000)
-    token_request: ExportedTokenRequest | None = None
+    auth: AuthFields = Field(default_factory=NoAuthFields)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _upgrade_legacy_token_request(cls, data: Any) -> Any:
+        # Files written before auth methods existed carried a bare login request.
+        if isinstance(data, dict) and "auth" not in data:
+            legacy = data.get("tokenRequest", data.get("token_request"))
+            data = {k: v for k, v in data.items() if k not in ("tokenRequest", "token_request")}
+            if legacy is not None:
+                data["auth"] = {"type": "login_request", "tokenRequest": legacy}
+        return data
 
     @field_validator("base_url")
     @classmethod
@@ -92,7 +82,8 @@ class ExportedEndpoint(BaseModel):
     disabled_query_params: dict[str, str] = Field(default_factory=dict, max_length=MAX_MAP_ENTRIES)
     body: Any | None = None
     encrypt_request_data: bool = False
-    requires_auth: bool = False
+    auth_mode: EndpointAuthModeEnum = EndpointAuthModeEnum.INHERIT
+    auth: AuthFields | None = None
     timeout_seconds: float = Field(default=30.0, gt=0, le=300)
     verify_ssl: bool = True
     expected_status: int = Field(default=200, ge=100, le=599)
@@ -100,8 +91,22 @@ class ExportedEndpoint(BaseModel):
     expected_response: Any | None = None
     is_active: bool = True
 
+    @model_validator(mode="before")
+    @classmethod
+    def _upgrade_legacy_requires_auth(cls, data: Any) -> Any:
+        if isinstance(data, dict) and "authMode" not in data and "auth_mode" not in data:
+            legacy = data.get("requiresAuth", data.get("requires_auth"))
+            data = {k: v for k, v in data.items() if k not in ("requiresAuth", "requires_auth")}
+            if legacy is not None:
+                data["authMode"] = "inherit" if legacy else "none"
+        return data
+
     @model_validator(mode="after")
     def _check_expected_response(self) -> ExportedEndpoint:
+        if self.auth_mode is not EndpointAuthModeEnum.CUSTOM:
+            self.auth = None
+        elif self.auth is None or self.auth.type not in ENDPOINT_AUTH_TYPES:
+            raise ValueError("auth with an endpoint-level method is required when auth_mode is custom")
         if self.match_mode != ResponseMatchModeEnum.STATUS_ONLY and self.expected_response is None:
             raise ValueError("expected_response is required unless match_mode is status_only")
         if self.match_mode == ResponseMatchModeEnum.JSON_SCHEMA:

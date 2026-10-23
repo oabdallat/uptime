@@ -4,7 +4,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from src.api.dependencies import get_email_test_service
+from src.api.dependencies import get_channel_sender, get_email_test_service
+from src.application.common.app_configurations import ChannelSettings, TelegramSettings
+from src.application.interfaces.i_channel_sender import ChannelSendResult, IChannelSender
 from src.application.common.app_configurations.email_provider_settings import EmailProviderSettings
 from src.application.interfaces.i_email_test_service import EmailTestResult, IEmailTestService
 
@@ -245,3 +247,147 @@ def test_send_test_email_validates_input(
     assert fake_email_test.calls == []
 
 # endregion Test email
+
+
+# region Chat and push channels
+
+_TELEGRAM_TOKEN = "123456:" + "A" * 30
+
+
+def _channel(settings: dict, kind: str) -> dict:
+    return next(c for c in settings["channels"] if c["kind"] == kind)
+
+
+def _save_channel(client: TestClient, headers: dict, kind: str, enabled: bool, fields: dict):
+    return client.put(
+        "/api/v1/settings/channels", json={"kind": kind, "enabled": enabled, "fields": fields}, headers=headers
+    )
+
+
+def test_every_channel_is_listed_and_off_by_default(client: TestClient, launch_headers: dict):
+    body = client.get("/api/v1/settings", headers=launch_headers).json()
+
+    assert [c["kind"] for c in body["channels"]] == ["telegram", "slack", "discord", "matrix", "ntfy"]
+    assert not any(c["enabled"] or c["isConfigured"] for c in body["channels"])
+    assert _channel(body, "ntfy")["fields"]["serverUrl"] == "https://ntfy.sh"
+
+
+def test_channel_secrets_are_never_returned_and_can_be_kept_or_cleared(
+    client: TestClient, launch_headers: dict
+):
+    fields = {"botToken": _TELEGRAM_TOKEN, "chatId": "-100123"}
+    saved = _save_channel(client, launch_headers, "telegram", True, fields)
+
+    assert saved.status_code == 200
+    telegram = _channel(saved.json(), "telegram")
+    assert telegram["enabled"] and telegram["isConfigured"]
+    assert telegram["fields"] == {"chatId": "-100123"}
+    assert telegram["secretsSet"] == ["botToken"]
+    assert _TELEGRAM_TOKEN not in saved.text
+
+    kept = _save_channel(client, launch_headers, "telegram", True, {"chatId": "42"}).json()
+    assert _channel(kept, "telegram")["secretsSet"] == ["botToken"]
+    assert _channel(kept, "telegram")["fields"] == {"chatId": "42"}
+
+    cleared = _save_channel(client, launch_headers, "telegram", False, {"botToken": "", "chatId": "42"}).json()
+    assert _channel(cleared, "telegram")["secretsSet"] == []
+    assert not _channel(cleared, "telegram")["isConfigured"]
+
+
+def test_a_channel_cannot_be_enabled_until_it_is_complete(client: TestClient, launch_headers: dict):
+    response = _save_channel(client, launch_headers, "matrix", True, {"homeserverUrl": "https://matrix.test"})
+
+    assert response.status_code == 400
+    assert response.json()["message_code"] == "settings.channel_incomplete"
+
+
+def test_saving_one_channel_leaves_the_others_alone(client: TestClient, launch_headers: dict):
+    _save_channel(client, launch_headers, "slack", True, {"webhookUrl": "https://hooks.slack.test/T/B/x"})
+    body = _save_channel(client, launch_headers, "ntfy", True, {"serverUrl": "https://ntfy.sh", "topic": "up"}).json()
+
+    assert _channel(body, "slack")["enabled"] and _channel(body, "ntfy")["enabled"]
+    assert not _channel(body, "discord")["enabled"]
+
+
+@pytest.mark.parametrize(
+    ("kind", "fields"),
+    [
+        ("slack", {"webhookUrl": "http://hooks.slack.test/x"}),  # webhooks must be https
+        ("discord", {"webhookUrl": "not a url"}),
+        ("telegram", {"botToken": "nope", "chatId": "1"}),
+        ("telegram", {"botToken": _TELEGRAM_TOKEN, "chatId": "two words"}),
+        ("matrix", {"homeserverUrl": "ftp://matrix.test", "roomId": "!a:b"}),
+        ("matrix", {"homeserverUrl": "https://matrix.test", "roomId": "#alias:matrix.test"}),
+        ("ntfy", {"serverUrl": "https://ntfy.sh", "topic": "bad topic!"}),
+        ("ntfy", {"serverUrl": "https://user:pw@ntfy.sh", "topic": "ok"}),
+        ("slack", {"unknown": "x"}),
+        ("slack", {"webhookUrl": "https://h.test/" + "x" * 3000}),
+    ],
+)
+def test_invalid_channel_fields_return_422(client: TestClient, launch_headers: dict, kind: str, fields: dict):
+    assert _save_channel(client, launch_headers, kind, False, fields).status_code == 422
+
+
+def test_matrix_accepts_room_ids_with_and_without_a_server_part(client: TestClient, launch_headers: dict):
+    for room_id in ("!Qgx8auikGm5zstXa9_tdepkUJ9iBKLtvL1uNuCMXPzI", "!abc:matrix.org"):
+        fields = {"homeserverUrl": "https://matrix.org", "accessToken": "syt_x", "roomId": room_id}
+        assert _save_channel(client, launch_headers, "matrix", True, fields).status_code == 200
+
+
+def test_unknown_channel_kind_returns_422(client: TestClient, launch_headers: dict):
+    assert _save_channel(client, launch_headers, "sms", False, {}).status_code == 422
+
+
+class _FakeChannelSender(IChannelSender):
+    def __init__(self) -> None:
+        self.result = ChannelSendResult()
+        self.calls: list[ChannelSettings] = []
+
+    async def send(self, settings: ChannelSettings, title: str, body: str) -> ChannelSendResult:
+        self.calls.append(settings)
+        return self.result
+
+
+@pytest.fixture
+def fake_sender(client: TestClient):
+    app = cast(FastAPI, client.app)
+    fake = _FakeChannelSender()
+    app.dependency_overrides[get_channel_sender] = lambda: fake
+    yield fake
+    app.dependency_overrides.pop(get_channel_sender, None)
+
+
+def test_channel_test_uses_the_unsaved_values_and_falls_back_to_the_stored_secret(
+    client: TestClient, launch_headers: dict, fake_sender: _FakeChannelSender
+):
+    _save_channel(client, launch_headers, "telegram", True, {"botToken": _TELEGRAM_TOKEN, "chatId": "1"})
+
+    response = client.post(
+        "/api/v1/settings/channels/test",
+        json={"kind": "telegram", "fields": {"chatId": "99"}},
+        headers=launch_headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"success": True, "errorCode": None, "detail": None}
+    tested = cast(TelegramSettings, fake_sender.calls[0])
+    assert (tested.bot_token, tested.chat_id) == (_TELEGRAM_TOKEN, "99")
+    stored = client.get("/api/v1/settings", headers=launch_headers).json()
+    assert _channel(stored, "telegram")["fields"] == {"chatId": "1"}  # the test saved nothing
+
+
+def test_channel_test_reports_the_failure(
+    client: TestClient, launch_headers: dict, fake_sender: _FakeChannelSender
+):
+    fake_sender.result = ChannelSendResult(error_code="auth_failed", detail="HTTP 401")
+
+    response = client.post(
+        "/api/v1/settings/channels/test",
+        json={"kind": "slack", "fields": {"webhookUrl": "https://hooks.slack.test/T/B/x"}},
+        headers=launch_headers,
+    )
+
+    assert response.json() == {"success": False, "errorCode": "auth_failed", "detail": "HTTP 401"}
+
+
+# endregion Chat and push channels

@@ -1,3 +1,5 @@
+import { AuthDto, AuthFields, AuthType, EndpointAuthMode } from './auth.dto';
+
 export enum ResponseMatchMode {
   StatusOnly = 'status_only',
   JsonShape = 'json_shape',
@@ -21,7 +23,8 @@ export interface EndpointListItemDto {
   readonly path: string;
   readonly expectedStatus: number;
   readonly matchMode: ResponseMatchMode;
-  readonly requiresAuth: boolean;
+  readonly authMode: EndpointAuthMode;
+  readonly authType: AuthType | null;
   readonly encryptRequestData: boolean;
   readonly isActive: boolean;
   readonly status: EndpointStatus;
@@ -43,7 +46,8 @@ export interface EndpointDetailsDto {
   readonly disabledQueryParams: Record<string, string>;
   readonly body: unknown;
   readonly encryptRequestData: boolean;
-  readonly requiresAuth: boolean;
+  readonly authMode: EndpointAuthMode;
+  readonly auth: AuthDto | null;
   readonly timeoutSeconds: number;
   readonly verifySsl: boolean;
   readonly expectedStatus: number;
@@ -70,7 +74,8 @@ export interface CreateEndpointDto {
   disabledQueryParams?: Record<string, string>;
   body?: unknown;
   encryptRequestData?: boolean;
-  requiresAuth?: boolean;
+  authMode?: EndpointAuthMode;
+  auth?: AuthFields;
   timeoutSeconds?: number;
   verifySsl?: boolean;
   expectedStatus?: number;
@@ -88,7 +93,8 @@ export interface UpdateEndpointDto {
   disabledQueryParams?: Record<string, string>;
   body?: unknown;
   encryptRequestData?: boolean;
-  requiresAuth?: boolean;
+  authMode?: EndpointAuthMode;
+  auth?: AuthFields;
   timeoutSeconds?: number;
   verifySsl?: boolean;
   expectedStatus?: number;

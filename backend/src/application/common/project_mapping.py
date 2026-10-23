@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from src.application.common.auth_mapping import to_auth_dto
 from src.application.dto.project.responses import (
     ProjectDetailsDTO,
     ProjectEnvironmentDTO,
@@ -12,25 +13,10 @@ from src.domain.entities.project_monitoring_profile import ProjectMonitoringProf
 
 
 def to_project_environment_dto(environment: ProjectEnvironment) -> ProjectEnvironmentDTO:
-    login, refresh = environment.token_request, environment.refresh_request
     return ProjectEnvironmentDTO(
         id=environment.id, name=environment.name, base_url=environment.base_url,
         is_default=environment.is_default, sort_order=environment.sort_order,
-        has_token_request=environment.has_token_request,
-        token_request_method=login.method if login else None,
-        token_request_path=login.path if login else None,
-        token_request_headers=login.headers if login else {},
-        token_request_query_params=login.query_params if login else {},
-        token_request_body=login.body if login else None,
-        token_access_field=environment.token_access_field,
-        token_refresh_field=environment.token_refresh_field,
-        has_refresh_request=environment.has_refresh_request,
-        refresh_request_method=refresh.method if refresh else None,
-        refresh_request_path=refresh.path if refresh else None,
-        refresh_request_headers=refresh.headers if refresh else {},
-        refresh_request_query_params=refresh.query_params if refresh else {},
-        refresh_request_body=refresh.body if refresh else None,
-        has_cached_token=environment.cached_access_token_encrypted is not None,
+        auth=to_auth_dto(environment),
     )
 
 

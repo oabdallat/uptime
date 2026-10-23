@@ -3,7 +3,7 @@ from contextlib import closing
 from pathlib import Path
 
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import Engine, create_engine
 
 from src.application.common.backup import backup_codec
 from src.application.common.backup.backup_codec import FILE_EXTENSION, BackupCodec, BackupCounts, BackupInfo
@@ -341,3 +341,94 @@ def test_column_order_does_not_change_the_schema_signature():
     assert signature("CREATE TABLE t (a INTEGER NOT NULL, b TEXT)") != signature(
         "CREATE TABLE t (a INTEGER NOT NULL, b TEXT, c TEXT)"
     )
+
+
+# region Auth methods migration
+
+def _database_before_auth_methods() -> tuple[sqlite3.Connection, Engine]:
+    from alembic import command
+    from sqlalchemy.pool import StaticPool
+
+    migrator = get_migrator()
+    raw = sqlite3.connect(":memory:")
+    engine = create_engine("sqlite://", creator=lambda: raw, poolclass=StaticPool)
+    with engine.begin() as connection:
+        migrator._run(connection, lambda config: command.upgrade(config, "0fd239868640"))
+    raw.executescript(
+        """
+        INSERT INTO projects (id, name, is_active) VALUES ('p1', 'P', 1);
+        INSERT INTO project_monitoring_profiles (id, project_id) VALUES ('m1', 'p1');
+        INSERT INTO project_environments (id, monitoring_profile_id, name, base_url, is_default, sort_order)
+            VALUES ('e-login', 'm1', 'With login', 'https://a.example.com', 1, 0),
+                   ('e-plain', 'm1', 'Plain', 'https://b.example.com', 0, 1);
+        """
+    )
+    columns = (
+        "(id, project_id, environment_id, name, method, path, headers, query_params, requires_auth,"
+        " timeout_seconds, expected_status, match_mode, is_active, status, type)"
+    )
+    rows = [
+        ("a", "e-login", "A", "/a", 1, "MONITOR"),
+        ("b", "e-login", "B", "/b", 0, "MONITOR"),
+        ("t", "e-login", "Token request", "/oauth/token", 0, "TOKEN"),
+    ]
+    for id_, environment_id, name, path, requires_auth, type_ in rows:
+        raw.execute(
+            f"INSERT INTO endpoints {columns} VALUES (?, 'p1', ?, ?, 'GET', ?, '{{}}', '{{}}', ?, 30, 200,"
+            " 'STATUS_ONLY', 1, 'UNKNOWN', ?)",
+            (id_, environment_id, name, path, requires_auth, type_),
+        )
+    # Rows that point at an endpoint: rebuilding the table would violate their foreign keys.
+    raw.execute(
+        "INSERT INTO check_runs (id, started_at, total_count, healthy_count, corrupted_count,"
+        " unreachable_count, skipped_locked_count) VALUES ('r1', '2026-01-01', 1, 1, 0, 0, 0)"
+    )
+    raw.execute(
+        "INSERT INTO endpoint_check_results (id, check_run_id, endpoint_id, status)"
+        " VALUES ('x1', 'r1', 'a', 'HEALTHY')"
+    )
+    raw.commit()
+    return raw, engine
+
+
+def _assert_auth_methods_applied(db_bytes: bytes) -> None:
+    with closing(sqlite3.connect(":memory:")) as upgraded:
+        upgraded.deserialize(db_bytes)
+        modes = dict(upgraded.execute("SELECT id, auth_mode FROM endpoints"))
+        environments = dict(upgraded.execute("SELECT id, auth_type FROM project_environments"))
+        columns = {row[1] for row in upgraded.execute("PRAGMA table_info(endpoints)")}
+        results = upgraded.execute("SELECT count(*) FROM endpoint_check_results").fetchone()[0]
+
+    assert "requires_auth" not in columns
+    assert results == 1
+    assert modes == {"a": "INHERIT", "b": "NONE", "t": "NONE"}
+    assert environments == {"e-login": "LOGIN_REQUEST", "e-plain": "NONE"}
+
+
+def test_auth_methods_migration_carries_requires_auth_and_logins_over():
+    """`requires_auth` became an endpoint auth mode; an environment's login became an auth method."""
+    raw, engine = _database_before_auth_methods()
+    try:
+        migrated = get_migrator().migrate_bytes(raw.serialize())
+    finally:
+        engine.dispose()
+        raw.close()
+
+    _assert_auth_methods_applied(migrated.db_bytes)
+
+
+def test_auth_methods_migration_finishes_a_database_a_failed_attempt_left_half_done():
+    """SQLite keeps DDL that ran before a failure, so a retry must cope with columns already added."""
+    raw, engine = _database_before_auth_methods()
+    try:
+        raw.execute("ALTER TABLE endpoints ADD COLUMN auth_mode VARCHAR(7) DEFAULT 'INHERIT' NOT NULL")
+        raw.execute("ALTER TABLE project_environments ADD COLUMN auth_type VARCHAR(13) DEFAULT 'NONE' NOT NULL")
+        raw.commit()
+        migrated = get_migrator().migrate_bytes(raw.serialize())
+    finally:
+        engine.dispose()
+        raw.close()
+
+    _assert_auth_methods_applied(migrated.db_bytes)
+
+# endregion Auth methods migration

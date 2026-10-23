@@ -17,22 +17,6 @@
         </div>
         <p-toggleswitch formControlName="osEnabled" inputId="osEnabled" />
       </div>
-
-      <div class="switch-row">
-        <div class="switch-text">
-          <label class="switch-title" for="emailEnabled">{{
-            'settings.emailNotifications' | translate
-          }}</label>
-          @if (settings()?.isEmailConfigured) {
-            <span class="field-hint">{{ 'settings.emailNotificationsHint' | translate }}</span>
-          } @else {
-            <span class="field-hint">{{
-              'settings.emailNotificationsNeedsSetup' | translate
-            }}</span>
-          }
-        </div>
-        <p-toggleswitch formControlName="emailEnabled" inputId="emailEnabled" />
-      </div>
     </section>
 
     <section class="settings-card form-grid">
@@ -50,53 +34,6 @@
       </div>
     </section>
 
-    <section class="settings-card">
-      <h2 class="card-title">{{ 'settings.emailSection' | translate }}</h2>
-      <div class="action-row">
-        <span class="action-icon"><i class="pi pi-envelope"></i></span>
-        <div class="action-text">
-          <span class="action-title">
-            @if (settings()?.smtpHost; as host) {
-              <span class="mono">{{ host }}:{{ settings()?.smtpPort }}</span>
-            } @else {
-              {{ 'settings.statusNotConfigured' | translate }}
-            }
-          </span>
-          <span class="field-hint">{{ 'settings.emailHint' | translate }}</span>
-        </div>
-        @if (settings(); as s) {
-          <p-tag
-            [severity]="s.isEmailConfigured ? 'success' : 'secondary'"
-            [value]="
-              (s.isEmailConfigured ? 'settings.statusConfigured' : 'settings.statusNotConfigured')
-                | translate
-            "
-          />
-        }
-        <button pButton type="button" class="p-button-outlined" (click)="openEmailDialog()">
-          {{ 'settings.configureEmail' | translate }}
-        </button>
-      </div>
-
-      <div class="channel-detail">
-        <label for="emailRecipients">{{ 'settings.recipients' | translate }}</label>
-        <p-autocomplete
-          dir="ltr"
-          formControlName="emailRecipients"
-          inputId="emailRecipients"
-          [multiple]="true"
-          [typeahead]="false"
-          [ariaLabel]="'settings.recipients' | translate"
-          [unique]="true"
-          [addOnBlur]="true"
-          separator=","
-          [placeholder]="'settings.recipientsPlaceholder' | translate"
-          class="full-width"
-        />
-        <span class="field-hint">{{ 'settings.recipientsHint' | translate }}</span>
-      </div>
-    </section>
-
     @if (isDirty() || isSaving()) {
       <div class="save-bar">
         <span class="save-status is-dirty" aria-live="polite">
@@ -108,6 +45,45 @@
       </div>
     }
   </form>
+
+  <div class="form-grid">
+    <app-notification-channels
+      [channels]="settings()?.channels ?? []"
+      (settingsChange)="settings.set($event)"
+    >
+      <div class="action-row">
+        <span class="action-icon"><i class="pi pi-envelope"></i></span>
+        <div class="action-text">
+          <span class="action-title">{{ 'settings.emailSection' | translate }}</span>
+          <span class="field-hint">
+            @if (settings()?.smtpHost; as host) {
+              <span class="mono">{{ host }}:{{ settings()?.smtpPort }}</span>
+            } @else {
+              {{ 'settings.emailHint' | translate }}
+            }
+          </span>
+        </div>
+        @if (settings(); as s) {
+          <p-tag
+            [severity]="s.emailEnabled ? 'success' : 'secondary'"
+            [value]="
+              (s.emailEnabled
+                ? 'settings.channelOn'
+                : s.isEmailConfigured
+                  ? 'settings.channelOff'
+                  : 'settings.statusNotConfigured'
+              ) | translate
+            "
+          />
+        }
+        <button pButton type="button" class="p-button-outlined" (click)="openEmailDialog()">
+          {{
+            (settings()?.isEmailConfigured ? 'common.edit' : 'settings.channelSetUp') | translate
+          }}
+        </button>
+      </div>
+    </app-notification-channels>
+  </div>
 </div>
 
 <p-dialog
@@ -182,6 +158,36 @@
         />
         <span class="field-hint">{{ 'settings.senderEmailHint' | translate }}</span>
         <app-validation-message [fcontrol]="emailForm.get('senderEmail')" />
+      </div>
+    </div>
+
+    <div class="dialog-group">
+      <div class="form-field">
+        <label for="emailRecipients">{{ 'settings.recipients' | translate }}</label>
+        <p-autocomplete
+          dir="ltr"
+          formControlName="emailRecipients"
+          inputId="emailRecipients"
+          [multiple]="true"
+          [typeahead]="false"
+          [ariaLabel]="'settings.recipients' | translate"
+          [unique]="true"
+          [addOnBlur]="true"
+          separator=","
+          [placeholder]="'settings.recipientsPlaceholder' | translate"
+          class="full-width"
+        />
+        <span class="field-hint">{{ 'settings.recipientsHint' | translate }}</span>
+      </div>
+
+      <div class="switch-row">
+        <div class="switch-text">
+          <label class="switch-title" for="emailEnabled">{{
+            'settings.channelEnable' | translate
+          }}</label>
+          <span class="field-hint">{{ 'settings.emailNotificationsNeedsSetup' | translate }}</span>
+        </div>
+        <p-toggleswitch formControlName="emailEnabled" inputId="emailEnabled" />
       </div>
     </div>
 

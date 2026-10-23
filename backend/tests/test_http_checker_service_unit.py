@@ -8,6 +8,8 @@ import pytest
 
 from src.application.interfaces.i_cryptography_service import ICryptographyService
 from src.domain.entities.aggregates.endpoint.endpoint import Endpoint
+from src.domain.enums.auth_type_enum import AuthTypeEnum
+from src.domain.enums.endpoint_auth_mode_enum import EndpointAuthModeEnum
 from src.domain.enums.endpoint_status_enum import EndpointStatusEnum
 from src.domain.enums.response_match_mode_enum import ResponseMatchModeEnum
 from src.domain.entities.project_environment import ProjectEnvironment
@@ -48,6 +50,7 @@ def _environment(
 ) -> ProjectEnvironment:
     environment = ProjectEnvironment.create(name="Default", base_url=base_url, is_default=True)
     if has_token_request:
+        environment.set_auth(AuthTypeEnum.LOGIN_REQUEST, {})
         environment.set_token_request(
             method=token_method, path=token_path,
             headers=token_headers or {}, query_params=token_query_params or {},
@@ -76,7 +79,7 @@ def _endpoint(
         name=name,
         method="GET",
         path=path,
-        requires_auth=requires_auth,
+        auth_mode=EndpointAuthModeEnum.INHERIT if requires_auth else EndpointAuthModeEnum.NONE,
         expected_status=200,
         match_mode=match_mode,
         expected_response=expected_response,
@@ -270,7 +273,7 @@ class TestAuthFallbackChain:
         assert endpoint_authorizations == ["Bearer cached-token"]
 
     @pytest.mark.anyio
-    async def test_no_cached_token_logs_in_on_first_401_and_retries(self):
+    async def test_no_cached_token_logs_in_before_the_first_request(self):
         login_requests = 0
 
         def handler(request: httpx.Request) -> httpx.Response:
@@ -473,6 +476,214 @@ class TestAuthFallbackChain:
         assert outcome.status == EndpointStatusEnum.CORRUPTED
         assert outcome.http_status == 401
         assert auth_requests == 0
+
+
+def _static_environment(auth_type: AuthTypeEnum, config: dict[str, Any]) -> ProjectEnvironment:
+    environment = _environment()
+    environment.set_auth(auth_type, config)
+    return environment
+
+
+async def _check_capturing_request(
+    environment: ProjectEnvironment, endpoint: Endpoint
+) -> httpx.Request:
+    captured: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.append(request)
+        return httpx.Response(200)
+
+    service = HttpCheckerService(_FakeCryptoService(), transport=httpx.MockTransport(handler))
+    outcome = await service.check_endpoint(environment, endpoint)
+    assert outcome.status == EndpointStatusEnum.HEALTHY
+    assert len(captured) == 1
+    return captured[0]
+
+
+class TestStaticAuthMethods:
+    @pytest.mark.anyio
+    async def test_basic_auth_sends_base64_credentials(self):
+        environment = _static_environment(AuthTypeEnum.BASIC, {"username": "ada", "password": "s3cr:et"})
+        request = await _check_capturing_request(environment, _endpoint(requires_auth=True))
+        assert request.headers["authorization"] == "Basic YWRhOnMzY3I6ZXQ="
+
+    @pytest.mark.anyio
+    async def test_bearer_token_uses_the_configured_prefix(self):
+        environment = _static_environment(AuthTypeEnum.BEARER, {"token": "abc", "prefix": "Token"})
+        request = await _check_capturing_request(environment, _endpoint(requires_auth=True))
+        assert request.headers["authorization"] == "Token abc"
+
+    @pytest.mark.anyio
+    async def test_api_key_in_a_header(self):
+        environment = _static_environment(
+            AuthTypeEnum.API_KEY, {"name": "X-Api-Key", "value": "k1", "location": "header"}
+        )
+        request = await _check_capturing_request(environment, _endpoint(requires_auth=True))
+        assert request.headers["x-api-key"] == "k1"
+
+    @pytest.mark.anyio
+    async def test_api_key_in_the_query_string_keeps_the_endpoints_own_params(self):
+        environment = _static_environment(
+            AuthTypeEnum.API_KEY, {"name": "key", "value": "k1", "location": "query"}
+        )
+        endpoint = _endpoint(requires_auth=True)
+        endpoint.set_request_data(headers={}, query_params={"page": "2"}, body=None, encrypt=False)
+        request = await _check_capturing_request(environment, endpoint)
+        assert dict(request.url.params) == {"page": "2", "key": "k1"}
+
+    @pytest.mark.anyio
+    async def test_a_static_credential_is_not_retried_on_401(self):
+        calls = 0
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            nonlocal calls
+            calls += 1
+            return httpx.Response(401)
+
+        environment = _static_environment(AuthTypeEnum.BEARER, {"token": "abc"})
+        service = HttpCheckerService(_FakeCryptoService(), transport=httpx.MockTransport(handler))
+        outcome = await service.check_endpoint(environment, _endpoint(requires_auth=True))
+
+        assert outcome.http_status == 401
+        assert calls == 1
+
+
+class TestEndpointOverrides:
+    @pytest.mark.anyio
+    async def test_none_sends_no_credentials_even_when_the_environment_has_them(self):
+        environment = _static_environment(AuthTypeEnum.BEARER, {"token": "abc"})
+        request = await _check_capturing_request(environment, _endpoint(requires_auth=False))
+        assert "authorization" not in request.headers
+
+    @pytest.mark.anyio
+    async def test_inherit_uses_the_environments_credentials(self):
+        environment = _static_environment(AuthTypeEnum.BEARER, {"token": "abc"})
+        request = await _check_capturing_request(environment, _endpoint(requires_auth=True))
+        assert request.headers["authorization"] == "Bearer abc"
+
+    @pytest.mark.anyio
+    async def test_custom_replaces_the_environments_credentials(self):
+        environment = _static_environment(AuthTypeEnum.BEARER, {"token": "env-token"})
+        endpoint = _endpoint(requires_auth=True)
+        endpoint.configure_auth(
+            EndpointAuthModeEnum.CUSTOM, AuthTypeEnum.BASIC, {"username": "u", "password": "p"}
+        )
+        request = await _check_capturing_request(environment, endpoint)
+        assert request.headers["authorization"].startswith("Basic ")
+
+
+class TestOAuth2:
+    @staticmethod
+    def _environment(**config: Any) -> ProjectEnvironment:
+        return _static_environment(
+            AuthTypeEnum.OAUTH2,
+            {"grant_type": "client_credentials", "token_url": "https://auth.example.com/token",
+             "client_id": "cid", "client_secret": "csecret", **config},
+        )
+
+    @pytest.mark.anyio
+    async def test_client_credentials_fetches_a_token_once_and_caches_it(self):
+        token_requests: list[httpx.Request] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.url.host == "auth.example.com":
+                token_requests.append(request)
+                return httpx.Response(200, json={"access_token": "t1", "refresh_token": "r1"})
+            return httpx.Response(200 if request.headers.get("authorization") == "Bearer t1" else 401)
+
+        environment = self._environment(scope="read")
+        service = HttpCheckerService(_FakeCryptoService(), transport=httpx.MockTransport(handler))
+        for _ in range(2):
+            outcome = await service.check_endpoint(environment, _endpoint(requires_auth=True))
+            assert outcome.status == EndpointStatusEnum.HEALTHY
+
+        assert len(token_requests) == 1
+        form = dict(httpx.QueryParams(token_requests[0].content.decode()))
+        assert form == {
+            "grant_type": "client_credentials", "scope": "read",
+            "client_id": "cid", "client_secret": "csecret",
+        }
+        assert environment.cached_refresh_token_encrypted == "enc:r1"
+
+    @pytest.mark.anyio
+    async def test_client_can_authenticate_with_a_basic_header(self):
+        token_requests: list[httpx.Request] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.url.host == "auth.example.com":
+                token_requests.append(request)
+                return httpx.Response(200, json={"access_token": "t1"})
+            return httpx.Response(200)
+
+        environment = self._environment(client_authentication="basic_header")
+        service = HttpCheckerService(_FakeCryptoService(), transport=httpx.MockTransport(handler))
+        await service.check_endpoint(environment, _endpoint(requires_auth=True))
+
+        request = token_requests[0]
+        assert request.headers["authorization"] == "Basic Y2lkOmNzZWNyZXQ="
+        assert "client_secret" not in request.content.decode()
+
+    @pytest.mark.anyio
+    async def test_password_grant_sends_the_user_credentials(self):
+        token_requests: list[httpx.Request] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.url.host == "auth.example.com":
+                token_requests.append(request)
+                return httpx.Response(200, json={"access_token": "t1"})
+            return httpx.Response(200)
+
+        environment = self._environment(grant_type="password", username="ada", password="pw")
+        service = HttpCheckerService(_FakeCryptoService(), transport=httpx.MockTransport(handler))
+        await service.check_endpoint(environment, _endpoint(requires_auth=True))
+
+        form = dict(httpx.QueryParams(token_requests[0].content.decode()))
+        assert form["grant_type"] == "password"
+        assert (form["username"], form["password"]) == ("ada", "pw")
+
+    @pytest.mark.anyio
+    async def test_expired_token_is_renewed_with_the_refresh_grant(self):
+        grants: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.url.host == "auth.example.com":
+                form = dict(httpx.QueryParams(request.content.decode()))
+                grants.append(form["grant_type"])
+                assert form.get("refresh_token") == "old-refresh"
+                return httpx.Response(200, json={"access_token": "new"})
+            return httpx.Response(200 if request.headers.get("authorization") == "Bearer new" else 401)
+
+        environment = self._environment()
+        environment.cache_credentials(
+            access_token_encrypted="enc:expired", refresh_token_encrypted="enc:old-refresh"
+        )
+        service = HttpCheckerService(_FakeCryptoService(), transport=httpx.MockTransport(handler))
+        outcome = await service.check_endpoint(environment, _endpoint(requires_auth=True))
+
+        assert outcome.status == EndpointStatusEnum.HEALTHY
+        assert grants == ["refresh_token"]
+        # The server sent no new refresh token, so the old one stays usable.
+        assert environment.cached_refresh_token_encrypted == "enc:old-refresh"
+
+    @pytest.mark.anyio
+    async def test_a_custom_oauth2_endpoint_caches_its_token_on_the_endpoint(self):
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.url.host == "auth.example.com":
+                return httpx.Response(200, json={"access_token": "ep-token"})
+            return httpx.Response(200 if request.headers.get("authorization") == "Bearer ep-token" else 401)
+
+        endpoint = _endpoint(requires_auth=True)
+        endpoint.configure_auth(
+            EndpointAuthModeEnum.CUSTOM, AuthTypeEnum.OAUTH2,
+            {"grant_type": "client_credentials", "token_url": "https://auth.example.com/token", "client_id": "c"},
+        )
+        environment = _environment()
+        service = HttpCheckerService(_FakeCryptoService(), transport=httpx.MockTransport(handler))
+        outcome = await service.check_endpoint(environment, endpoint)
+
+        assert outcome.status == EndpointStatusEnum.HEALTHY
+        assert endpoint.cached_access_token_encrypted == "enc:ep-token"
+        assert environment.cached_access_token_encrypted is None
 
 
 @pytest.fixture

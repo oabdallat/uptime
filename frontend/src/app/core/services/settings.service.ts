@@ -3,8 +3,11 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   AppSettingsDto,
+  ChannelTestResultDto,
   EmailTestResultDto,
+  SendTestChannelDto,
   SendTestEmailDto,
+  SetChannelDto,
   SetEmailSettingsDto,
   UpdateMonitoringSettingsDto,
   UpdateNotificationSettingsDto,
@@ -33,6 +36,14 @@ export class SettingsService {
 
   setEmailSettings(dto: SetEmailSettingsDto): Observable<AppSettingsDto> {
     return this._http.put<AppSettingsDto>('/settings/email', dto);
+  }
+
+  setChannel(dto: SetChannelDto): Observable<AppSettingsDto> {
+    return this._http.put<AppSettingsDto>('/settings/channels', dto);
+  }
+
+  sendTestChannel(dto: SendTestChannelDto): Observable<ChannelTestResultDto> {
+    return this._http.post<ChannelTestResultDto>('/settings/channels/test', dto);
   }
 
   sendTestEmail(dto: SendTestEmailDto): Observable<EmailTestResultDto> {

@@ -1,14 +1,22 @@
 from __future__ import annotations
 
+import asyncio
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
-from src.application.common.app_configurations import EmailProviderSettings, NotificationSettings
+from src.application.common.app_configurations import (
+    CHANNELS,
+    ChannelSettings,
+    EmailProviderSettings,
+    NotificationSettings,
+)
+from src.application.common.notification_text import channel_message
 from src.application.dto.notification.responses import FailedEndpointDTO, ProjectDownDTO
 from src.application.interfaces.i_app_configuration_service import IAppConfigurationService
+from src.application.interfaces.i_channel_sender import IChannelSender
 from src.application.interfaces.i_email_service import IEmailService
 from src.application.interfaces.i_os_notifier import IOsNotifier
 from src.domain.entities.aggregates.endpoint.endpoint import Endpoint
@@ -34,18 +42,21 @@ class NotifyEndpointFailuresCommandHandler:
         app_configuration_service: IAppConfigurationService,
         os_notifier: IOsNotifier,
         email_service_factory: Callable[[EmailProviderSettings], IEmailService],
+        channel_sender: IChannelSender,
     ) -> None:
         self._endpoints = endpoint_repository
         self._projects = project_repository
         self._app_configurations = app_configuration_service
         self._os = os_notifier
         self._email_service_factory = email_service_factory
+        self._channel_sender = channel_sender
 
     async def handle(self, command: NotifyEndpointFailuresCommand) -> None:
         if not command.endpoint_ids:
             return
         settings = await self._app_configurations.get_settings(NotificationSettings)
-        if not (settings.os_enabled or settings.email_enabled):
+        channels = await self._enabled_channels()
+        if not (settings.os_enabled or settings.email_enabled or channels):
             return
 
         now = datetime.now(timezone.utc)
@@ -60,18 +71,32 @@ class NotifyEndpointFailuresCommandHandler:
             if project is None or not project.is_active or not project.is_notification_due(now, cooldown):
                 continue
             notification = _to_notification(project, failed, now)
-            if await self._deliver(notification, settings):
+            if await self._deliver(notification, settings, channels):
                 project.mark_notified(now)
                 await self._projects.save(project)
 
-    async def _deliver(self, notification: ProjectDownDTO, settings: NotificationSettings) -> bool:
+    async def _deliver(
+        self, notification: ProjectDownDTO, settings: NotificationSettings, channels: list[ChannelSettings]
+    ) -> bool:
         delivered = False
         if settings.os_enabled:
             title, message = _os_text(notification)
             delivered = await self._os.notify(title, message)
         if settings.email_enabled and await self._send_email(notification, settings.email_recipients):
             delivered = True
+        if channels:
+            title, body = channel_message(notification)
+            results = await asyncio.gather(*(self._channel_sender.send(c, title, body) for c in channels))
+            delivered = delivered or any(r.success for r in results)
         return delivered
+
+    async def _enabled_channels(self) -> list[ChannelSettings]:
+        try:
+            found = [await self._app_configurations.get_settings(spec.settings_type) for spec in CHANNELS.values()]
+        except VaultLockedError:
+            logger.warning("Chat notifications skipped — the vault is locked")
+            return []
+        return [c for c in found if c.enabled and c.is_configured]
 
     async def _send_email(self, notification: ProjectDownDTO, recipients: list[str]) -> bool:
         try:

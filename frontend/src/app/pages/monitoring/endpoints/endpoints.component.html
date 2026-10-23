@@ -60,8 +60,8 @@
       <tr>
         <td>
           {{ item.name }}
-          @if (item.requiresAuth) {
-            <i class="pi pi-lock" [pTooltip]="'endpoints.requiresAuth' | translate"></i>
+          @if (item.authMode === EndpointAuthMode.Custom) {
+            <i class="pi pi-key" [pTooltip]="'auth.types.' + item.authType | translate"></i>
           }
           @if (item.encryptRequestData) {
             <i class="pi pi-shield" [pTooltip]="'endpoints.encryptRequestData' | translate"></i>
@@ -216,6 +216,7 @@
       <app-key-value-editor
         formControlName="headers"
         [withEnabled]="true"
+        [headerSuggestions]="true"
         keyPlaceholder="Header name"
         valuePlaceholder="Value"
       />
@@ -242,15 +243,27 @@
         ></textarea>
       </div>
     }
-    <div class="form-field checkbox-field">
-      <p-toggleswitch formControlName="requiresAuth" inputId="requiresAuth" />
-      <label for="requiresAuth">{{ 'endpoints.requiresAuth' | translate }}</label>
-      <i
-        class="pi pi-info-circle hint-icon"
-        tabindex="0"
-        [pTooltip]="'endpoints.requiresAuthHint' | translate"
-      ></i>
+    <div class="form-field">
+      <label>{{ 'endpoints.authentication' | translate }}</label>
+      <p-select
+        formControlName="authMode"
+        appendTo="body"
+        [options]="authModeOptions()"
+        optionLabel="label"
+        optionValue="value"
+      />
+      @if (form.value.authMode === EndpointAuthMode.Inherit) {
+        <span class="field-hint">{{
+          (inheritedAuthType() === 'none' ? 'endpoints.inheritNoneHint' : 'endpoints.inheritHint')
+            | translate: { method: 'auth.types.' + inheritedAuthType() | translate }
+        }}</span>
+      } @else if (form.value.authMode === EndpointAuthMode.None) {
+        <span class="field-hint">{{ 'endpoints.authNoneHint' | translate }}</span>
+      }
     </div>
+    @if (form.value.authMode === EndpointAuthMode.Custom) {
+      <app-auth-editor [auth]="authForm" [types]="customAuthTypes" />
+    }
     <div class="form-field checkbox-field">
       <p-toggleswitch formControlName="encryptRequestData" inputId="encryptRequestData" />
       <label for="encryptRequestData">{{ 'endpoints.encryptRequestData' | translate }}</label>
@@ -269,7 +282,7 @@
         [pTooltip]="'endpoints.verifySslHint' | translate"
       ></i>
     </div>
-    @if (!form.value.verifySsl && form.value.requiresAuth) {
+    @if (!form.value.verifySsl && form.value.authMode !== EndpointAuthMode.None) {
       <span class="field-hint field-hint--warn">{{
         'endpoints.verifySslAuthWarning' | translate
       }}</span>

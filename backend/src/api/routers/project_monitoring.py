@@ -14,8 +14,6 @@ from src.api.dependencies import (
 from src.application.dto.project.requests import (
     AddProjectEnvironmentRequest,
     EnableMonitoringRequest,
-    RefreshRequestFields,
-    TokenRequestFields,
     UpdateProjectEnvironmentRequest,
 )
 from src.application.commands.project import (
@@ -27,43 +25,14 @@ from src.application.commands.project import (
     EnableMonitoringCommandHandler,
     EnvironmentInput,
     MonitoringInput,
-    RefreshRequestInput,
     RemoveProjectEnvironmentCommand,
     RemoveProjectEnvironmentCommandHandler,
-    TokenRequestInput,
     UpdateProjectEnvironmentCommand,
     UpdateProjectEnvironmentCommandHandler,
 )
 from src.application.dto.project.responses import ProjectEnvironmentDTO, ProjectMonitoringProfileDTO
 
 router = APIRouter(prefix="/projects", tags=["projects"])
-
-
-def to_refresh_request_input(fields: RefreshRequestFields | None) -> RefreshRequestInput | None:
-    if fields is None:
-        return None
-    return RefreshRequestInput(
-        method=fields.method,
-        path=fields.path,
-        headers=fields.headers,
-        query_params=fields.query_params,
-        body=fields.body,
-    )
-
-
-def to_token_request_input(fields: TokenRequestFields | None) -> TokenRequestInput | None:
-    if fields is None:
-        return None
-    return TokenRequestInput(
-        method=fields.method,
-        path=fields.path,
-        headers=fields.headers,
-        query_params=fields.query_params,
-        body=fields.body,
-        access_field=fields.access_field,
-        refresh_field=fields.refresh_field,
-        refresh_request=to_refresh_request_input(fields.refresh_request),
-    )
 
 
 # region Capability
@@ -87,7 +56,7 @@ async def enable_monitoring(
                         EnvironmentInput(
                             name=e.name, base_url=e.base_url,
                             is_default=e.is_default, sort_order=e.sort_order,
-                            token_request=to_token_request_input(e.token_request),
+                            auth=e.auth,
                         )
                         for e in body.environments
                     ),
@@ -126,7 +95,7 @@ async def add_project_environment(
             AddProjectEnvironmentCommand(
                 project_id=project_id, name=body.name, base_url=body.base_url,
                 is_default=body.is_default, sort_order=body.sort_order,
-                token_request=to_token_request_input(body.token_request),
+                auth=body.auth,
             )
         )
     )
@@ -149,7 +118,7 @@ async def update_project_environment(
             UpdateProjectEnvironmentCommand(
                 project_id=project_id, environment_id=environment_id, name=body.name,
                 base_url=body.base_url, is_default=body.is_default, sort_order=body.sort_order,
-                token_request=to_token_request_input(body.token_request),
+                auth=body.auth,
             )
         )
     )

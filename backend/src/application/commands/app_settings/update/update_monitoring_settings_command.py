@@ -2,12 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from src.application.common.app_configurations import (
-    EmailProviderSettings,
-    MonitoringSettings,
-    NotificationSettings,
-)
-from src.application.common.app_settings_mapping import to_app_settings_dto
+from src.application.common.app_configurations import MonitoringSettings
+from src.application.common.app_settings_mapping import load_app_settings_dto
 from src.application.dto.app_settings.responses import AppSettingsDTO
 from src.application.interfaces.i_app_configuration_service import IAppConfigurationService
 
@@ -28,7 +24,4 @@ class UpdateMonitoringSettingsCommandHandler:
             default_endpoint_timeout_seconds=command.default_endpoint_timeout_seconds,
         )
         await self._app_configurations.save_settings(monitoring)
-
-        notifications = await self._app_configurations.get_settings(NotificationSettings)
-        email = await self._app_configurations.get_settings(EmailProviderSettings)
-        return to_app_settings_dto(monitoring, notifications, email)
+        return await load_app_settings_dto(self._app_configurations)

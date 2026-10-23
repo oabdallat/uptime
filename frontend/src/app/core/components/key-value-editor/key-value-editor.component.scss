@@ -4,14 +4,27 @@
   gap: 0.5rem;
 }
 
+.kv-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
 .kv-row {
   display: flex;
   gap: 0.5rem;
   align-items: center;
+  background: var(--p-content-background);
 
   &.kv-row--off .kv-key,
   &.kv-row--off .kv-value {
     opacity: 0.5;
+  }
+
+  .kv-handle {
+    flex: 0 0 auto;
+    color: var(--p-text-muted-color);
+    cursor: grab;
   }
 
   .kv-enabled {
@@ -28,6 +41,16 @@
   }
 }
 
-.kv-add {
-  align-self: flex-start;
+.cdk-drag-preview {
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
+  border-radius: var(--p-border-radius-md, 6px);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.35;
+}
+
+.cdk-drag-animating,
+.kv-rows.cdk-drop-list-dragging .kv-row:not(.cdk-drag-placeholder) {
+  transition: transform 200ms ease;
 }

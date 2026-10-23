@@ -6,8 +6,7 @@ from src.application.common.app_configurations.email_provider_settings import (
     EmailProviderSettings,
     SmtpSecurity,
 )
-from src.application.common.app_configurations import MonitoringSettings, NotificationSettings
-from src.application.common.app_settings_mapping import to_app_settings_dto
+from src.application.common.app_settings_mapping import load_app_settings_dto
 from src.application.dto.app_settings.responses import AppSettingsDTO
 from src.application.interfaces.i_app_configuration_service import IAppConfigurationService
 
@@ -45,7 +44,4 @@ class SetEmailSettingsCommandHandler:
             sender_email=command.sender_email,
         )
         await self._app_configurations.save_settings(email)
-
-        monitoring = await self._app_configurations.get_settings(MonitoringSettings)
-        notifications = await self._app_configurations.get_settings(NotificationSettings)
-        return to_app_settings_dto(monitoring, notifications, email)
+        return await load_app_settings_dto(self._app_configurations)

@@ -4,7 +4,9 @@ from typing import Annotated
 from fastapi import Depends
 
 from src.application.commands.app_settings import (
+    SendTestChannelCommandHandler,
     SendTestEmailCommandHandler,
+    SetChannelSettingsCommandHandler,
     SetEmailSettingsCommandHandler,
     UpdateMonitoringSettingsCommandHandler,
     UpdateNotificationSettingsCommandHandler,
@@ -54,8 +56,9 @@ from src.application.common.data_transfer.envelope import DataFileCodec
 from src.application.interfaces.i_cryptography_service import ICryptographyService
 from src.application.interfaces.i_backup_service import IBackupService, IRuntimeReloader
 from src.application.interfaces.i_export_crypto_service import IExportCryptoService
-from src.application.interfaces.i_environment_auth_service import IEnvironmentAuthService
+from src.application.interfaces.i_auth_service import IAuthService
 from src.application.interfaces.i_http_checker_service import IHttpCheckerService
+from src.application.interfaces.i_channel_sender import IChannelSender
 from src.application.interfaces.i_email_test_service import IEmailTestService
 from src.application.interfaces.i_http_test_service import IHttpTestService
 from src.application.interfaces.i_scheduler_service import ISchedulerService
@@ -112,8 +115,10 @@ from src.infrastructure.services.security.cryptography_service import Cryptograp
 from src.infrastructure.services.backup.runtime_reloader import RuntimeReloader
 from src.infrastructure.services.backup.sqlite_backup_service import SqliteBackupService
 from src.infrastructure.services.security.export_crypto_service import ExportCryptoService
+from src.infrastructure.services.monitoring.auth_service import AuthService
 from src.infrastructure.services.monitoring.http_checker_service import HttpCheckerService
 from src.infrastructure.services.monitoring.http_test_service import HttpTestService
+from src.infrastructure.services.monitoring.channel_sender import ChannelSender
 from src.infrastructure.services.monitoring.smtp_email_test_service import SmtpEmailTestService
 from src.infrastructure.services.security.vault_crypto_service import VaultCryptoService
 from src.infrastructure.services.security.windows_hello_verifier import WindowsHelloVerifier
@@ -203,20 +208,29 @@ def get_app_configuration_service(
 
 
 @lru_cache(maxsize=1)
+def _get_auth_service() -> AuthService:
+    return AuthService(crypto=CryptographyService())
+
+
+@lru_cache(maxsize=1)
 def _get_http_checker_service() -> HttpCheckerService:
-    return HttpCheckerService(crypto=CryptographyService())
+    return HttpCheckerService(crypto=CryptographyService(), auth=_get_auth_service())
 
 
 def get_http_checker_service() -> IHttpCheckerService:
     return _get_http_checker_service()
 
 
-def get_environment_auth_service() -> IEnvironmentAuthService:
-    return _get_http_checker_service()
+def get_auth_service() -> IAuthService:
+    return _get_auth_service()
 
 
 def get_http_test_service() -> IHttpTestService:
     return HttpTestService()
+
+
+def get_channel_sender() -> IChannelSender:
+    return ChannelSender()
 
 
 def get_email_test_service() -> IEmailTestService:
@@ -474,7 +488,7 @@ def get_run_checks_command(
 def get_try_http_request_command(
     http_test: Annotated[IHttpTestService, Depends(get_http_test_service)],
     project_repo: Annotated[IProjectRepository, Depends(get_project_repository)],
-    auth_service: Annotated[IEnvironmentAuthService, Depends(get_environment_auth_service)],
+    auth_service: Annotated[IAuthService, Depends(get_auth_service)],
 ) -> TryHttpRequestCommandHandler:
     return TryHttpRequestCommandHandler(
         http_test_service=http_test, project_repository=project_repo, auth_service=auth_service
@@ -518,6 +532,25 @@ def get_send_test_email_command(
 ) -> SendTestEmailCommandHandler:
     return SendTestEmailCommandHandler(
         app_configuration_service=app_configuration_service, email_test_service=email_test_service
+    )
+
+
+def get_set_channel_settings_command(
+    app_configuration_service: Annotated[
+        IAppConfigurationService, Depends(get_app_configuration_service)
+    ],
+) -> SetChannelSettingsCommandHandler:
+    return SetChannelSettingsCommandHandler(app_configuration_service=app_configuration_service)
+
+
+def get_send_test_channel_command(
+    app_configuration_service: Annotated[
+        IAppConfigurationService, Depends(get_app_configuration_service)
+    ],
+    channel_sender: Annotated[IChannelSender, Depends(get_channel_sender)],
+) -> SendTestChannelCommandHandler:
+    return SendTestChannelCommandHandler(
+        app_configuration_service=app_configuration_service, channel_sender=channel_sender
     )
 
 

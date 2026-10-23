@@ -11,7 +11,6 @@ from src.api.dependencies import (
     get_update_project_command,
 )
 from src.application.dto.project.requests import CreateProjectRequest, UpdateProjectRequest
-from src.api.routers.project_monitoring import to_token_request_input
 from src.application.commands.project import (
     CreateProjectCommand,
     CreateProjectCommandHandler,
@@ -65,7 +64,7 @@ async def create_project(
                         EnvironmentInput(
                             name=e.name, base_url=e.base_url,
                             is_default=e.is_default, sort_order=e.sort_order,
-                            token_request=to_token_request_input(e.token_request),
+                            auth=e.auth,
                         )
                         for e in body.monitoring.environments
                     ),
