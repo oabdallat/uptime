@@ -58,6 +58,7 @@ class Endpoint(UUIDPK, AuthHolderMixin, BaseAggregate):
     name: Mapped[str] = mapped_column(String(128), nullable=False)
     method: Mapped[str] = mapped_column(String(8), nullable=False, default="GET")
     path: Mapped[str] = mapped_column(String(2048), nullable=False)
+    base_url_override: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     _headers: Mapped[Any] = mapped_column("headers", JSON, nullable=False, default=dict)
     _query_params: Mapped[Any] = mapped_column("query_params", JSON, nullable=False, default=dict)
     _disabled_headers: Mapped[Any] = mapped_column(
@@ -113,6 +114,7 @@ class Endpoint(UUIDPK, AuthHolderMixin, BaseAggregate):
         name: str,
         method: str,
         path: str,
+        base_url_override: str | None = None,
         headers: dict[str, Any] | None = None,
         query_params: dict[str, str] | None = None,
         disabled_headers: dict[str, Any] | None = None,
@@ -134,6 +136,7 @@ class Endpoint(UUIDPK, AuthHolderMixin, BaseAggregate):
             name=name,
             method=method.upper(),
             path=path,
+            base_url_override=base_url_override,
             auth_mode=EndpointAuthModeEnum.INHERIT,
             auth_type=AuthTypeEnum.NONE,
             timeout_seconds=timeout_seconds,
@@ -249,11 +252,13 @@ class Endpoint(UUIDPK, AuthHolderMixin, BaseAggregate):
         match_mode: ResponseMatchModeEnum,
         expected_response: Any | None,
         disabled_headers: dict[str, Any] | None = None,
+        base_url_override: str | None,
         disabled_query_params: dict[str, str] | None = None,
     ) -> None:
         self.name = name
         self.method = method.upper()
         self.path = path
+        self.base_url_override = base_url_override
         self.set_request_data(
             headers=headers,
             query_params=query_params,
@@ -275,6 +280,9 @@ class Endpoint(UUIDPK, AuthHolderMixin, BaseAggregate):
         auth_type: AuthTypeEnum = AuthTypeEnum.NONE,
         config: dict[str, Any] | None = None,
     ) -> None:
+        if self.base_url_override and mode is EndpointAuthModeEnum.INHERIT:
+            # The environment's credentials belong to its own host, never to an override.
+            raise InvalidEndpointAuthError("an endpoint with a base URL override cannot inherit auth")
         if mode is EndpointAuthModeEnum.CUSTOM:
             if auth_type in (AuthTypeEnum.NONE, AuthTypeEnum.LOGIN_REQUEST):
                 raise InvalidEndpointAuthError(f"'{auth_type.value}' cannot be a custom endpoint auth")
@@ -282,6 +290,11 @@ class Endpoint(UUIDPK, AuthHolderMixin, BaseAggregate):
         else:
             self.set_auth(AuthTypeEnum.NONE, {})
         self.auth_mode = mode
+
+    def resolve_url(self, environment_base_url: str) -> str:
+        """Full request URL: the override replaces the environment's base URL when set."""
+        base = self.base_url_override or environment_base_url
+        return f"{base.rstrip('/')}/{self.path.lstrip('/')}"
 
     def auth_source(self, environment: ProjectEnvironment) -> ProjectEnvironment | Endpoint | None:
         if self.auth_mode is EndpointAuthModeEnum.NONE:

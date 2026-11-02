@@ -54,7 +54,7 @@ class HttpCheckerService(IHttpCheckerService):
         self, environment: ProjectEnvironment, endpoint: Endpoint, auth: RequestAuth
     ) -> EndpointCheckOutcome:
         start = time.monotonic()
-        url = _join_url(environment.base_url, endpoint.path)
+        url = endpoint.resolve_url(environment.base_url)
         headers = {**(endpoint.headers or {}), **auth.headers}
         params = {**(endpoint.query_params or {}), **auth.query_params}
 
@@ -162,7 +162,3 @@ def _healthy(http_status: int, duration_ms: int) -> EndpointCheckOutcome:
 
 def _elapsed_ms(start: float) -> int:
     return int((time.monotonic() - start) * 1000)
-
-
-def _join_url(base_url: str, path: str) -> str:
-    return f"{base_url.rstrip('/')}/{path.lstrip('/')}"

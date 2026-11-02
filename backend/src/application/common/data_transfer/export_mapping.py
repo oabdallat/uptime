@@ -72,6 +72,7 @@ def _to_exported_endpoint(
         name=endpoint.name,
         method=endpoint.method,
         path=endpoint.path,
+        base_url_override=endpoint.base_url_override,
         headers=_str_map(endpoint.headers),
         query_params=_str_map(endpoint.query_params),
         disabled_headers=_str_map(endpoint.disabled_headers),

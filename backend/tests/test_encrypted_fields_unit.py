@@ -104,7 +104,7 @@ async def test_toggling_encryption_rewrites_the_stored_data(db_session: AsyncSes
 
     def _update(encrypt: bool) -> None:
         endpoint.update_details(
-            name=endpoint.name, method=endpoint.method, path=endpoint.path,
+            name=endpoint.name, method=endpoint.method, path=endpoint.path, base_url_override=None,
             headers=endpoint.headers, query_params=endpoint.query_params, body=endpoint.body,
             encrypt_request_data=encrypt, auth_mode=EndpointAuthModeEnum.INHERIT, auth_type=AuthTypeEnum.NONE, auth_config=None,
             timeout_seconds=30.0, verify_ssl=True,

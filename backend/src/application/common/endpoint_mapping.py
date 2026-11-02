@@ -14,6 +14,7 @@ def to_endpoint_details_dto(endpoint: Endpoint) -> EndpointDetailsDTO:
         name=endpoint.name,
         method=endpoint.method,
         path=endpoint.path,
+        base_url_override=endpoint.base_url_override,
         headers=endpoint.headers,
         query_params=endpoint.query_params,
         disabled_headers=endpoint.disabled_headers,

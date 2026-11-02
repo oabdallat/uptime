@@ -21,6 +21,7 @@ class UpdateEndpointCommand:
     name: str
     method: str
     path: str
+    base_url_override: str | None
     headers: dict[str, Any] | None
     query_params: dict[str, str] | None
     disabled_headers: dict[str, Any] | None
@@ -52,6 +53,7 @@ class UpdateEndpointCommandHandler:
                 name=command.name,
                 method=command.method,
                 path=command.path,
+                base_url_override=command.base_url_override,
                 headers=command.headers,
                 query_params=command.query_params,
                 disabled_headers=command.disabled_headers,

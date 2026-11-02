@@ -43,6 +43,7 @@ class EndpointDetailsDTO(BaseModel):
     name: str
     method: str
     path: str
+    base_url_override: str | None
     headers: dict[str, Any]
     query_params: dict[str, str]
     disabled_headers: dict[str, Any]
