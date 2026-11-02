@@ -380,3 +380,78 @@ def test_verify_ssl_survives_export_and_import(client: TestClient, launch_header
     assert details["verifySsl"] is False
 
 # endregion Verify SSL
+
+
+# region Base URL override
+
+def test_base_url_override_round_trips_and_defaults_to_none(client: TestClient, launch_headers: dict):
+    project_id, environment_id = create_monitored_project(client, launch_headers)
+    endpoint_id = _create_with(client, launch_headers, project_id, environment_id)
+    details = client.get(f"/api/v1/endpoints/{endpoint_id}", headers=launch_headers).json()
+    assert details["baseUrlOverride"] is None
+
+    update = {
+        "name": "Health", "path": "/health", "authMode": "none",
+        "baseUrlOverride": "https://orders.example.com",
+    }
+    response = client.put(f"/api/v1/endpoints/{endpoint_id}", json=update, headers=launch_headers)
+    assert response.status_code == 200, response.text
+    assert response.json()["baseUrlOverride"] == "https://orders.example.com"
+
+    update["baseUrlOverride"] = "  "
+    response = client.put(f"/api/v1/endpoints/{endpoint_id}", json=update, headers=launch_headers)
+    assert response.json()["baseUrlOverride"] is None
+
+
+def test_base_url_override_must_be_absolute_http_url(client: TestClient, launch_headers: dict):
+    project_id, environment_id = create_monitored_project(client, launch_headers)
+    body = {
+        "projectId": project_id, "environmentId": environment_id, "name": "Health",
+        "path": "/health", "authMode": "none", "baseUrlOverride": "orders.example.com",
+    }
+    response = client.post("/api/v1/endpoints", json=body, headers=launch_headers)
+    assert response.status_code == 422
+
+
+def test_base_url_override_rejects_inherited_auth(client: TestClient, launch_headers: dict):
+    project_id, environment_id = create_monitored_project(client, launch_headers)
+    body = {
+        "projectId": project_id, "environmentId": environment_id, "name": "Health",
+        "path": "/health", "authMode": "inherit", "baseUrlOverride": "https://orders.example.com",
+    }
+    response = client.post("/api/v1/endpoints", json=body, headers=launch_headers)
+    assert response.status_code == 422
+
+
+def test_resolve_url_prefers_override():
+    from src.domain.entities.aggregates.endpoint.endpoint import Endpoint
+
+    endpoint = Endpoint.create(
+        project_id=None, environment_id=None, name="x", method="GET", path="/health",  # ty: ignore[invalid-argument-type]
+    )
+    assert endpoint.resolve_url("https://env.example.com/") == "https://env.example.com/health"
+    endpoint.base_url_override = "https://svc.example.com/api/"
+    assert endpoint.resolve_url("https://env.example.com/") == "https://svc.example.com/api/health"
+
+
+def test_base_url_override_survives_export_and_import(client: TestClient, launch_headers: dict):
+    project_id, environment_id = create_monitored_project(client, launch_headers)
+    _create_with(
+        client, launch_headers, project_id, environment_id,
+        authMode="none", baseUrlOverride="https://orders.example.com",
+    )
+    exported = client.post(
+        "/api/v1/data-transfer/export", json={"categories": ["projects"]}, headers=launch_headers
+    ).json()["content"]
+    client.delete(f"/api/v1/projects/{project_id}", headers=launch_headers)
+    client.post(
+        "/api/v1/data-transfer/import",
+        json={"content": exported, "categories": ["projects"]},
+        headers=launch_headers,
+    )
+
+    summary = client.get("/api/v1/endpoints", headers=launch_headers).json()["data"][0]
+    details = client.get(f"/api/v1/endpoints/{summary['id']}", headers=launch_headers).json()
+    assert details["baseUrlOverride"] == "https://orders.example.com"
+
+# endregion Base URL override

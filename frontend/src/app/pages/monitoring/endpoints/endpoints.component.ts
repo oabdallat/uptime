@@ -96,6 +96,7 @@ export class EndpointsComponent implements OnInit {
       name: ['', Validators.required],
       method: ['GET', Validators.required],
       path: ['', Validators.required],
+      baseUrlOverride: [''],
       expectedStatus: [200, Validators.required],
       matchMode: [ResponseMatchMode.StatusOnly, Validators.required],
       expectedResponseText: [''],
@@ -271,6 +272,7 @@ export class EndpointsComponent implements OnInit {
       name: '',
       method: 'GET',
       path: '',
+      baseUrlOverride: '',
       expectedStatus: 200,
       matchMode: ResponseMatchMode.StatusOnly,
       expectedResponseText: '',
@@ -298,6 +300,7 @@ export class EndpointsComponent implements OnInit {
         name: details.name,
         method: details.method,
         path: details.path,
+        baseUrlOverride: details.baseUrlOverride ?? '',
         expectedStatus: details.expectedStatus,
         matchMode: details.matchMode,
         expectedResponseText: details.expectedResponse
@@ -330,6 +333,7 @@ export class EndpointsComponent implements OnInit {
 
   save(): void {
     if (!validateOnSubmit(this.form)) return;
+    if (this._overrideNeedsAuthChoice()) return;
     if (
       this.form.value.authMode === EndpointAuthMode.Custom &&
       !validateOnSubmit(this.authForm.group)
@@ -366,6 +370,7 @@ export class EndpointsComponent implements OnInit {
           name: raw.name!,
           method: raw.method!,
           path: raw.path!,
+          baseUrlOverride: raw.baseUrlOverride?.trim() || null,
           headers: headers.enabled,
           queryParams: queryParams.enabled,
           disabledHeaders: headers.disabled,
@@ -387,6 +392,7 @@ export class EndpointsComponent implements OnInit {
           name: raw.name!,
           method: raw.method!,
           path: raw.path!,
+          baseUrlOverride: raw.baseUrlOverride?.trim() || null,
           headers: headers.enabled,
           queryParams: queryParams.enabled,
           disabledHeaders: headers.disabled,
@@ -420,8 +426,10 @@ export class EndpointsComponent implements OnInit {
   // #region Send Test Request (create/edit form)
   sendTestRequest(): void {
     const raw = this.form.value;
-    const baseUrl = this.environments().find((e) => e.id === raw.environmentId)?.baseUrl;
-    if (!baseUrl || !raw.path) return;
+    const baseUrl =
+      raw.baseUrlOverride?.trim() ||
+      this.environments().find((e) => e.id === raw.environmentId)?.baseUrl;
+    if (!baseUrl || !raw.path || this._overrideNeedsAuthChoice()) return;
 
     this.isSendingTestRequest.set(true);
     this.testResult.set(null);
@@ -452,6 +460,12 @@ export class EndpointsComponent implements OnInit {
       this.environments().find((e) => e.id === this.form.value.environmentId)?.auth.type ??
       AuthType.None
     );
+  }
+
+  // Inherited credentials belong to the environment's host, so an override needs its own auth choice.
+  private _overrideNeedsAuthChoice(): boolean {
+    const raw = this.form.value;
+    return !!raw.baseUrlOverride?.trim() && raw.authMode === EndpointAuthMode.Inherit;
   }
 
   private _customAuth() {

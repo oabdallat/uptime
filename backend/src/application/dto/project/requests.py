@@ -1,7 +1,7 @@
-from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field, field_validator
 
+from src.application.common.validators import check_http_base_url
 from src.application.dto.auth.requests import AuthFields, NoAuthFields
 from src.application.dto.camel_config import CAMEL_CONFIG
 
@@ -18,10 +18,7 @@ class ProjectEnvironmentFields(BaseModel):
     @field_validator("base_url")
     @classmethod
     def _check_base_url(cls, v: str) -> str:
-        parsed = urlparse(v)
-        if parsed.scheme not in ("http", "https") or not parsed.netloc:
-            raise ValueError("base_url must be an absolute http:// or https:// URL")
-        return v
+        return check_http_base_url(v)
 
 
 class AddProjectEnvironmentRequest(ProjectEnvironmentFields):

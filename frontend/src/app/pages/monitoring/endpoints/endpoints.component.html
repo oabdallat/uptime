@@ -200,6 +200,19 @@
         <app-validation-message [fcontrol]="form.get('path')" />
       </div>
     </div>
+    <div class="form-field">
+      <label>{{ 'endpoints.baseUrlOverride' | translate }}</label>
+      <input
+        dir="ltr"
+        pInputText
+        formControlName="baseUrlOverride"
+        placeholder="https://orders.example.com"
+      />
+      <small class="field-hint">{{ 'endpoints.baseUrlOverrideHint' | translate }}</small>
+      @if (form.value.baseUrlOverride?.trim() && form.value.authMode === EndpointAuthMode.Inherit) {
+        <small class="field-hint">{{ 'endpoints.baseUrlOverrideAuthWarning' | translate }}</small>
+      }
+    </div>
     <div class="form-row">
       <div class="form-field">
         <label>{{ 'endpoints.expectedStatus' | translate }}</label>

@@ -2,14 +2,18 @@ from __future__ import annotations
 
 from enum import Enum
 from typing import Any
-from urllib.parse import urlparse
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.alias_generators import to_camel
 
 from src.application.common.response_matching import check_json_schema
 from src.application.dto.auth.requests import ENDPOINT_AUTH_TYPES, AuthFields, NoAuthFields
-from src.application.common.validators import EmailAddress, HttpMethod, check_min_interval
+from src.application.common.validators import (
+    EmailAddress,
+    HttpMethod,
+    check_http_base_url,
+    check_min_interval,
+)
 from src.application.common.app_configurations.email_provider_settings import (
     DEFAULT_SMTP_PORT,
     DEFAULT_SMTP_SECURITY,
@@ -62,10 +66,7 @@ class ExportedEnvironment(BaseModel):
     @field_validator("base_url")
     @classmethod
     def _check_base_url(cls, v: str) -> str:
-        parsed = urlparse(v)
-        if parsed.scheme not in ("http", "https") or not parsed.netloc:
-            raise ValueError("base_url must be an absolute http:// or https:// URL")
-        return v
+        return check_http_base_url(v)
 
 
 class ExportedEndpoint(BaseModel):
@@ -76,6 +77,7 @@ class ExportedEndpoint(BaseModel):
     name: str = Field(..., min_length=1, max_length=128)
     method: HttpMethod = "GET"
     path: str = Field(..., min_length=1, max_length=2048)
+    base_url_override: str | None = Field(default=None, max_length=2048)
     headers: dict[str, str] = Field(default_factory=dict, max_length=MAX_MAP_ENTRIES)
     query_params: dict[str, str] = Field(default_factory=dict, max_length=MAX_MAP_ENTRIES)
     disabled_headers: dict[str, str] = Field(default_factory=dict, max_length=MAX_MAP_ENTRIES)
@@ -101,8 +103,20 @@ class ExportedEndpoint(BaseModel):
                 data["authMode"] = "inherit" if legacy else "none"
         return data
 
+    @field_validator("base_url_override")
+    @classmethod
+    def _check_base_url_override(cls, v: str | None) -> str | None:
+        v = (v or "").strip()
+        if not v:
+            return None
+        return check_http_base_url(v, "base_url_override")
+
     @model_validator(mode="after")
     def _check_expected_response(self) -> ExportedEndpoint:
+        if self.base_url_override and self.auth_mode is EndpointAuthModeEnum.INHERIT:
+            if "auth_mode" in self.model_fields_set:
+                raise ValueError("auth_mode cannot be inherit when base_url_override is set")
+            self.auth_mode = EndpointAuthModeEnum.NONE
         if self.auth_mode is not EndpointAuthModeEnum.CUSTOM:
             self.auth = None
         elif self.auth is None or self.auth.type not in ENDPOINT_AUTH_TYPES:

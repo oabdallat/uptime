@@ -289,7 +289,8 @@ class DataImporter:
         if existing is None:
             endpoint = Endpoint.create(
                 project_id=project.id, environment_id=environment.id, name=exported.name,
-                method=exported.method, path=exported.path, headers=exported.headers,
+                method=exported.method, path=exported.path,
+                base_url_override=exported.base_url_override, headers=exported.headers,
                 query_params=exported.query_params, body=exported.body,
                 disabled_headers=exported.disabled_headers,
                 disabled_query_params=exported.disabled_query_params,
@@ -307,6 +308,7 @@ class DataImporter:
         if replace:
             existing.update_details(
                 name=exported.name, method=exported.method, path=exported.path,
+                base_url_override=exported.base_url_override,
                 headers=exported.headers, query_params=exported.query_params, body=exported.body,
                 disabled_headers=exported.disabled_headers,
                 disabled_query_params=exported.disabled_query_params,

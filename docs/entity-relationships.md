@@ -58,6 +58,7 @@ erDiagram
         string name
         string method
         string path
+        string base_url_override "optional; replaces the environment base_url"
         json headers
         json query_params
         json body

@@ -40,6 +40,7 @@ export interface EndpointDetailsDto {
   readonly name: string;
   readonly method: string;
   readonly path: string;
+  readonly baseUrlOverride: string | null;
   readonly headers: Record<string, string>;
   readonly queryParams: Record<string, string>;
   readonly disabledHeaders: Record<string, string>;
@@ -68,6 +69,7 @@ export interface CreateEndpointDto {
   name: string;
   method: string;
   path: string;
+  baseUrlOverride?: string | null;
   headers?: Record<string, string>;
   queryParams?: Record<string, string>;
   disabledHeaders?: Record<string, string>;
@@ -87,6 +89,7 @@ export interface UpdateEndpointDto {
   name: string;
   method: string;
   path: string;
+  baseUrlOverride?: string | null;
   headers?: Record<string, string>;
   queryParams?: Record<string, string>;
   disabledHeaders?: Record<string, string>;

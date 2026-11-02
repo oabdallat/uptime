@@ -1,5 +1,6 @@
 import re
 from typing import Annotated
+from urllib.parse import urlparse
 
 from pydantic import AfterValidator
 
@@ -26,6 +27,18 @@ def _check_email_address(value: str) -> str:
 
 HttpMethod = Annotated[str, AfterValidator(_check_http_method)]
 EmailAddress = Annotated[str, AfterValidator(_check_email_address)]
+
+
+def check_http_base_url(value: str, field: str = "base_url") -> str:
+    """An absolute http(s) URL a request path can be appended to: no credentials, query or fragment."""
+    parsed = urlparse(value)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError(f"{field} must be an absolute http:// or https:// URL")
+    if "@" in parsed.netloc:
+        raise ValueError(f"{field} must not contain credentials")
+    if parsed.query or parsed.fragment:
+        raise ValueError(f"{field} must not contain a query string or fragment")
+    return value
 
 
 def check_min_interval(trigger_type: TriggerTypeEnum, trigger_config: dict[str, object]) -> None:
