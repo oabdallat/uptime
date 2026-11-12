@@ -17,19 +17,15 @@ dependencies = [
     "platformdirs>=4.11.0",
     "pydantic>=2.12.5",
     "pydantic-settings>=2.13.0",
-    "pystray>=0.19.5",
-    "pillow>=11.0.0",
-    "pywebview>=6.2.1",
     "sqlalchemy>=2.0.46",
     "uvicorn>=0.41.0",
     "psutil>=7.2.2",
     "aiosqlite>=0.22.1",
     "aiosmtplib>=5.1.3",
     "truststore>=0.10.4",
-    "winrt-runtime>=3.2.1 ; sys_platform == 'win32'",
-    "winrt-windows-foundation>=3.2.1 ; sys_platform == 'win32'",
-    "winrt-windows-foundation-collections>=3.2.1 ; sys_platform == 'win32'",
-    "winrt-windows-security-credentials-ui>=3.2.1 ; sys_platform == 'win32'",
+    "python-multipart>=0.0.32",
+    "asyncpg>=0.32.0",
+    "psycopg2-binary>=2.9.13",
 ]
 
 [project.optional-dependencies]
@@ -41,7 +37,21 @@ desktop = [
 testpaths = ["tests"]
 pythonpath = ["src"]
 
+[tool.uv]
+# A plain `uv sync` sets up a desktop dev machine. The server image opts out: `uv sync --no-group desktop`.
+default-groups = ["dev", "desktop"]
+
 [dependency-groups]
+# Only the desktop shell imports these, so a hosted server never installs them.
+desktop = [
+    "pillow>=11.0.0",
+    "pystray>=0.19.5",
+    "pywebview>=6.2.1",
+    "winrt-runtime>=3.2.1 ; sys_platform == 'win32'",
+    "winrt-windows-foundation>=3.2.1 ; sys_platform == 'win32'",
+    "winrt-windows-foundation-collections>=3.2.1 ; sys_platform == 'win32'",
+    "winrt-windows-security-credentials-ui>=3.2.1 ; sys_platform == 'win32'",
+]
 dev = [
     "pytest>=9.0.2",
     "ruff>=0.15.1",

@@ -306,13 +306,16 @@ class DataImporter:
             return endpoint
 
         if replace:
+            # A file that points the endpoint at another host must bring its own secret: the stored
+            # one would otherwise be sent to that host.
+            moved = exported.base_url_override != existing.base_url_override
             existing.update_details(
                 name=exported.name, method=exported.method, path=exported.path,
                 base_url_override=exported.base_url_override,
                 headers=exported.headers, query_params=exported.query_params, body=exported.body,
                 disabled_headers=exported.disabled_headers,
                 disabled_query_params=exported.disabled_query_params,
-                encrypt_request_data=exported.encrypt_request_data, **self._endpoint_auth(exported, project, outcome, existing),
+                encrypt_request_data=exported.encrypt_request_data, **self._endpoint_auth(exported, project, outcome, None if moved else existing),
                 timeout_seconds=exported.timeout_seconds, verify_ssl=exported.verify_ssl,
                 expected_status=exported.expected_status, match_mode=exported.match_mode,
                 expected_response=exported.expected_response,

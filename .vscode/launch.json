@@ -2,19 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Backend: API (dev server)",
-      "type": "debugpy",
-      "request": "launch",
-      "program": "${workspaceFolder}/backend/main.py",
-      "cwd": "${workspaceFolder}/backend",
-      "console": "integratedTerminal",
-      "justMyCode": false,
-      "env": {
-        "LAUNCH_TOKEN": "dev-launch-token"
-      }
-    },
-    {
-      "name": "Backend: Desktop Shell",
+      "name": "Desktop app",
       "type": "debugpy",
       "request": "launch",
       "program": "${workspaceFolder}/backend/desktop_main.py",
@@ -23,17 +11,7 @@
       "justMyCode": false
     },
     {
-      "name": "Backend: Desktop Shell (tray start, as autostart)",
-      "type": "debugpy",
-      "request": "launch",
-      "program": "${workspaceFolder}/backend/desktop_main.py",
-      "args": ["--tray"],
-      "cwd": "${workspaceFolder}/backend",
-      "console": "integratedTerminal",
-      "justMyCode": false
-    },
-    {
-      "name": "Backend: Pytest (all tests)",
+      "name": "Tests: all",
       "type": "debugpy",
       "request": "launch",
       "module": "pytest",
@@ -43,7 +21,7 @@
       "justMyCode": false
     },
     {
-      "name": "Backend: Pytest (current file)",
+      "name": "Tests: current file",
       "type": "debugpy",
       "request": "launch",
       "module": "pytest",
@@ -52,23 +30,56 @@
       "console": "integratedTerminal",
       "justMyCode": false
     },
+
+    // Parts of the "Web" launches below. Hidden from the picker; start them through the compounds.
     {
-      "name": "Frontend: Edge (ng serve)",
+      "name": "API (desktop mode)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/backend/main.py",
+      "cwd": "${workspaceFolder}/backend",
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "env": { "LAUNCH_TOKEN": "dev-launch-token" },
+      "presentation": { "hidden": true }
+    },
+    {
+      "name": "API (server mode)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/backend/main.py",
+      "cwd": "${workspaceFolder}/backend",
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "env": {
+        "UPTIME_MODE": "server",
+        "UPTIME_COOKIE_SECURE": "false",
+        "UPTIME_SECRET_KEY": "dev-only-secret-key-dev-only-secret-key"
+      },
+      "presentation": { "hidden": true }
+    },
+    {
+      "name": "UI (Edge)",
       "type": "msedge",
       "request": "launch",
       "url": "http://localhost:47292",
       "webRoot": "${workspaceFolder}/frontend",
-      "preLaunchTask": "frontend: start dev server"
+      "preLaunchTask": "frontend: start dev server",
+      "presentation": { "hidden": true }
     }
   ],
   "compounds": [
     {
-      "name": "Full Stack (Backend + Frontend)",
-      "configurations": [
-        "Backend: API (dev server)",
-        "Frontend: Edge (ng serve)"
-      ],
-      "stopAll": true
+      "name": "Web: front + back",
+      "configurations": ["API (desktop mode)", "UI (Edge)"],
+      "stopAll": true,
+      "presentation": { "order": 1 }
+    },
+    {
+      "name": "Web: front + back (server mode, first-run setup)",
+      "configurations": ["API (server mode)", "UI (Edge)"],
+      "stopAll": true,
+      "presentation": { "order": 2 }
     }
   ]
 }

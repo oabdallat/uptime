@@ -479,15 +479,15 @@ class _OtherAccountCrypto(VaultCryptoService):
     def __init__(self) -> None:
         self._wrapped: dict[str, bytes] = {}
 
-    def protect_with_dpapi(self, data: bytes) -> str:
+    def protect_with_machine_key(self, data: bytes) -> str:
         token = f"wrapped-{len(self._wrapped)}"
         self._wrapped[token] = data
         return token
 
-    def make_dpapi_key_check(self) -> str:
+    def make_machine_key_check(self) -> str:
         return "check-for-this-account"
 
-    def unprotect_with_dpapi(self, protected: str) -> bytes | None:
+    def unprotect_with_machine_key(self, protected: str) -> bytes | None:
         return self._wrapped.get(protected)
 
 

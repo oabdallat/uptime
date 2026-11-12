@@ -16,6 +16,7 @@ import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { ValidationMessageComponent } from '../../../core/components/validation-message/validation-message.component';
 import { AutoLockMode, VaultStatusDto, WindowsLockDto } from '../../../core/dtos/vault.dto';
+import { RuntimeService } from '../../../core/services/runtime.service';
 import { VaultStateService } from '../../../core/services/vault-state.service';
 import { VaultService } from '../../../core/services/vault.service';
 import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
@@ -46,6 +47,7 @@ export class SecurityComponent implements OnInit, HasUnsavedChanges {
   constructor(
     private readonly _vaultService: VaultService,
     private readonly _vaultState: VaultStateService,
+    protected readonly runtime: RuntimeService,
     private readonly _fb: FormBuilder,
     private readonly _messageService: MessageService,
     private readonly _translate: TranslateService,
@@ -93,13 +95,18 @@ export class SecurityComponent implements OnInit, HasUnsavedChanges {
     this.autoLockOptions = [
       { label: this._translate.instant('settings.autoLockNever'), value: 'never' },
       { label: this._translate.instant('settings.autoLockAfterIdle'), value: 'after_idle' },
-      {
+    ];
+    if (this.runtime.isDesktop()) {
+      // A server has no window to close.
+      this.autoLockOptions.push({
         label: this._translate.instant('settings.autoLockOnWindowClose'),
         value: 'on_window_close',
-      },
-    ];
+      });
+    }
     this._vaultService.getStatus().subscribe((status) => this.vaultStatus.set(status));
-    this._vaultService.getWindowsLock().subscribe((lock) => this.windowsLock.set(lock));
+    if (this.runtime.hasWindowsLock()) {
+      this._vaultService.getWindowsLock().subscribe((lock) => this.windowsLock.set(lock));
+    }
     this._vaultService.getAutoLock().subscribe((autoLock) => this.autoLockForm.reset(autoLock));
   }
   // #endregion

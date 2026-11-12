@@ -229,3 +229,6 @@ __marimo__/
 # .scripts/build_desktop.py; regenerated before every desktop package, never
 # hand-edited, and not needed for `main.py` + `ng serve` dev iteration.
 backend/frontend_dist/
+
+# Server-mode data when run locally (database, secret key, logs)
+backend/storage/

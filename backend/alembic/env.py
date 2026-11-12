@@ -7,7 +7,7 @@ from sqlalchemy import pool
 from alembic import context
 
 from src.domain.common.base import Base
-from src.infrastructure.database.core import SYNC_DATABASE_URL
+from src.infrastructure.database.core import sync_url
 from src.infrastructure.database.init_db import _import_aggregate_modules
 
 backend_dir = Path(__file__).resolve().parents[1]
@@ -16,7 +16,7 @@ sys.path.insert(0, str(backend_dir))
 
 config = context.config
 
-config.set_main_option("sqlalchemy.url", str(SYNC_DATABASE_URL))
+config.set_main_option("sqlalchemy.url", sync_url().replace("%", "%%"))
 
 
 if config.config_file_name is not None:

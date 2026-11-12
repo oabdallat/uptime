@@ -62,36 +62,38 @@
       </div>
     </div>
 
-    <div class="action-row">
-      <span class="action-icon"><i class="pi pi-microsoft"></i></span>
-      <div class="action-text">
-        <span class="action-title">{{ 'settings.windowsLockTitle' | translate }}</span>
-        <span class="field-hint">{{ 'settings.windowsLockHint' | translate }}</span>
-        @if (hasWindowsLock()) {
-          <span class="field-hint">{{ 'settings.windowsLockOn' | translate }}</span>
-        } @else if (hasPassword()) {
-          <span class="field-hint">{{ 'settings.windowsLockNeedsNoPassword' | translate }}</span>
-        } @else if (windowsLock()?.isAvailable === false) {
-          <span class="field-hint">{{ 'settings.windowsLockUnavailable' | translate }}</span>
-        }
+    @if (runtime.hasWindowsLock()) {
+      <div class="action-row">
+        <span class="action-icon"><i class="pi pi-microsoft"></i></span>
+        <div class="action-text">
+          <span class="action-title">{{ 'settings.windowsLockTitle' | translate }}</span>
+          <span class="field-hint">{{ 'settings.windowsLockHint' | translate }}</span>
+          @if (hasWindowsLock()) {
+            <span class="field-hint">{{ 'settings.windowsLockOn' | translate }}</span>
+          } @else if (hasPassword()) {
+            <span class="field-hint">{{ 'settings.windowsLockNeedsNoPassword' | translate }}</span>
+          } @else if (windowsLock()?.isAvailable === false) {
+            <span class="field-hint">{{ 'settings.windowsLockUnavailable' | translate }}</span>
+          }
+        </div>
+        <div class="action-buttons">
+          <button
+            pButton
+            type="button"
+            [class.p-button-outlined]="hasWindowsLock()"
+            [class.p-button-danger]="hasWindowsLock()"
+            [loading]="isSavingWindowsLock()"
+            [disabled]="!hasWindowsLock() && (hasPassword() || windowsLock()?.isAvailable !== true)"
+            (click)="toggleWindowsLock()"
+          >
+            {{
+              (hasWindowsLock() ? 'settings.windowsLockDisable' : 'settings.windowsLockEnable')
+                | translate
+            }}
+          </button>
+        </div>
       </div>
-      <div class="action-buttons">
-        <button
-          pButton
-          type="button"
-          [class.p-button-outlined]="hasWindowsLock()"
-          [class.p-button-danger]="hasWindowsLock()"
-          [loading]="isSavingWindowsLock()"
-          [disabled]="!hasWindowsLock() && (hasPassword() || windowsLock()?.isAvailable !== true)"
-          (click)="toggleWindowsLock()"
-        >
-          {{
-            (hasWindowsLock() ? 'settings.windowsLockDisable' : 'settings.windowsLockEnable')
-              | translate
-          }}
-        </button>
-      </div>
-    </div>
+    }
   </section>
 
   @if (vaultStatus()?.isProtected) {

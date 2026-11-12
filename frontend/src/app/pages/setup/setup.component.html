@@ -1,0 +1,103 @@
+<div class="setup-page">
+  <div class="setup-card">
+    <div class="brand">
+      <app-logo size="1.75rem" />
+      <span>{{ 'common.appName' | translate }}</span>
+    </div>
+
+    <h1>{{ 'serverSetup.title' | translate }}</h1>
+    <p class="subtitle">{{ 'serverSetup.subtitle' | translate }}</p>
+
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <label class="field">
+        <span>{{ 'serverSetup.setupCode' | translate }}</span>
+        <input pInputText dir="ltr" formControlName="setupCode" autocomplete="off" class="full-width" />
+        <small>{{ 'serverSetup.setupCodeHint' | translate }}</small>
+      </label>
+
+      <div class="field">
+        <span>{{ 'serverSetup.database' | translate }}</span>
+        <p-selectbutton
+          [options]="kinds"
+          formControlName="kind"
+          optionLabel="label"
+          optionValue="value"
+          [allowEmpty]="false"
+        />
+        @if (!isPostgres) {
+          <small>{{ 'serverSetup.sqliteHint' | translate }}</small>
+        }
+      </div>
+
+      @if (isPostgres) {
+        <div class="grid" dir="ltr">
+          <input pInputText formControlName="host" [placeholder]="'serverSetup.host' | translate" />
+          <p-inputnumber
+            formControlName="port"
+            [useGrouping]="false"
+            [min]="1"
+            [max]="65535"
+            styleClass="full-width"
+            inputStyleClass="full-width"
+          />
+          <input pInputText formControlName="database" [placeholder]="'serverSetup.databaseName' | translate" />
+          <input
+            pInputText
+            formControlName="dbUsername"
+            autocomplete="off"
+            name="db-user"
+            [placeholder]="'serverSetup.dbUsername' | translate"
+          />
+          <p-password
+            formControlName="dbPassword"
+            autocomplete="new-password"
+            styleClass="full-width"
+            [feedback]="false"
+            [toggleMask]="true"
+            [placeholder]="'serverSetup.dbPassword' | translate"
+            inputStyleClass="full-width"
+          />
+        </div>
+        <label class="inline"
+          ><p-checkbox formControlName="ssl" [binary]="true" /> {{ 'serverSetup.ssl' | translate }}</label
+        >
+        <button pButton type="button" class="p-button-outlined" [loading]="isBusy()" (click)="testDatabase()">
+          {{ 'serverSetup.testConnection' | translate }}
+        </button>
+        @if (testResult(); as result) {
+          <p-message [severity]="result.ok ? 'success' : 'error'">{{
+            result.ok ? ('serverSetup.connectionOk' | translate) : result.message
+          }}</p-message>
+        }
+      }
+
+      <h2>{{ 'serverSetup.adminTitle' | translate }}</h2>
+      <input
+        pInputText
+        dir="ltr"
+        formControlName="username"
+        autocomplete="username"
+        class="full-width"
+        [placeholder]="'login.usernamePlaceholder' | translate"
+      />
+      <p-password
+        formControlName="password"
+        autocomplete="new-password"
+        [feedback]="false"
+        [toggleMask]="true"
+        [placeholder]="'serverSetup.password' | translate"
+        styleClass="full-width"
+        inputStyleClass="full-width"
+      />
+      <small>{{ 'serverSetup.passwordHint' | translate }}</small>
+
+      @if (errorMessage()) {
+        <p-message severity="error">{{ errorMessage()! | translate }}</p-message>
+      }
+
+      <button pButton type="submit" class="full-width" [loading]="isBusy()">
+        {{ 'serverSetup.finish' | translate }}
+      </button>
+    </form>
+  </div>
+</div>

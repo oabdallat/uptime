@@ -123,15 +123,7 @@ def _to_notification(
             FailedEndpointDTO(
                 endpoint_name=endpoint.name,
                 environment_name=environment.name if environment else "Unknown environment",
-                url=(
-                    endpoint.resolve_url(environment.base_url)
-                    if environment
-                    else (
-                        endpoint.resolve_url(endpoint.base_url_override)
-                        if endpoint.base_url_override
-                        else endpoint.path
-                    )
-                ),
+                url=endpoint.resolve_url(environment.base_url if environment else ""),
                 status=endpoint.status,
                 error=endpoint.last_error,
             )

@@ -1,0 +1,28 @@
+services:
+  uptime:
+    build: .
+    image: uptime-server
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      # Bind to localhost and put a TLS-terminating reverse proxy in front (see docs/deployment.md).
+      - "127.0.0.1:47291:47291"
+    volumes:
+      - uptime-data:/data
+
+  # Optional: `docker compose --profile postgres up -d`, then choose PostgreSQL in the first-run setup
+  # with host `postgres`, database `uptime`, user `uptime` and the password below.
+  postgres:
+    profiles: ["postgres"]
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: uptime
+      POSTGRES_USER: uptime
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+volumes:
+  uptime-data:
+  postgres-data:

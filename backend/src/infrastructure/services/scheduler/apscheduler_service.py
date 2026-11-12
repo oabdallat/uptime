@@ -27,9 +27,10 @@ class APSchedulerService(ISchedulerService):
         *,
         misfire_grace_time_seconds: int | None = None,
         data_dir: str | None = None,
+        jobstore_url: str | None = None,
     ) -> None:
         jobstore_path = (data_dir or str(DATA_DIR)).rstrip("/\\")
-        jobstore_url = f"sqlite:///{jobstore_path}/scheduler.sqlite"
+        jobstore_url = jobstore_url or f"sqlite:///{jobstore_path}/scheduler.sqlite"
         self._misfire_grace_time = misfire_grace_time_seconds
         self._scheduler = BackgroundScheduler(
             jobstores={"default": SQLAlchemyJobStore(url=jobstore_url)},

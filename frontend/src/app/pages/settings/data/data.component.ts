@@ -5,6 +5,7 @@ import { ButtonModule } from 'primeng/button';
 import { DataSummaryDto } from '../../../core/dtos/data-transfer.dto';
 import { ApiBridgeService } from '../../../core/services/api-bridge.service';
 import { DataTransferService } from '../../../core/services/data-transfer.service';
+import { RuntimeService } from '../../../core/services/runtime.service';
 import { BackupDialogComponent } from './dialogs/backup-dialog.component';
 import { ExportDialogComponent } from './dialogs/export-dialog.component';
 import { ImportDialogComponent } from './dialogs/import-dialog.component';
@@ -28,6 +29,7 @@ export class DataComponent implements OnInit {
   // #region DI
   constructor(
     private readonly _apiBridge: ApiBridgeService,
+    protected readonly runtime: RuntimeService,
     private readonly _dataTransfer: DataTransferService,
     private readonly _messageService: MessageService,
     private readonly _translate: TranslateService,

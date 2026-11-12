@@ -1,0 +1,51 @@
+<div class="login-page">
+  <div class="login-card">
+    <div class="brand">
+      <app-logo size="1.75rem" />
+      <span>{{ 'common.appName' | translate }}</span>
+    </div>
+
+    @if (connectionError()) {
+      <h1>{{ 'unlock.connectionErrorTitle' | translate }}</h1>
+      <p class="subtitle">{{ 'unlock.connectionErrorSubtitle' | translate }}</p>
+      <button pButton type="button" class="full-width" (click)="load()">
+        {{ 'common.refresh' | translate }}
+      </button>
+    } @else {
+      <h1>{{ 'login.title' | translate }}</h1>
+      <p class="subtitle">{{ 'login.subtitle' | translate }}</p>
+
+      <form [formGroup]="form" (ngSubmit)="signIn()">
+        <input
+          pInputText
+          dir="ltr"
+          formControlName="username"
+          autocomplete="username"
+          class="full-width"
+          [placeholder]="'login.usernamePlaceholder' | translate"
+        />
+        <app-validation-message [fcontrol]="form.get('username')" />
+        <p-password
+          dir="ltr"
+          formControlName="password"
+          [feedback]="false"
+          [toggleMask]="true"
+          [placeholder]="'login.passwordPlaceholder' | translate"
+          styleClass="full-width"
+          inputStyleClass="full-width"
+        />
+        <app-validation-message [fcontrol]="form.get('password')" />
+
+        @if (errorMessage()) {
+          <p-message severity="error" styleClass="full-width">{{
+            errorMessage()! | translate
+          }}</p-message>
+        }
+
+        <button pButton type="submit" class="full-width" [loading]="isBusy()">
+          {{ 'login.signInButton' | translate }}
+        </button>
+      </form>
+    }
+  </div>
+</div>

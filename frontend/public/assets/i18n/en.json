@@ -111,7 +111,8 @@
     "keyErrorMessage": "Your saved credentials were encrypted using a Windows security key tied to this user account, and it couldn't be unlocked (a different Windows account, or its key material was reset). Refreshing won't fix this — check the app logs for details, or contact support.",
     "windowsTitle": "Unlock Uptime",
     "windowsSubtitle": "Confirm it's you with Windows Hello: your PIN, fingerprint or face.",
-    "windowsButton": "Unlock"
+    "windowsButton": "Unlock",
+    "keyErrorMessageServer": "Your saved credentials are encrypted with the server's secret key, and it couldn't unlock them (the key changed or was lost). Refreshing won't fix this. Restore UPTIME_SECRET_KEY (or data/server.secret) to its original value, or check the server logs for details."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -473,7 +474,7 @@
     "language": "Language",
     "transfer": {
       "exportTitle": "Export data",
-      "exportHint": "Save a copy of your data to a file — as a backup, or to move it to another computer.",
+      "exportHint": "Save a copy of your data to a file — as a backup, or to move it to another computer or server.",
       "whatToExport": "What to export",
       "nothingToExport": "Nothing to export yet.",
       "encrypt": "Protect the file with a password",
@@ -545,17 +546,18 @@
     },
     "backup": {
       "title": "Full backup",
-      "hint": "Saves everything in one file: projects, endpoints, cron jobs, check history, settings, email credentials and your vault. Use it to protect against data loss or to move Uptime to another computer.",
+      "hint": "Saves everything in one file: projects, endpoints, cron jobs, check history, settings, email credentials and your vault. Use it to protect against data loss or to move Uptime to another computer or server.",
       "folder": "Save to folder",
       "folderPlaceholder": "Choose a folder",
       "encrypt": "Protect the backup with a password",
       "encryptHint": "Encrypts the file (AES-256). Without the password it cannot be restored, and it cannot be recovered.",
-      "unencryptedWarning": "This backup will not be encrypted. Anyone with the file can read your data, including endpoints, login requests and email settings. Because the vault key is not stored in an unencrypted file, restoring it on another computer or Windows account loses the encrypted fields.",
+      "unencryptedWarning": "This backup will not be encrypted. Anyone with the file can read your data, including endpoints, login requests and email settings. Because the vault key is not stored in an unencrypted file, restoring it on another computer, Windows account or server loses the encrypted fields.",
       "passwordHint": "At least {{min}} characters. A long passphrase is better than a short complex password.",
       "createButton": "Create backup",
       "created": "Backup created",
       "savedTo": "Saved to",
-      "summary": "One file with everything, optionally protected with a password."
+      "summary": "One file with everything, optionally protected with a password.",
+      "unsupportedDatabase": "Backups are only available with SQLite. Back up PostgreSQL with pg_dump."
     },
     "restore": {
       "title": "Restore from backup",
@@ -580,7 +582,9 @@
       "reloadButton": "Reload Uptime",
       "upgradeNote": "This backup was made by an older version of Uptime. It will be upgraded to the current version as it is restored.",
       "summary": "Replace all current data with a full backup.",
-      "action": "Restore…"
+      "action": "Restore…",
+      "chooseFile": "Choose file",
+      "invalidFile": "Choose a .uptimebackup file."
     },
     "dataSubtitle": "Move, back up and restore your Uptime data.",
     "dataGroup": {
@@ -603,7 +607,8 @@
     "windowsLockUnavailable": "Windows Hello isn't set up on this PC. Add a PIN, fingerprint or face in Windows Settings under Accounts, Sign-in options.",
     "windowsLockEnable": "Turn on Windows lock",
     "windowsLockDisable": "Turn off Windows lock",
-    "passwordNeedsNoWindowsLock": "Turn off the Windows lock to use a master password instead."
+    "passwordNeedsNoWindowsLock": "Turn off the Windows lock to use a master password instead.",
+    "generalSubtitleServer": "How Uptime behaves in this browser."
   },
   "search": {
     "placeholder": "Search projects, endpoints",
@@ -655,5 +660,35 @@
     "clientSecret": "Client secret",
     "scope": "Scope",
     "secretSaved": "Saved. Leave blank to keep it."
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "Sign in with your admin account to continue.",
+    "passwordPlaceholder": "Admin password",
+    "signInButton": "Sign in",
+    "signOut": "Sign out",
+    "usernamePlaceholder": "Username or email",
+    "incorrectCredentials": "Incorrect username or password."
+  },
+  "serverSetup": {
+    "title": "Set up this server",
+    "subtitle": "Choose where Uptime keeps its data and create the admin account. You only do this once.",
+    "setupCode": "Setup code",
+    "setupCodeHint": "Printed in the server log when it started (docker compose logs uptime).",
+    "database": "Database",
+    "sqliteHint": "A single file on the server. Simple, and supports backups from the app.",
+    "host": "Host",
+    "databaseName": "Database name",
+    "dbUsername": "Database user",
+    "dbPassword": "Database password",
+    "ssl": "Require SSL",
+    "testConnection": "Test connection",
+    "connectionOk": "Connected.",
+    "adminTitle": "Admin account",
+    "password": "Password",
+    "passwordHint": "At least 8 characters. The username can be an email address.",
+    "finish": "Finish setup",
+    "invalidCode": "That setup code is not correct.",
+    "failed": "Setup could not be completed. Check the database details and try again."
   }
 }

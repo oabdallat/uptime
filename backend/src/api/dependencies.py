@@ -37,6 +37,8 @@ from src.application.commands.project import (
     UpdateProjectEnvironmentCommandHandler,
 )
 from src.application.commands.autostart import SetAutostartCommandHandler
+from src.application.commands.server_setup import CompleteServerSetupCommandHandler, TestDatabaseCommandHandler
+from src.application.commands.session import LoginCommandHandler, LogoutCommandHandler
 from src.application.commands.setup import CompleteSetupCommandHandler
 from src.application.commands.vault import (
     ChangeVaultPasswordCommandHandler,
@@ -62,6 +64,9 @@ from src.application.interfaces.i_channel_sender import IChannelSender
 from src.application.interfaces.i_email_test_service import IEmailTestService
 from src.application.interfaces.i_http_test_service import IHttpTestService
 from src.application.interfaces.i_scheduler_service import ISchedulerService
+from src.application.interfaces.i_password_hasher import IPasswordHasher
+from src.application.interfaces.i_server_setup_service import IServerSetupService
+from src.application.interfaces.i_session_service import ISessionService
 from src.application.interfaces.i_vault_crypto_service import IVaultCryptoService
 from src.application.interfaces.i_windows_verifier import IWindowsVerifier
 from src.application.queries.app_settings import GetAppSettingsQueryHandler
@@ -81,6 +86,9 @@ from src.application.queries.endpoint import (
 )
 from src.application.queries.project import GetProjectQueryHandler, ListProjectsQueryHandler
 from src.application.queries.autostart import GetAutostartQueryHandler
+from src.application.queries.runtime import GetCapabilitiesQueryHandler
+from src.application.queries.server_setup import GetServerSetupStatusQueryHandler
+from src.application.queries.session import GetSessionStatusQueryHandler
 from src.application.queries.setup import GetSetupStatusQueryHandler
 from src.application.queries.vault import (
     GetVaultAutoLockQueryHandler,
@@ -120,13 +128,23 @@ from src.infrastructure.services.monitoring.http_checker_service import HttpChec
 from src.infrastructure.services.monitoring.http_test_service import HttpTestService
 from src.infrastructure.services.monitoring.channel_sender import ChannelSender
 from src.infrastructure.services.monitoring.smtp_email_test_service import SmtpEmailTestService
+from src.domain.interfaces.i_app_user_repository import IAppUserRepository
+from src.infrastructure.repositories.app_user_repository import SQLAppUserRepository
+from src.infrastructure.services.security.password_hasher import Argon2PasswordHasher
+from src.infrastructure.services.security.session_service import SessionService
+from src.infrastructure.services.server_setup.server_setup_service import ServerSetupService
 from src.infrastructure.services.security.vault_crypto_service import VaultCryptoService
 from src.infrastructure.services.security.windows_hello_verifier import WindowsHelloVerifier
 from src.infrastructure.services.system.autostart_service import WindowsAutostartService
+from src.shared.app_mode import get_app_mode
 from src.shared.configuration import get_config
 
 
 # region Repositories
+def get_app_user_repository(db: DbSession) -> IAppUserRepository:
+    return SQLAppUserRepository(db)
+
+
 def get_app_vault_repository(db: DbSession) -> IAppVaultRepository:
     return SQLAppVaultRepository(db)
 
@@ -165,6 +183,20 @@ def get_data_transfer_repository(db: DbSession) -> IDataTransferRepository:
 # region Services
 def get_autostart_service() -> IAutostartService:
     return WindowsAutostartService()
+
+
+def get_session_service() -> ISessionService:
+    return SessionService()
+
+
+def get_password_hasher() -> IPasswordHasher:
+    return Argon2PasswordHasher()
+
+
+def get_server_setup_service(
+    hasher: Annotated[IPasswordHasher, Depends(get_password_hasher)],
+) -> IServerSetupService:
+    return ServerSetupService(hasher=hasher)
 
 
 def get_vault_crypto_service() -> IVaultCryptoService:
@@ -240,7 +272,10 @@ def get_email_test_service() -> IEmailTestService:
 @lru_cache(maxsize=1)
 def get_scheduler_service() -> ISchedulerService:
     config = get_config().scheduler
-    return APSchedulerService(misfire_grace_time_seconds=config.misfire_grace_time_seconds)
+    return APSchedulerService(
+        misfire_grace_time_seconds=config.misfire_grace_time_seconds,
+        jobstore_url=None if db_core.settings.is_sqlite else db_core.sync_url(),
+    )
 
 
 def get_runtime_reloader(
@@ -280,6 +315,34 @@ def get_unlock_vault_command(
     crypto: Annotated[IVaultCryptoService, Depends(get_vault_crypto_service)],
 ) -> UnlockVaultCommandHandler:
     return UnlockVaultCommandHandler(vault_repository=vault_repo, crypto=crypto)
+
+
+def get_login_command(
+    users: Annotated[IAppUserRepository, Depends(get_app_user_repository)],
+    hasher: Annotated[IPasswordHasher, Depends(get_password_hasher)],
+    session_service: Annotated[ISessionService, Depends(get_session_service)],
+    setup: Annotated[IServerSetupService, Depends(get_server_setup_service)],
+) -> LoginCommandHandler:
+    return LoginCommandHandler(users=users, hasher=hasher, sessions=session_service, setup=setup)
+
+
+def get_test_database_command(
+    setup: Annotated[IServerSetupService, Depends(get_server_setup_service)],
+) -> TestDatabaseCommandHandler:
+    return TestDatabaseCommandHandler(setup=setup)
+
+
+def get_complete_server_setup_command(
+    setup: Annotated[IServerSetupService, Depends(get_server_setup_service)],
+    session_service: Annotated[ISessionService, Depends(get_session_service)],
+) -> CompleteServerSetupCommandHandler:
+    return CompleteServerSetupCommandHandler(setup=setup, sessions=session_service)
+
+
+def get_logout_command(
+    session_service: Annotated[ISessionService, Depends(get_session_service)],
+) -> LogoutCommandHandler:
+    return LogoutCommandHandler(session_service=session_service)
 
 
 def get_windows_verifier() -> IWindowsVerifier:
@@ -752,3 +815,21 @@ def get_inspect_import_query(
 
 
 # endregion Query Handlers
+
+
+def get_session_status_query(
+    session_service: Annotated[ISessionService, Depends(get_session_service)],
+) -> GetSessionStatusQueryHandler:
+    return GetSessionStatusQueryHandler(session_service=session_service)
+
+
+def get_server_setup_status_query(
+    setup: Annotated[IServerSetupService, Depends(get_server_setup_service)],
+) -> GetServerSetupStatusQueryHandler:
+    return GetServerSetupStatusQueryHandler(setup=setup)
+
+
+def get_capabilities_query(
+    setup: Annotated[IServerSetupService, Depends(get_server_setup_service)],
+) -> GetCapabilitiesQueryHandler:
+    return GetCapabilitiesQueryHandler(mode=get_app_mode(), setup=setup)

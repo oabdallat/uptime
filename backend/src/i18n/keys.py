@@ -6,6 +6,21 @@ class ValidationKeys:
     pass
 
 
+class SessionKeys:
+    invalid_credentials = "session.invalid_credentials"
+    setup_required      = "session.setup_required"
+    required            = "session.required"
+    bad_origin          = "session.bad_origin"
+
+
+class ServerSetupKeys:
+    invalid_code         = "server_setup.invalid_code"
+    not_required         = "server_setup.not_required"
+    database_unreachable = "server_setup.database_unreachable"
+    username_taken       = "server_setup.username_taken"
+    failed               = "server_setup.failed"
+
+
 class VaultKeys:
     invalid_launch_token   = "vault.invalid_launch_token"
     locked                 = "vault.locked"
@@ -68,6 +83,7 @@ class DataTransferKeys:
 
 
 class BackupKeys:
+    unsupported_database = "backup.unsupported_database"
     invalid_file         = "backup.invalid_file"
     unsupported_version  = "backup.unsupported_version"
     decryption_failed    = "backup.decryption_failed"
@@ -90,6 +106,8 @@ class SettingsKeys:
 class Keys:
     common      = CommonKeys()
     validation  = ValidationKeys()
+    session     = SessionKeys()
+    server_setup = ServerSetupKeys()
     vault       = VaultKeys()
     autostart   = AutostartKeys()
     project     = ProjectKeys()

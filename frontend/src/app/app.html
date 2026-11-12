@@ -1,4 +1,8 @@
-<app-titlebar />
+@if (runtime.isDesktop()) {
+  <app-titlebar />
+} @else {
+  <app-header />
+}
 <div class="app-body">
   <router-outlet />
 </div>

@@ -1,7 +1,7 @@
 <div class="settings-page">
   <header class="page-head">
     <h1 class="page-title">{{ 'settings.generalSection' | translate }}</h1>
-    <p class="page-subtitle">{{ 'settings.generalSubtitle' | translate }}</p>
+    <p class="page-subtitle">{{ (runtime.isDesktop() ? 'settings.generalSubtitle' : 'settings.generalSubtitleServer') | translate }}</p>
   </header>
 
   <section class="settings-card form-grid">
@@ -80,29 +80,31 @@
     </div>
   </section>
 
-  <section class="settings-card form-grid">
-    <h2 class="card-title">{{ 'settings.startupTitle' | translate }}</h2>
+  @if (runtime.hasAutostart()) {
+    <section class="settings-card form-grid">
+      <h2 class="card-title">{{ 'settings.startupTitle' | translate }}</h2>
 
-    @if (autostart(); as a) {
-      <div class="switch-row">
-        <div class="switch-text">
-          <label class="switch-title" for="autostart">{{
-            'settings.startWithWindows' | translate
-          }}</label>
-          <span class="field-hint">{{ 'settings.startWithWindowsHint' | translate }}</span>
+      @if (autostart(); as a) {
+        <div class="switch-row">
+          <div class="switch-text">
+            <label class="switch-title" for="autostart">{{
+              'settings.startWithWindows' | translate
+            }}</label>
+            <span class="field-hint">{{ 'settings.startWithWindowsHint' | translate }}</span>
+          </div>
+          <p-toggleswitch
+            [ngModel]="a.isEnabled"
+            (onChange)="setAutostart($event.checked)"
+            [disabled]="!a.isAvailable || isSaving()"
+            inputId="autostart"
+          />
         </div>
-        <p-toggleswitch
-          [ngModel]="a.isEnabled"
-          (onChange)="setAutostart($event.checked)"
-          [disabled]="!a.isAvailable || isSaving()"
-          inputId="autostart"
-        />
-      </div>
-      @if (!a.isAvailable) {
-        <p-message severity="info">{{
-          'settings.startWithWindowsUnavailable' | translate
-        }}</p-message>
+        @if (!a.isAvailable) {
+          <p-message severity="info">{{
+            'settings.startWithWindowsUnavailable' | translate
+          }}</p-message>
+        }
       }
-    }
-  </section>
+    </section>
+  }
 </div>

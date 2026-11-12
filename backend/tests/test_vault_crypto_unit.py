@@ -1,10 +1,12 @@
+from src.infrastructure.services.security.dpapi_key_protector import DpapiKeyProtector
 from src.infrastructure.services.security.vault_crypto_service import (
     DEFAULT_KDF_MEMORY_COST_KIB,
     DEFAULT_KDF_PARALLELISM,
     DEFAULT_KDF_TIME_COST,
     VaultCryptoService,
-    _LEGACY_KEYFILE_PATHS,
 )
+
+_LEGACY_KEYFILE_PATHS = DpapiKeyProtector().legacy_keyfile_paths
 
 
 class TestVaultCryptoService:
@@ -63,16 +65,16 @@ class TestVaultCryptoService:
 
     def test_dpapi_round_trips(self):
         secret = b"a raw DEK's worth of bytes"
-        protected = self._svc.protect_with_dpapi(secret)
+        protected = self._svc.protect_with_machine_key(secret)
 
-        assert self._svc.unprotect_with_dpapi(protected) == secret
+        assert self._svc.unprotect_with_machine_key(protected) == secret
 
     def test_dpapi_rejects_garbage(self):
-        assert self._svc.unprotect_with_dpapi("not a real dpapi blob") is None
+        assert self._svc.unprotect_with_machine_key("not a real dpapi blob") is None
 
     def test_dpapi_key_check_round_trips(self):
-        key_check = self._svc.make_dpapi_key_check()
-        assert self._svc.unprotect_with_dpapi(key_check) == b"uptime-vault-check-v1"
+        key_check = self._svc.make_machine_key_check()
+        assert self._svc.unprotect_with_machine_key(key_check) == b"uptime-vault-check-v1"
 
     def test_migrate_legacy_keyfile_dek_with_no_keyfile_returns_none_and_creates_nothing(self):
         assert self._svc.migrate_legacy_keyfile_dek("gAAAAA-doesnt-matter") is None

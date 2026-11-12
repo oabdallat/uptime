@@ -608,6 +608,22 @@ textarea {
   }
 }
 
+.file-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+
+  .file-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--p-text-muted-color);
+    font-size: 0.85rem;
+  }
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -772,7 +788,6 @@ textarea {
 .switch-title {
   font-size: 0.95rem;
   font-weight: 500;
-  cursor: default;
 }
 
 .channel-detail {
@@ -789,28 +804,10 @@ textarea {
 }
 // #endregion
 
-// #region Desktop feel
-body {
-  user-select: none;
-  -webkit-user-select: none;
-  cursor: default;
-  overscroll-behavior: none;
-}
-
-input,
-textarea,
-td,
-pre,
-code,
-.p-inputtext,
-.selectable {
-  user-select: text;
-  -webkit-user-select: text;
-  cursor: text;
-}
-
-td {
-  cursor: default;
+// #region Interaction
+// Clickable things use a pointer in a browser and the arrow in the desktop app, which feels like a native window.
+:root {
+  --app-clickable-cursor: pointer;
 }
 
 textarea {
@@ -819,31 +816,60 @@ textarea {
   max-height: 16rem;
 }
 
-.p-button,
-.p-checkbox,
-.p-radiobutton,
-.p-select,
-.p-multiselect,
-.p-datepicker-dropdown,
-.nav-link,
-.p-paginator-page,
-.p-paginator-first,
-.p-paginator-prev,
-.p-paginator-next,
-.p-paginator-last,
-.p-dialog-close-button,
-label {
-  cursor: default;
-}
-
-img,
-svg {
-  -webkit-user-drag: none;
-}
-
 * {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--p-text-muted-color) 45%, transparent) transparent;
+}
+
+// RuntimeService puts `desktop` on <html> when the backend says this is the desktop app.
+:root.desktop {
+  --app-clickable-cursor: default;
+
+  body {
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: default;
+    overscroll-behavior: none;
+  }
+
+  input,
+  textarea,
+  td,
+  pre,
+  code,
+  .p-inputtext,
+  .selectable {
+    user-select: text;
+    -webkit-user-select: text;
+    cursor: text;
+  }
+
+  td {
+    cursor: default;
+  }
+
+  .p-button,
+  .p-checkbox,
+  .p-radiobutton,
+  .p-select,
+  .p-multiselect,
+  .p-datepicker-dropdown,
+  .nav-link,
+  .p-paginator-page,
+  .p-paginator-first,
+  .p-paginator-prev,
+  .p-paginator-next,
+  .p-paginator-last,
+  .p-dialog-close-button,
+  .switch-title,
+  label {
+    cursor: default;
+  }
+
+  img,
+  svg {
+    -webkit-user-drag: none;
+  }
 }
 
 .p-datatable .p-button.p-button-text {

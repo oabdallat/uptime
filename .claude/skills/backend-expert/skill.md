@@ -566,7 +566,10 @@ Every `Query(...)` param that isn't already camelCase-shaped needs an explicit `
 Never pass a plain English string.
 
 Auth is **not** a per-endpoint dependency — it's applied per-router in `api/routers/routers.py`
-(`_launch_token_required` / `_unlocked_required`), which is also where new routers get registered.
+(`_access_required` / `_unlocked_required`, both built on `require_access`, which checks the launch token on
+desktop and the session on a server), which is also where new routers get registered. A router that
+exists in only one deployment mode goes in the `if mode is AppMode.SERVER` / `else` branch of
+`build_api_router`. See "Two Deployment Modes" in `CLAUDE.md`.
 
 ## DI in `dependencies.py`
 

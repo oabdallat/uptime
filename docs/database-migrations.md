@@ -33,6 +33,16 @@ hash of table, column, type, nullability and primary key; column order and index
 a database patched with `ALTER TABLE ... ADD COLUMN` still counts. Anything else is refused
 rather than guessed at, and the app logs why at startup.
 
+## Databases from the old standalone web build
+
+The hosted service used to be its own project whose chain forked after `77f778d4fdbf`: it dropped
+`app_vault.windows_lock` (`c3a1d7e5b902`) and added the endpoint base URL override on top
+(`b8e2f41a6d07`). This chain keeps the `windows_lock` column (the desktop app uses it), so such a
+database is adopted instead of rejected: `Migrator` recognises those two revisions, restores the
+column if it is missing, points the database at the equivalent revision in this chain, and carries
+on to the head. `tests/test_retired_web_database_unit.py` covers it. Do not reuse those two
+revision ids.
+
 ## Packaging
 
 The packaged build ships `alembic/env.py` and `alembic/versions/` (see `.scripts/desktop.spec`

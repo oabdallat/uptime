@@ -29,8 +29,9 @@ def _effective_level(configured: str, minimum: str) -> str:
     return configured
 
 
-_level = _effective_level(configs.logging.level, "INFO") if IS_PACKAGED else configs.logging.level
-_diagnose = False if IS_PACKAGED else configs.logging.diagnose
+_production = IS_PACKAGED or not configs.general.is_development
+_level = _effective_level(configs.logging.level, "INFO") if _production else configs.logging.level
+_diagnose = False if _production else configs.logging.diagnose
 
 # Console
 if configs.logging.log_to_console:

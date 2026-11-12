@@ -11,6 +11,7 @@ import { AutostartDto } from '../../../core/dtos/autostart.dto';
 import { AutostartService } from '../../../core/services/autostart.service';
 import { FONT_SIZES, FontSize, FontSizeService } from '../../../core/services/font-size.service';
 import { LANGUAGES, Language, LanguageService } from '../../../core/services/language.service';
+import { RuntimeService } from '../../../core/services/runtime.service';
 import { ThemeService } from '../../../core/services/theme.service';
 
 @Component({
@@ -32,6 +33,7 @@ export class GeneralComponent implements OnInit {
   constructor(
     private readonly _autostartService: AutostartService,
     private readonly _translate: TranslateService,
+    protected readonly runtime: RuntimeService,
     protected readonly theme: ThemeService,
     protected readonly language: LanguageService,
     protected readonly fontSize: FontSizeService,
@@ -73,6 +75,7 @@ export class GeneralComponent implements OnInit {
 
   // #region Lifecycle
   ngOnInit(): void {
+    if (!this.runtime.hasAutostart()) return;
     this._autostartService.get().subscribe((autostart) => this.autostart.set(autostart));
   }
   // #endregion

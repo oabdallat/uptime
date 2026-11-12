@@ -10,7 +10,7 @@ from alembic import command
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import Connection
 from sqlalchemy.pool import StaticPool
 
@@ -18,6 +18,15 @@ from src.application.common.constants.path import ALEMBIC_DIR
 from src.infrastructure.database import core as db_core
 from src.infrastructure.database.schema_signature import schema_signature
 from src.shared.logger import logger
+
+
+# The hosted web build used to be a separate project with its own chain: it dropped `app_vault.windows_lock`
+# (a server has no Windows account) and recorded these revisions. Each one is mapped to the revision in this
+# chain that has the same schema apart from that column, so those databases keep working after the merge.
+_RETIRED_WEB_REVISIONS: dict[str, str] = {
+    "c3a1d7e5b902": "77f778d4fdbf",  # drop_windows_lock
+    "b8e2f41a6d07": "a3c1d7e45b92",  # endpoint_base_url_override, applied after drop_windows_lock
+}
 
 
 class MigrationFailure(Enum):
@@ -86,10 +95,12 @@ class Migrator:
                 self._upgrade(connection)
                 return MigrationOutcome(None, self.head_revision)
 
-            if _signature(connection) != self.baseline_signature():
+            if connection.dialect.name != "sqlite" or _signature(connection) != self.baseline_signature():
                 raise MigrationError(MigrationFailure.UNRECOGNISED)
             self._run(connection, lambda config: command.stamp(config, self.baseline_revision))
             current = self.baseline_revision
+        elif current in _RETIRED_WEB_REVISIONS:
+            current = _adopt_retired_web_database(connection, current)
         elif current not in self._known_revisions():
             raise MigrationError(MigrationFailure.NEWER, current)
 
@@ -141,6 +152,17 @@ class Migrator:
         config.set_main_option("script_location", str(self._script_location).replace("%", "%%"))
         config.attributes["connection"] = connection
         action(config)
+
+
+def _adopt_retired_web_database(connection: Connection, retired: str) -> str:
+    target = _RETIRED_WEB_REVISIONS[retired]
+    columns = {column["name"] for column in inspect(connection).get_columns("app_vault")}
+    if "windows_lock" not in columns:
+        default = "FALSE" if connection.dialect.name == "postgresql" else "0"
+        connection.exec_driver_sql(f"ALTER TABLE app_vault ADD COLUMN windows_lock BOOLEAN NOT NULL DEFAULT {default}")
+    connection.execute(text("UPDATE alembic_version SET version_num = :v"), {"v": target})
+    logger.info("Adopted a database from the standalone web build: {old} -> {new}", old=retired, new=target)
+    return target
 
 
 def _signature(connection: Connection) -> str:

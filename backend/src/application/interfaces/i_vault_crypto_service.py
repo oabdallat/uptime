@@ -22,15 +22,15 @@ class IVaultCryptoService(ABC):
         ...
 
     @abstractmethod
-    def protect_with_dpapi(self, data: bytes) -> str:
+    def protect_with_machine_key(self, data: bytes) -> str:
         ...
 
     @abstractmethod
-    def make_dpapi_key_check(self) -> str:
+    def make_machine_key_check(self) -> str:
         ...
 
     @abstractmethod
-    def unprotect_with_dpapi(self, protected: str) -> bytes | None:
+    def unprotect_with_machine_key(self, protected: str) -> bytes | None:
         ...
 
     @abstractmethod

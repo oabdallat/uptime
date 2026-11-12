@@ -14,6 +14,7 @@ import { TagModule } from 'primeng/tag';
 import { switchMap } from 'rxjs';
 import { ValidationMessageComponent } from '../../../core/components/validation-message/validation-message.component';
 import { AppSettingsDto, SmtpSecurity } from '../../../core/dtos/settings.dto';
+import { RuntimeService } from '../../../core/services/runtime.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
 import { NotificationChannelsComponent } from './channels/notification-channels.component';
@@ -49,6 +50,7 @@ export class NotificationsComponent implements OnInit, HasUnsavedChanges {
   // #region DI
   constructor(
     private readonly _settingsService: SettingsService,
+    protected readonly runtime: RuntimeService,
     private readonly _fb: FormBuilder,
     private readonly _messageService: MessageService,
     private readonly _translate: TranslateService,

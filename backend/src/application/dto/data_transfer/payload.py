@@ -100,7 +100,8 @@ class ExportedEndpoint(BaseModel):
             legacy = data.get("requiresAuth", data.get("requires_auth"))
             data = {k: v for k, v in data.items() if k not in ("requiresAuth", "requires_auth")}
             if legacy is not None:
-                data["authMode"] = "inherit" if legacy else "none"
+                has_override = bool(data.get("baseUrlOverride") or data.get("base_url_override"))
+                data["authMode"] = "inherit" if legacy and not has_override else "none"
         return data
 
     @field_validator("base_url_override")
