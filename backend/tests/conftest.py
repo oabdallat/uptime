@@ -1,3 +1,4 @@
+# ruff: noqa: E402  (the environment below must be set before anything from src is imported)
 import asyncio
 import os
 import sys
@@ -5,6 +6,16 @@ import tempfile
 from pathlib import Path
 from typing import AsyncGenerator, Generator
 
+TEST_ADMIN_USERNAME = "admin@example.com"
+TEST_ADMIN_PASSWORD = "admin-test-password"
+
+# The configuration and data directories are read when `src` is first imported, so this comes first.
+os.environ.setdefault("ENVIRONMENT", "development")
+os.environ.setdefault("UPTIME_ENVIRONMENT", "development")
+os.environ.setdefault("UPTIME_DATA_DIR", tempfile.mkdtemp(prefix="uptime-tests-"))
+# These are only read in server mode (see `server_mode`); desktop tests ignore them.
+os.environ.setdefault("UPTIME_COOKIE_SECURE", "false")
+os.environ.setdefault("UPTIME_SECRET_KEY", "test-secret-key-test-secret-key-0123456789")
 
 import pytest
 from cryptography.fernet import Fernet
@@ -15,16 +26,24 @@ from fastapi.testclient import TestClient
 from src.api.app import create_app
 from src.domain.common.base import Base
 from src.infrastructure.database import core as db_core
-from src.infrastructure.services.security.unlock_throttle import unlock_throttle
+from src.infrastructure.database import server_config
+from src.infrastructure.services.server_setup import server_setup_service
+from src.infrastructure.services.security.password_hasher import Argon2PasswordHasher
+from src.infrastructure.repositories.app_user_repository import SQLAppUserRepository
+from src.domain.entities.aggregates.app_user.app_user import AppUser
+from src.api.security import CSRF_HEADER, CSRF_VALUE
+from src.infrastructure.services.security.unlock_throttle import login_throttle, unlock_throttle
 from src.infrastructure.services.security.key_holder import key_holder
 from src.infrastructure.services.security.launch_token import get_launch_token
+from src.shared.app_mode import MODE_ENV, get_app_mode
+from src.shared.configuration import get_config
+
+get_config.cache_clear()  # a run from the repo root can load the config before the env above is set
 
 
 backend_path = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(backend_path))
 
-os.environ.setdefault("ENVIRONMENT", "development")
-os.environ.setdefault("UPTIME_DATA_DIR", tempfile.mkdtemp(prefix="uptime-tests-"))
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
@@ -96,15 +115,79 @@ def client(session_factory: async_sessionmaker) -> Generator[TestClient, None, N
 @pytest.fixture(autouse=True)
 def _reset_unlock_throttle() -> Generator[None, None, None]:
     unlock_throttle.reset()
+    login_throttle.reset()
     yield
     unlock_throttle.reset()
+    login_throttle.reset()
 
 
 @pytest.fixture
 def launch_headers() -> dict:
     return {"X-Launch-Token": get_launch_token()}
 
+
 # endregion Core fixtures
+
+
+# region Server mode
+
+@pytest.fixture
+def server_mode(monkeypatch: pytest.MonkeyPatch) -> Generator[None, None, None]:
+    """Runs the test as a hosted server. The mode is read at app creation, so build the app after this."""
+    monkeypatch.setenv(MODE_ENV, "server")
+    get_app_mode.cache_clear()
+    yield
+    get_app_mode.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def _isolated_server_setup(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every test starts as a server that has never been set up, with its own config and database files."""
+    monkeypatch.setattr(server_config, "CONFIG_FILE", tmp_path / "server.config")
+    monkeypatch.setattr(server_config, "DATABASE_FILE", tmp_path / "app.db")
+    monkeypatch.setattr(server_setup_service, "_state", server_setup_service._State())
+
+
+@pytest.fixture
+def server_client(server_mode: None, client: TestClient) -> TestClient:
+    """`client`, but for an app created in server mode."""
+    return client
+
+
+@pytest.fixture
+def ready_server_client(server_client: TestClient) -> TestClient:
+    """`server_client` after the first-run setup: the schema exists and the admin account is created."""
+
+    async def seed() -> None:
+        async with db_core.engine.begin() as connection:
+            await connection.run_sync(Base.metadata.create_all)
+        async with db_core.SessionLocal() as db:
+            await SQLAppUserRepository(db).save(
+                AppUser.create(username=TEST_ADMIN_USERNAME, password_hash=Argon2PasswordHasher().hash(TEST_ADMIN_PASSWORD))
+            )
+        server_setup_service._state.required = False
+        activate = server_setup_service._state.activate
+        if activate is not None:
+            await activate()
+
+    assert server_client.portal is not None
+    server_client.portal.call(seed)
+    return server_client
+
+
+@pytest.fixture
+def auth_headers(ready_server_client: TestClient) -> dict:
+    """Signs the server test client in (the cookie lands in its jar) and returns the CSRF header."""
+    server_client = ready_server_client
+    response = server_client.post(
+        "/api/v1/session",
+        json={"username": TEST_ADMIN_USERNAME, "password": TEST_ADMIN_PASSWORD},
+        headers={CSRF_HEADER: CSRF_VALUE},
+    )
+    assert response.status_code == 201, response.text
+    return {CSRF_HEADER: CSRF_VALUE}
+
+# endregion Server mode
 
 
 # region Project helpers

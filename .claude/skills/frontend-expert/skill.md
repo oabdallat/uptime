@@ -28,7 +28,7 @@ frontend/src/
     │   ├── dtos/           ← <entity>.dto.ts — one file per entity, ALL its shapes
     │   ├── services/       ← one service per entity/concern, providedIn: 'root'
     │   ├── guards/          ← unlocked.guard.ts
-    │   ├── interceptors/    ← launch-token, error
+    │   ├── interceptors/    ← api (base URL + launch token / CSRF), session, locked, error
     │   ├── components/      ← shared building blocks used across pages, e.g.
     │   │                      validation-message/ — see its section below
     │   └── constants/       ← app.constants.ts (ng serve fallbacks), nav.constants.ts (NAV_SECTIONS,
@@ -50,11 +50,11 @@ frontend/src/
 | ------------ | ------------------------------------------------------- |
 | `camelCase`  | Variables, methods, public fields, DTO fields           |
 | `PascalCase` | Classes, interfaces, enums, type aliases                |
-| `UPPER_CASE` | Exported constants (`LANGUAGES`, `DEV_API_BASE_URL`)    |
+| `UPPER_CASE` | Exported constants (`LANGUAGES`, `API_BASE_URL`)    |
 | `_camelCase` | Private constructor-injected fields and private methods |
 
 Files are kebab-case: `project.dto.ts`, `project.service.ts`, `unlocked.guard.ts`,
-`launch-token.interceptor.ts`, `projects.component.ts` (page folder name is the route, usually
+`api.interceptor.ts`, `projects.component.ts` (page folder name is the route, usually
 plural).
 
 ```typescript
@@ -508,8 +508,8 @@ export class ProjectService {
 ```
 
 URLs are **bare paths starting with `/`** (e.g. `/projects`, never `/api/v1/projects` and never a
-full origin) — `launchTokenInterceptor` rewrites any request whose URL starts with `/` to
-`${bridge.apiBaseUrl}${url}` and attaches the `X-Launch-Token` header. Anything not starting with
+full origin) — `apiInterceptor` rewrites any request whose URL starts with `/` to
+`${bridge.apiBaseUrl}${url}` and attaches the CSRF header (and the `X-Launch-Token` header when the desktop bridge has a token). Anything not starting with
 `/` (relative asset paths like `./assets/i18n/en.json`) passes through untouched — that's how the
 i18n loader and the API client stay mutually exclusive by construction. Never call `HttpClient`
 with a full origin by hand.
@@ -608,8 +608,8 @@ Custom SCSS (component `.scss` files) should stay minimal — small overrides on
 # The PyWebView Bridge
 
 `ApiBridgeService` resolves the launch token + API base URL from `window.pywebview.api` (falling
-back to `DEV_API_BASE_URL`/`DEV_LAUNCH_TOKEN` from `core/constants/app.constants.ts` under `ng
-serve`, where no bridge exists). It waits for pywebview's own `pywebviewready` event before
+back to the relative `API_BASE_URL` and `DEV_LAUNCH_TOKEN` from `core/constants/app.constants.ts` under `ng
+serve` (which proxies `/api`, see `proxy.conf.json`), or in a browser on a hosted server, where no bridge exists). It waits for pywebview's own `pywebviewready` event before
 reading `window.pywebview.api` — checking it synchronously races pywebview's injection and
 silently produces a broken bridge. Don't "simplify" that wait away.
 
@@ -639,3 +639,13 @@ Adding a page to an existing section: add its route under that section's `childr
 to both locale files. Adding a whole new section: add the route block (its own `ShellComponent` +
 `data.section`), add a new key to `NavSection`/`NAV_SECTIONS`, and a way to reach it (e.g. a topbar
 button, as Settings has).
+
+# Desktop vs server in the UI
+
+The same build runs in the desktop app and on a hosted server. `RuntimeService` (loaded in the app
+initializer from `GET /capabilities`) exposes `isDesktop()`, `loginRequired()`, `hasWindowsLock()`,
+`hasOsNotifications()`, `hasAutostart()` and `hasNativeFileAccess()` as signals. Gate UI with
+`@if (runtime.hasX())` and never call an endpoint that only exists in one mode (a 404 raises an error
+toast). It also puts `desktop` on `<html>` so desktop-only styling can be scoped to `:root.desktop`; use
+`var(--app-clickable-cursor, pointer)` for cursors shared by both. Sign-in is `/login` (server only);
+guards in `core/guards/session.guard.ts` are no-ops on desktop.

@@ -1,4 +1,8 @@
-export const DEV_API_BASE_URL = 'http://127.0.0.1:47291/api/v1';
+/** Relative, so it works from the server that hosts the app and, in development, through the `ng serve` proxy. */
+export const API_BASE_URL = '/api/v1';
+export const CSRF_HEADER = 'X-Requested-With';
+export const CSRF_VALUE = 'Uptime';
+export const LAUNCH_TOKEN_HEADER = 'X-Launch-Token';
 export const DEV_LAUNCH_TOKEN = 'dev-launch-token';
 
 export const DEFAULT_PAGE_SIZE = 10;

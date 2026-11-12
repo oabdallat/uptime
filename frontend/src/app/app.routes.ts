@@ -1,11 +1,23 @@
 import { Routes } from '@angular/router';
+import { loginAvailableGuard, sessionGuard, setupAvailableGuard } from './core/guards/session.guard';
 import { unlockedGuard } from './core/guards/unlocked.guard';
 import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
 import { ShellComponent } from './layout/shell/shell.component';
 
 export const routes: Routes = [
   {
+    path: 'setup',
+    canActivate: [setupAvailableGuard],
+    loadComponent: () => import('./pages/setup/setup.component').then((m) => m.SetupComponent),
+  },
+  {
+    path: 'login',
+    canActivate: [loginAvailableGuard],
+    loadComponent: () => import('./pages/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
     path: 'unlock',
+    canActivate: [sessionGuard],
     loadComponent: () => import('./pages/unlock/unlock.component').then((m) => m.UnlockComponent),
   },
   { path: '', pathMatch: 'full', redirectTo: 'monitoring' },

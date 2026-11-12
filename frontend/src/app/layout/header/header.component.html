@@ -1,0 +1,30 @@
+<header class="header">
+  <button
+    type="button"
+    class="brand"
+    [attr.aria-label]="'nav.dashboard' | translate"
+    (click)="goHome()"
+  >
+    <app-logo size="1.25rem" />
+    <span class="header-title">{{ 'common.appName' | translate }}</span>
+  </button>
+
+  @if (showSearch()) {
+    <app-search />
+  }
+
+  <div class="header-spacer"></div>
+
+  @if (showSignOut()) {
+    <button
+      type="button"
+      class="sign-out"
+      [attr.aria-label]="'login.signOut' | translate"
+      [pTooltip]="'login.signOut' | translate"
+      tooltipPosition="bottom"
+      (click)="signOut()"
+    >
+      <i class="pi pi-sign-out"></i>
+    </button>
+  }
+</header>

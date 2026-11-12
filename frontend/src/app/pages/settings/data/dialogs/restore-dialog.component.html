@@ -21,13 +21,34 @@
         <p class="field-hint">{{ 'settings.restore.hint' | translate }}</p>
         <div class="form-field">
           <label>{{ 'settings.restore.file' | translate }}</label>
-          <app-path-input
-            formControlName="path"
-            mode="file"
-            [fileTypes]="fileTypes"
-            [placeholder]="'settings.restore.filePlaceholder' | translate"
-          />
-          <app-validation-message [fcontrol]="form.get('path')" />
+          @if (runtime.hasNativeFileAccess()) {
+            <app-path-input
+              formControlName="path"
+              mode="file"
+              [fileTypes]="fileTypes"
+              [placeholder]="'settings.restore.filePlaceholder' | translate"
+            />
+            <app-validation-message [fcontrol]="form.get('path')" />
+          } @else {
+            <input
+              #fileInput
+              type="file"
+              class="visually-hidden"
+              [accept]="accept"
+              (change)="onFileSelected($event)"
+            />
+            <div class="file-picker">
+              <button pButton type="button" class="p-button-outlined" (click)="browse()">
+                <i class="pi pi-folder-open"></i>{{ 'settings.restore.chooseFile' | translate }}
+              </button>
+              <span class="file-name mono">{{
+                file()?.name ?? ('settings.restore.filePlaceholder' | translate)
+              }}</span>
+            </div>
+            @if (fileError()) {
+              <span class="field-error">{{ 'settings.restore.invalidFile' | translate }}</span>
+            }
+          }
         </div>
         @if (needsPassword()) {
           <div class="form-field">

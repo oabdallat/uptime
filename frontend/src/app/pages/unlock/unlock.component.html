@@ -13,7 +13,7 @@
       </button>
     } @else if (status()?.keyError) {
       <h1>{{ 'unlock.keyErrorTitle' | translate }}</h1>
-      <p class="subtitle">{{ 'unlock.keyErrorMessage' | translate }}</p>
+      <p class="subtitle">{{ (runtime.isDesktop() ? 'unlock.keyErrorMessage' : 'unlock.keyErrorMessageServer') | translate }}</p>
       <button pButton type="button" class="full-width" (click)="loadStatus()">
         {{ 'common.refresh' | translate }}
       </button>

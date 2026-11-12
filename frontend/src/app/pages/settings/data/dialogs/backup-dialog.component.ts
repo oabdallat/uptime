@@ -1,4 +1,4 @@
-import { Component, model, signal } from '@angular/core';
+import { Component, inject, model, signal } from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -16,6 +16,8 @@ import { PathInputComponent } from '../../../../core/components/path-input/path-
 import { ValidationMessageComponent } from '../../../../core/components/validation-message/validation-message.component';
 import { BackupFileDto, MIN_BACKUP_PASSWORD_LENGTH } from '../../../../core/dtos/backup.dto';
 import { BackupService } from '../../../../core/services/backup.service';
+import { RuntimeService } from '../../../../core/services/runtime.service';
+import { saveBlob } from '../../../../core/utils/file.util';
 import { validateOnSubmit } from '../../../../core/utils/form-validation.util';
 
 @Component({
@@ -35,12 +37,14 @@ import { validateOnSubmit } from '../../../../core/utils/form-validation.util';
 })
 export class BackupDialogComponent {
   // #region DI
+  protected readonly runtime = inject(RuntimeService);
+
   constructor(
     private readonly _backupService: BackupService,
     private readonly _fb: FormBuilder,
   ) {
     this.form = this._fb.group({
-      directory: ['', Validators.required],
+      directory: ['', this.runtime.hasNativeFileAccess() ? Validators.required : []],
       encrypt: [true],
       password: ['', [Validators.required, Validators.minLength(MIN_BACKUP_PASSWORD_LENGTH)]],
       confirmPassword: ['', [Validators.required, (c: AbstractControl) => this._matches(c)]],
@@ -66,10 +70,12 @@ export class BackupDialogComponent {
     if (!validateOnSubmit(this.form)) return;
     const raw = this.form.getRawValue();
     this.isCreating.set(true);
+    const directory = this.runtime.hasNativeFileAccess() ? raw.directory.trim() : undefined;
     this._backupService
-      .create({ directory: raw.directory.trim(), password: raw.encrypt ? raw.password : null })
+      .create({ directory, password: raw.encrypt ? raw.password : null })
       .subscribe({
         next: (file) => {
+          if (file.blob) saveBlob(file.blob, file.filename);
           this.isCreating.set(false);
           this.created.set(file);
           this.form.patchValue({ password: '', confirmPassword: '' });

@@ -11,7 +11,7 @@
       <i class="pi pi-check-circle"></i>
       <span>
         {{ 'settings.backup.created' | translate }}<br />
-        <code class="mono">{{ file.path }}</code>
+        <code class="mono">{{ file.path ?? file.filename }}</code>
       </span>
     </p>
     <div class="dialog-actions">
@@ -23,15 +23,17 @@
     <form [formGroup]="form" (ngSubmit)="create()" class="form-grid">
       <p class="field-hint">{{ 'settings.backup.hint' | translate }}</p>
 
-      <div class="form-field">
-        <label>{{ 'settings.backup.folder' | translate }}</label>
-        <app-path-input
-          formControlName="directory"
-          mode="directory"
-          [placeholder]="'settings.backup.folderPlaceholder' | translate"
-        />
-        <app-validation-message [fcontrol]="form.get('directory')" />
-      </div>
+      @if (runtime.hasNativeFileAccess()) {
+        <div class="form-field">
+          <label>{{ 'settings.backup.folder' | translate }}</label>
+          <app-path-input
+            formControlName="directory"
+            mode="directory"
+            [placeholder]="'settings.backup.folderPlaceholder' | translate"
+          />
+          <app-validation-message [fcontrol]="form.get('directory')" />
+        </div>
+      }
 
       <div class="category-row">
         <p-checkbox formControlName="encrypt" [binary]="true" inputId="backup-encrypt" />

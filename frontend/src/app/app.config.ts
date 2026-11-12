@@ -13,13 +13,14 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 
 import { routes } from './app.routes';
-import { ApiBridgeService } from './core/services/api-bridge.service';
 import { LanguageService } from './core/services/language.service';
 import { FontSizeService } from './core/services/font-size.service';
+import { RuntimeService } from './core/services/runtime.service';
 import { ThemeService } from './core/services/theme.service';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
-import { launchTokenInterceptor } from './core/interceptors/launch-token.interceptor';
+import { apiInterceptor } from './core/interceptors/api.interceptor';
 import { lockedInterceptor } from './core/interceptors/locked.interceptor';
+import { sessionInterceptor } from './core/interceptors/session.interceptor';
 import { AppPreset } from './core/theme/app-preset';
 
 export const appConfig: ApplicationConfig = {
@@ -27,7 +28,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withHashLocation()),
     provideHttpClient(
-      withInterceptors([launchTokenInterceptor, lockedInterceptor, errorInterceptor]),
+      withInterceptors([apiInterceptor, sessionInterceptor, lockedInterceptor, errorInterceptor]),
     ),
     provideAnimationsAsync(),
     providePrimeNG({
@@ -40,11 +41,11 @@ export const appConfig: ApplicationConfig = {
     MessageService,
     ConfirmationService,
     provideAppInitializer(() => {
-      const bridge = inject(ApiBridgeService);
+      const runtime = inject(RuntimeService);
       const language = inject(LanguageService);
       inject(ThemeService);
       inject(FontSizeService);
-      return Promise.all([bridge.ready(), language.initialize()]);
+      return Promise.all([runtime.load(), language.initialize()]);
     }),
   ],
 };

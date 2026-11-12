@@ -25,8 +25,8 @@ from src.infrastructure.tasks import vault_auto_lock_executor
 
 def _windows_locked_vault(crypto: VaultCryptoService) -> AppVault:
     vault = AppVault.create_unprotected(
-        wrapped_dek=crypto.protect_with_dpapi(crypto.generate_dek()),
-        key_check=crypto.make_dpapi_key_check(),
+        wrapped_dek=crypto.protect_with_machine_key(crypto.generate_dek()),
+        key_check=crypto.make_machine_key_check(),
     )
     vault.enable_windows_lock()
     return vault

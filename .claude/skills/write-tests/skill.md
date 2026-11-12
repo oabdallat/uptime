@@ -44,6 +44,9 @@ backend/tests/
 | `db_session`     | `Session`    | Fresh SQLite in-memory session, tables created + dropped per test                                                                       |
 | `client`         | `TestClient` | FastAPI test client wired to the SQLite session; app startup runs for real (auto-bootstraps an unprotected vault + default AppSettings) |
 | `launch_headers` | `dict`       | `{"X-Launch-Token": <the real token>}` — attach to every request; without it every route (except `/health`) returns 401                 |
+| `server_client`  | `TestClient` | Same as `client`, but the app is created in **server mode** (admin-password sessions instead of the launch token)                       |
+| `auth_headers`   | `dict`       | Signs `server_client` in (cookie lands in its jar) and returns the CSRF header `{"X-Requested-With": "Uptime"}` — attach to state-changing server requests |
+| `server_mode`    | `None`       | Just switches the process to server mode for the test; create the app/handlers after it                                                  |
 
 There is no per-user login and no `bypass_auth`/`registered_user`-style fixture — this is a
 single-user desktop app. The vault auto-bootstraps **unprotected and unlocked** on app startup, so

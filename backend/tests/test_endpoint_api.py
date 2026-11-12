@@ -1,3 +1,4 @@
+import json
 import pytest
 from fastapi.testclient import TestClient
 
@@ -453,5 +454,66 @@ def test_base_url_override_survives_export_and_import(client: TestClient, launch
     summary = client.get("/api/v1/endpoints", headers=launch_headers).json()["data"][0]
     details = client.get(f"/api/v1/endpoints/{summary['id']}", headers=launch_headers).json()
     assert details["baseUrlOverride"] == "https://orders.example.com"
+
+
+def test_override_never_borrows_the_environment_auth():
+    from src.domain.entities.aggregates.endpoint.endpoint import Endpoint
+    from src.domain.enums.endpoint_auth_mode_enum import EndpointAuthModeEnum
+
+    endpoint = Endpoint.create(
+        project_id=None, environment_id=None, name="x", method="GET", path="/health",  # ty: ignore[invalid-argument-type]
+    )
+    endpoint.auth_mode = EndpointAuthModeEnum.INHERIT
+    endpoint.base_url_override = "https://svc.example.com"  # set around configure_auth
+    assert endpoint.auth_source(None) is None  # ty: ignore[invalid-argument-type]
+
+
+def test_base_url_override_rejects_whitespace_and_control_characters(client: TestClient, launch_headers: dict):
+    project_id, environment_id = create_monitored_project(client, launch_headers)
+    for bad in ("https://a.example.com/ x", "https://a.example.com/\nx"):
+        body = {
+            "projectId": project_id, "environmentId": environment_id, "name": "Health",
+            "path": "/health", "authMode": "none", "baseUrlOverride": bad,
+        }
+        assert client.post("/api/v1/endpoints", json=body, headers=launch_headers).status_code == 422
+
+
+def test_legacy_requires_auth_with_override_imports_as_no_auth():
+    from src.application.dto.data_transfer.payload import ExportedEndpoint
+
+    endpoint = ExportedEndpoint.model_validate(
+        {"ref": "e1", "environment": "prod", "name": "x", "path": "/x", "requiresAuth": True, "baseUrlOverride": "https://svc.example.com"}
+    )
+    assert endpoint.auth_mode.value == "none"
+
+
+def test_import_that_moves_an_endpoint_does_not_keep_its_secret(client: TestClient, launch_headers: dict):
+    project_id, environment_id = create_monitored_project(client, launch_headers)
+    endpoint_id = _create_with(
+        client, launch_headers, project_id, environment_id,
+        authMode="custom", auth={"type": "bearer", "token": "s3cret", "prefix": "Bearer"},
+    )
+    exported = client.post(
+        "/api/v1/data-transfer/export", json={"categories": ["projects"]}, headers=launch_headers
+    ).json()["content"]
+    # Someone edits the file so the same endpoint now points at another host, with the secret left out.
+    data = json.loads(exported)
+    endpoint = data["payload"]["projects"][0]["endpoints"][0]
+    endpoint["baseUrlOverride"] = "https://attacker.example.com"
+    endpoint["auth"] = {"type": "bearer", "prefix": "Bearer"}
+    from src.application.common.data_transfer.envelope import _checksum
+
+    data["checksum"] = _checksum(data["payload"])
+
+    response = client.post(
+        "/api/v1/data-transfer/import",
+        json={"content": json.dumps(data), "categories": ["projects"], "conflictStrategy": "overwrite"},
+        headers=launch_headers,
+    )
+    assert response.status_code == 200, response.text
+
+    details = client.get(f"/api/v1/endpoints/{endpoint_id}", headers=launch_headers).json()
+    assert details["baseUrlOverride"] == "https://attacker.example.com"
+    assert details["authMode"] == "none"
 
 # endregion Base URL override

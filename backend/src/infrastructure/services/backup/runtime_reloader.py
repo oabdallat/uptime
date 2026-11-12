@@ -24,14 +24,14 @@ class RuntimeReloader(IRuntimeReloader):
                 vault is not None
                 and not vault.is_protected
                 and vault_dek is not None
-                and self._crypto.unprotect_with_dpapi(vault.wrapped_dek) is None
+                and self._crypto.unprotect_with_machine_key(vault.wrapped_dek) is None
             ):
                 vault.rekey_unprotected(
-                    wrapped_dek=self._crypto.protect_with_dpapi(vault_dek.encode("ascii")),
-                    key_check=self._crypto.make_dpapi_key_check(),
+                    wrapped_dek=self._crypto.protect_with_machine_key(vault_dek.encode("ascii")),
+                    key_check=self._crypto.make_machine_key_check(),
                 )
                 await vaults.save(vault)
-                logger.info("Restored vault re-protected for this Windows account")
+                logger.info("Restored vault re-protected for this machine")
 
         async with db_core.SessionLocal() as db:
             await BootstrapVaultCommandHandler(

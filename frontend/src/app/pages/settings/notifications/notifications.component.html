@@ -5,19 +5,21 @@
   </header>
 
   <form [formGroup]="form" (ngSubmit)="save()" class="form-grid">
-    <section class="settings-card form-grid">
-      <h2 class="card-title">{{ 'settings.notificationChannelsTitle' | translate }}</h2>
+    @if (runtime.hasOsNotifications()) {
+      <section class="settings-card form-grid">
+        <h2 class="card-title">{{ 'settings.notificationChannelsTitle' | translate }}</h2>
 
-      <div class="switch-row">
-        <div class="switch-text">
-          <label class="switch-title" for="osEnabled">{{
-            'settings.osNotifications' | translate
-          }}</label>
-          <span class="field-hint">{{ 'settings.osNotificationsHint' | translate }}</span>
+        <div class="switch-row">
+          <div class="switch-text">
+            <label class="switch-title" for="osEnabled">{{
+              'settings.osNotifications' | translate
+            }}</label>
+            <span class="field-hint">{{ 'settings.osNotificationsHint' | translate }}</span>
+          </div>
+          <p-toggleswitch formControlName="osEnabled" inputId="osEnabled" />
         </div>
-        <p-toggleswitch formControlName="osEnabled" inputId="osEnabled" />
-      </div>
-    </section>
+      </section>
+    }
 
     <section class="settings-card form-grid">
       <h2 class="card-title">{{ 'settings.notificationRepeatTitle' | translate }}</h2>

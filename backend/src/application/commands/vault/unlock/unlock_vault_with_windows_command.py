@@ -38,7 +38,7 @@ class UnlockVaultWithWindowsCommandHandler:
         if failure is not None:
             return failure
 
-        dek = self._crypto.unprotect_with_dpapi(vault.wrapped_dek)
+        dek = self._crypto.unprotect_with_machine_key(vault.wrapped_dek)
         if dek is None:
             return Failure.unauthorized(Keys.vault.key_unreadable)
 

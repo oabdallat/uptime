@@ -10,6 +10,7 @@ import { PasswordModule } from 'primeng/password';
 import { LogoComponent } from '../../core/components/logo/logo.component';
 import { ValidationMessageComponent } from '../../core/components/validation-message/validation-message.component';
 import { VaultStatusDto, WindowsLockDto } from '../../core/dtos/vault.dto';
+import { RuntimeService } from '../../core/services/runtime.service';
 import { SetupService } from '../../core/services/setup.service';
 import { VaultService } from '../../core/services/vault.service';
 import { VaultStateService } from '../../core/services/vault-state.service';
@@ -36,6 +37,7 @@ export class UnlockComponent implements OnInit {
     private readonly _vaultService: VaultService,
     private readonly _vaultState: VaultStateService,
     private readonly _setup: SetupService,
+    protected readonly runtime: RuntimeService,
     private readonly _fb: FormBuilder,
     private readonly _router: Router,
   ) {
@@ -71,10 +73,12 @@ export class UnlockComponent implements OnInit {
         this.status.set(status);
         this._vaultState.status.set(status);
         if (!setup.isCompleted && !status.isProtected) {
-          this._vaultService.getWindowsLock().subscribe({
-            next: (lock) => this.windowsLock.set(lock),
-            error: () => this.windowsLock.set(null),
-          });
+          if (this.runtime.hasWindowsLock()) {
+            this._vaultService.getWindowsLock().subscribe({
+              next: (lock) => this.windowsLock.set(lock),
+              error: () => this.windowsLock.set(null),
+            });
+          }
           return;
         }
         if (status.isUnlocked) this._finishSetup();

@@ -173,8 +173,10 @@ async def create_foo(
     return result
 ```
 
-Register the router in `api/routers/routers.py` (choose `_launch_token_required` vs
-`_unlocked_required` — almost every feature router needs the vault unlocked).
+Register the router in `api/routers/routers.py` (choose `_access_required` vs
+`_unlocked_required` — almost every feature router needs the vault unlocked). If the feature behaves
+differently on desktop and on a server, see "Two Deployment Modes" in `CLAUDE.md` (capabilities,
+mode-specific routers).
 
 ## 12. API — DI Wiring
 

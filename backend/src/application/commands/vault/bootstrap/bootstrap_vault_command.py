@@ -34,7 +34,7 @@ class BootstrapVaultCommandHandler:
             logger.info("Vault is locked with {method} — waiting for unlock", method=vault.unlock_method)
             return
 
-        dek = self._crypto.unprotect_with_dpapi(vault.wrapped_dek)
+        dek = self._crypto.unprotect_with_machine_key(vault.wrapped_dek)
         if dek is not None:
             key_holder.set_key(dek)
             logger.info("Vault auto-unlocked (unprotected)")
@@ -43,25 +43,26 @@ class BootstrapVaultCommandHandler:
         legacy_dek = self._crypto.migrate_legacy_keyfile_dek(vault.wrapped_dek)
         if legacy_dek is not None:
             vault.rekey_unprotected(
-                wrapped_dek=self._crypto.protect_with_dpapi(legacy_dek),
-                key_check=self._crypto.make_dpapi_key_check(),
+                wrapped_dek=self._crypto.protect_with_machine_key(legacy_dek),
+                key_check=self._crypto.make_machine_key_check(),
             )
             await self._vaults.save(vault)
             key_holder.set_key(legacy_dek)
-            logger.info("Vault migrated off the legacy keyfile scheme onto DPAPI, and auto-unlocked")
+            logger.info("Vault migrated off the legacy keyfile scheme, and auto-unlocked")
             return
 
         logger.error(
-            "Vault DEK could not be decrypted via DPAPI (or migrated from a legacy "
-            "keyfile) — leaving locked. This means the vault was created under a "
-            "different Windows user account or its DPAPI key material is gone."
+            "Vault DEK could not be decrypted with this machine's key (or migrated from a legacy "
+            "keyfile) — leaving locked. On a desktop that means the vault was created under a different "
+            "Windows account; on a server, that UPTIME_SECRET_KEY (or data/server.secret) is not the one "
+            "the vault was created with."
         )
 
     async def _create_unprotected_vault(self) -> None:
         dek = self._crypto.generate_dek()
         vault = AppVault.create_unprotected(
-            wrapped_dek=self._crypto.protect_with_dpapi(dek),
-            key_check=self._crypto.make_dpapi_key_check(),
+            wrapped_dek=self._crypto.protect_with_machine_key(dek),
+            key_check=self._crypto.make_machine_key_check(),
         )
         await self._vaults.save(vault)
         key_holder.set_key(dek)

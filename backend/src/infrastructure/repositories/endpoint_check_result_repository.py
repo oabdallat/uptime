@@ -54,7 +54,10 @@ class SQLEndpointCheckResultRepository:
     async def hourly_duration_totals(
         self, now: datetime, hours: int
     ) -> list[tuple[UUID, int, int, int]]:
-        created_epoch = cast(func.strftime("%s", EndpointCheckResult.created_at), Integer)
+        if self._db.get_bind().dialect.name == "sqlite":
+            created_epoch = cast(func.strftime("%s", EndpointCheckResult.created_at), Integer)
+        else:
+            created_epoch = cast(func.extract("epoch", EndpointCheckResult.created_at), Integer)
         hours_ago = ((int(now.timestamp()) - created_epoch) // 3600).label("hours_ago")
         stmt = (
             select(

@@ -37,7 +37,7 @@ class Endpoint(UUIDPK, AuthHolderMixin, BaseAggregate):
         return (
             Index(
                 "uq_endpoints_environment_request_type", "environment_id", "type",
-                unique=True, sqlite_where=text("type <> 'MONITOR'"),
+                unique=True, sqlite_where=text("type <> 'MONITOR'"), postgresql_where=text("type <> 'MONITOR'"),
             ),
         )
 
@@ -299,6 +299,8 @@ class Endpoint(UUIDPK, AuthHolderMixin, BaseAggregate):
     def auth_source(self, environment: ProjectEnvironment) -> ProjectEnvironment | Endpoint | None:
         if self.auth_mode is EndpointAuthModeEnum.NONE:
             return None
+        if self.auth_mode is EndpointAuthModeEnum.INHERIT and self.base_url_override:
+            return None  # the environment's credentials belong to its own host
         source = self if self.auth_mode is EndpointAuthModeEnum.CUSTOM else environment
         return source if source.auth_type is not AuthTypeEnum.NONE else None
 

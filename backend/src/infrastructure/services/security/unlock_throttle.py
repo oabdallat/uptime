@@ -40,3 +40,5 @@ class UnlockThrottle:
 
 
 unlock_throttle = UnlockThrottle()
+
+login_throttle = UnlockThrottle()

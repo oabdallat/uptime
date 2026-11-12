@@ -7,13 +7,14 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from src.infrastructure.database import core as db_core
+from src.infrastructure.database import server_config
 
 
 @pytest.fixture
 def file_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     url = f"sqlite+aiosqlite:///{(tmp_path / 'app.db').as_posix()}"
     shared = create_async_engine(url)
-    monkeypatch.setattr(db_core, "DATABASE_URL", url)
+    monkeypatch.setattr(server_config, "DATABASE_FILE", tmp_path / "app.db")
     monkeypatch.setattr(db_core, "engine", shared)
     yield
     asyncio.run(shared.dispose())

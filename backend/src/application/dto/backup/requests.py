@@ -4,10 +4,11 @@ from src.application.common.backup.backup_codec import FILE_EXTENSION, MIN_BACKU
 from src.application.dto.camel_config import CAMEL_CONFIG
 
 
-class CreateBackupRequest(BaseModel):
+class DownloadBackupRequest(BaseModel):
+    """Server: the backup is handed back to the browser, so only the optional password is needed."""
+
     model_config = CAMEL_CONFIG
 
-    directory: str = Field(..., min_length=1, max_length=1024)
     password: str | None = Field(default=None, max_length=256)
 
     @field_validator("password")
@@ -16,6 +17,12 @@ class CreateBackupRequest(BaseModel):
         if v is not None and len(v) < MIN_BACKUP_PASSWORD_LENGTH:
             raise ValueError(f"Password must be at least {MIN_BACKUP_PASSWORD_LENGTH} characters")
         return v
+
+
+class CreateBackupRequest(DownloadBackupRequest):
+    """Desktop: the backup is written to a folder on this computer."""
+
+    directory: str = Field(..., min_length=1, max_length=1024)
 
 
 class InspectBackupRequest(BaseModel):

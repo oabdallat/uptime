@@ -1,0 +1,58 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.login-page {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 1rem;
+  background:
+    radial-gradient(
+      60rem 30rem at 50% -10%,
+      color-mix(in srgb, var(--p-primary-color) 14%, transparent),
+      transparent
+    ),
+    var(--app-surface);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 2.25rem;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.12);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: calc(var(--p-content-border-radius) + 6px);
+  background: var(--p-content-background);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.5rem;
+  font-weight: 700;
+}
+
+h1 {
+  font-size: 1.15rem;
+  margin: 0 0 0.4rem;
+}
+
+.subtitle {
+  color: var(--p-text-muted-color);
+  font-size: 0.9rem;
+  margin: 0 0 1.5rem;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+::ng-deep .full-width {
+  width: 100%;
+}

@@ -3,13 +3,13 @@
 
 <h1>Uptime</h1>
 
-<p><strong>A personal control panel for your projects — scheduled API health checks, response validation, and a daily failure report, all running locally on your desktop.</strong></p>
+<p><strong>A personal control panel for your projects — scheduled API health checks, response validation, and a daily failure report, all running on your Windows desktop or on a server you host.</strong></p>
 
 [![PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm--Noncommercial--1.0.0-blue.svg?style=flat-square)](LICENSE)
 
 </div>
 
-Uptime is a single-user Windows desktop app. You group your APIs into **projects**, describe what each **endpoint** should return, and let **cron jobs** check them on a schedule. Anything that stops matching is flagged, and a morning email tells you what broke. Everything — data, credentials, schedules — stays on your machine.
+Uptime is a single-user app that runs as a Windows desktop app or as a hosted server (one Docker image, one admin account) from the same codebase. You group your APIs into **projects**, describe what each **endpoint** should return, and let **cron jobs** check them on a schedule. Anything that stops matching is flagged, and a morning email tells you what broke. Everything — data, credentials, schedules — stays on your machine or your server.
 
 ## Features
 
@@ -26,7 +26,7 @@ Uptime is a single-user Windows desktop app. You group your APIs into **projects
 
 ## Requirements
 
-- Windows (the desktop shell uses Win32 APIs)
+- Windows to run or build the desktop app (the shell uses Win32 APIs). The hosted server runs anywhere Docker does
 - [Python](https://www.python.org/) 3.12+ and [uv](https://docs.astral.sh/uv/)
 - [Node.js](https://nodejs.org/) with npm (the frontend pins `npm@10.9.8`)
 - Optional, for the installer: [Inno Setup](https://jrsoftware.org/isinfo.php) (`ISCC.exe`) and/or [NSIS](https://nsis.sourceforge.io/) (`makensis.exe`) on `PATH`
@@ -70,7 +70,7 @@ cd frontend
 npm start
 ```
 
-Then open <http://localhost:47292>. Create a project, add an environment and an endpoint, and schedule a cron job under **Monitoring**.
+Then open <http://localhost:47292>. In development the dev server proxies `/api` to the backend; start the backend with `LAUNCH_TOKEN=dev-launch-token` so the page's token matches. Create a project, add an environment and an endpoint, and schedule a cron job under **Monitoring**.
 
 ## Building the desktop app
 
@@ -82,6 +82,18 @@ uv run python .scripts/build_desktop.py
 
 This syncs the version, builds the Angular frontend, packages the app with PyInstaller, and — when the tools are on `PATH` — produces Inno Setup and NSIS installers. Every artifact lands in the gitignored `.build/` directory; the packaged app (`Uptime/Uptime.exe` plus its `_internal` folder) and the installers are in `.build/dist/`.
 
+## Hosted server
+
+The same code runs as a server when `UPTIME_MODE=server` (the Docker image sets it). On first run it asks you to choose the database (SQLite or PostgreSQL) and create the admin account (username or email, and password). It has no Windows-specific features, and downloads and uploads backups through the browser.
+
+```bash
+cp .env.example .env     # set UPTIME_SECRET_KEY, UPTIME_ALLOWED_HOSTS
+docker compose up -d --build
+docker compose logs uptime   # the setup code is printed here; open the site and finish setup
+```
+
+See [Deployment](docs/deployment.md) for the differences between the two modes, reverse proxy examples, and moving from the old standalone web build.
+
 ## Tech stack
 
 | Layer    | Technology                                                      |
@@ -89,12 +101,14 @@ This syncs the version, builds the Angular frontend, packages the app with PyIns
 | Backend  | FastAPI, SQLAlchemy 2 (async) over SQLite, Alembic, APScheduler |
 | Frontend | Angular 21, PrimeNG 21, ngx-translate                           |
 | Desktop  | PyWebView with a system-tray icon, packaged via PyInstaller     |
+| Server   | Docker image, username and password sign-in behind a reverse proxy     |
 | Security | `cryptography` (Fernet), Argon2id                               |
 
 The backend follows Clean Architecture with DDD and CQRS — see [`CLAUDE.md`](CLAUDE.md) for the layering rules and conventions.
 
 ## Documentation
 
+- [Deployment: desktop or server](docs/deployment.md)
 - [Backend setup](backend/README.md)
 - [Database migrations](docs/database-migrations.md)
 - [Entity relationships](docs/entity-relationships.md)

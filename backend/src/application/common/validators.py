@@ -31,6 +31,8 @@ EmailAddress = Annotated[str, AfterValidator(_check_email_address)]
 
 def check_http_base_url(value: str, field: str = "base_url") -> str:
     """An absolute http(s) URL a request path can be appended to: no credentials, query or fragment."""
+    if any(c.isspace() or ord(c) < 32 for c in value):
+        raise ValueError(f"{field} must not contain spaces or control characters")
     parsed = urlparse(value)
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         raise ValueError(f"{field} must be an absolute http:// or https:// URL")

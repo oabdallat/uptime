@@ -51,8 +51,8 @@ class RemoveVaultPasswordCommandHandler:
             return Failure.unauthorized(Keys.vault.incorrect_password)
 
         vault.remove_password(
-            wrapped_dek=self._crypto.protect_with_dpapi(dek),
-            key_check=self._crypto.make_dpapi_key_check(),
+            wrapped_dek=self._crypto.protect_with_machine_key(dek),
+            key_check=self._crypto.make_machine_key_check(),
         )
         await self._vaults.save(vault)
         key_holder.set_key(dek)

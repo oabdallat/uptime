@@ -36,7 +36,7 @@ def upgrade() -> None:
     sa.Column('is_protected', sa.Boolean(), nullable=False),
     sa.Column('wrapped_dek', sa.String(), nullable=False),
     sa.Column('key_check', sa.String(), nullable=False),
-    sa.Column('windows_lock', sa.Boolean(), server_default=sa.text('0'), nullable=False),
+    sa.Column('windows_lock', sa.Boolean(), server_default=sa.false(), nullable=False),
     sa.Column('kdf_salt', sa.LargeBinary(), nullable=True),
     sa.Column('kdf_time_cost', sa.Integer(), nullable=True),
     sa.Column('kdf_memory_cost_kib', sa.Integer(), nullable=True),
@@ -154,10 +154,10 @@ def upgrade() -> None:
     sa.Column('headers', sa.JSON(), nullable=False),
     sa.Column('query_params', sa.JSON(), nullable=False),
     sa.Column('body', sa.JSON(), nullable=True),
-    sa.Column('encrypt_request_data', sa.Boolean(), server_default=sa.text('0'), nullable=False),
+    sa.Column('encrypt_request_data', sa.Boolean(), server_default=sa.false(), nullable=False),
     sa.Column('requires_auth', sa.Boolean(), nullable=False),
     sa.Column('timeout_seconds', sa.Float(), nullable=False),
-    sa.Column('verify_ssl', sa.Boolean(), server_default=sa.text('1'), nullable=False),
+    sa.Column('verify_ssl', sa.Boolean(), server_default=sa.true(), nullable=False),
     sa.Column('expected_status', sa.Integer(), nullable=False),
     sa.Column('match_mode', sa.Enum('STATUS_ONLY', 'JSON_SHAPE', 'JSON_SCHEMA', name='responsematchmodeenum', native_enum=False), nullable=False),
     sa.Column('expected_response', sa.JSON(), nullable=True),
@@ -181,7 +181,7 @@ def upgrade() -> None:
     op.create_index(op.f('ix_endpoints_environment_id'), 'endpoints', ['environment_id'], unique=False)
     op.create_index(op.f('ix_endpoints_id'), 'endpoints', ['id'], unique=False)
     op.create_index(op.f('ix_endpoints_project_id'), 'endpoints', ['project_id'], unique=False)
-    op.create_index('uq_endpoints_environment_request_type', 'endpoints', ['environment_id', 'type'], unique=True, sqlite_where=sa.text("type <> 'MONITOR'"))
+    op.create_index('uq_endpoints_environment_request_type', 'endpoints', ['environment_id', 'type'], unique=True, sqlite_where=sa.text("type <> 'MONITOR'"), postgresql_where=sa.text("type <> 'MONITOR'"))
     op.create_table('cron_job_endpoint',
     sa.Column('cron_job_id', sa.Uuid(), nullable=False),
     sa.Column('endpoint_id', sa.Uuid(), nullable=False),
@@ -218,7 +218,7 @@ def downgrade() -> None:
     op.drop_index(op.f('ix_endpoint_check_results_check_run_id'), table_name='endpoint_check_results')
     op.drop_table('endpoint_check_results')
     op.drop_table('cron_job_endpoint')
-    op.drop_index('uq_endpoints_environment_request_type', table_name='endpoints', sqlite_where=sa.text("type <> 'MONITOR'"))
+    op.drop_index('uq_endpoints_environment_request_type', table_name='endpoints', sqlite_where=sa.text("type <> 'MONITOR'"), postgresql_where=sa.text("type <> 'MONITOR'"))
     op.drop_index(op.f('ix_endpoints_project_id'), table_name='endpoints')
     op.drop_index(op.f('ix_endpoints_id'), table_name='endpoints')
     op.drop_index(op.f('ix_endpoints_environment_id'), table_name='endpoints')

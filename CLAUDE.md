@@ -1,10 +1,10 @@
 # Architecture & Coding Standards
 
-> **Context**: Uptime — a single-user desktop app (PyWebView) that acts as a personal control panel for
-> your projects. Its Monitoring capability schedules HTTP health checks against user-defined
-> endpoints and notifies you (OS notification and/or email) when a project goes down. More capabilities are expected over time.
-> Python 3.12 backend (Clean Architecture · DDD · CQRS) + Angular 21 frontend, packaged as one
-> Windows app.
+> **Context**: Uptime — a single-user personal control panel for your projects, shipped from **one
+> codebase in two modes**: a Windows desktop app (PyWebView) and a hosted server (Docker, one admin
+> account). Its Monitoring capability schedules HTTP health checks against user-defined
+> endpoints and notifies you (OS notification, email, chat) when a project goes down. More capabilities are expected over time.
+> Python 3.12 backend (Clean Architecture · DDD · CQRS) + Angular 21 frontend. See `docs/deployment.md`.
 >
 > Act as a senior developer. For backend patterns see `/backend-expert`. For frontend patterns see
 > `/frontend-expert`. For scaffolding a new backend feature see `/new-feature`. For writing tests
@@ -16,7 +16,8 @@
 
 1. **Always use type hints** on all public signatures (backend); avoid `any` in TypeScript.
 2. **Async-first** — prefer `async def` for backend handlers and services.
-3. **Use `uv`** for Python deps (`uv add`, `uv sync`); `npm` for frontend deps.
+3. **Use `uv`** for Python deps (`uv add`, `uv sync`); `npm` for frontend deps. Packages only the
+   desktop shell imports go in the `desktop` dependency group, not in `dependencies`.
 4. **Avoid `# type: ignore`** — fix the root cause instead.
 5. **Before implementing anything new**, check if it already exists in the project.
 6. **After finishing a backend task**, run `uv run ty check backend` (the whole tree — `main.py`
@@ -33,6 +34,37 @@
 
 ---
 
+## Two Deployment Modes (desktop · server)
+
+One codebase, one frontend build, two deployments. The mode is a **deployment decision**
+(`UPTIME_MODE=desktop|server`, read once by `shared/app_mode.py`; desktop is the default and the
+Docker image sets `server`), never a first-run choice. Do not fork behaviour with scattered
+`if is_server()` checks in handlers; put the difference behind an interface or a router and choose it
+in one place:
+
+- **Auth**: `api/security.py::require_access` dispatches to `require_launch_token` (desktop) or
+  `require_session` (server: signed cookie + CSRF header + Origin check). Routers use
+  `require_access` / `require_unlocked`.
+- **Router set**: `api/routers/routers.py::build_api_router(mode)`. Desktop-only: `autostart`,
+  `windows_lock`, path-based `backup`. Server-only: `session`, upload/download `backup_upload`.
+- **Vault key at rest** (no master password): `IMachineKeyProtector`, with `DpapiKeyProtector`
+  (desktop) and `ServerKeyProtector` (server, `UPTIME_SECRET_KEY`), picked in
+  `create_machine_key_protector()`. The `windows_lock` column stays in the schema; a server never uses it.
+- **What the UI may show**: `GET /api/v1/capabilities` (public) returns `CapabilitiesDTO`; the
+  frontend's `RuntimeService` exposes it as signals (`runtime.isDesktop()`, `hasWindowsLock()`,
+  `hasNativeFileAccess()` ...). Gate UI on a capability, not on "is it desktop?", where one exists.
+- **Imports**: nothing outside `src/desktop/` and `dpapi_key_protector.py` may need PyWebView,
+  pystray or Win32 at import time. The server image does not install the `desktop` dependency group
+  (`uv sync --no-group desktop`). CI builds the image and runs it on Linux to prove it.
+- **Config**: `configurations.json` holds the desktop defaults; deployments override with `UPTIME_*`
+  env vars (see `shared/configuration.py::_ENV_OVERRIDES`).
+- **Tests**: desktop is the default; use `server_client` + `auth_headers` (or `server_mode`) to run
+  a test as a server. Run the whole suite on Windows.
+- **New feature checklist**: does it behave differently per mode? If yes, add it to
+  `CapabilitiesDTO`, gate the router, and gate the UI; if no, nothing to do.
+
+---
+
 ## Technology Stack
 
 | Layer               | Technology                                                                 |
@@ -46,6 +78,7 @@
 | Email               | SMTP via `aiosmtplib` (daily failure report; any provider)                 |
 | Encryption          | `cryptography.Fernet` + Argon2id (envelope-encrypted vault)                |
 | Desktop shell       | PyWebView + pystray (tray icon), packaged via PyInstaller + Inno Setup     |
+| Server image        | `Dockerfile` (uv, no `desktop` group), FastAPI serves the built frontend    |
 | Frontend            | Angular 21 (standalone, signals) + PrimeNG 21 (MIT) + ngx-translate (en/ar, RTL) |
 | Python deps         | `uv`                                                                       |
 | Python type checker | `ty`                                                                       |
@@ -127,12 +160,14 @@ HTTPException(status_code=result.http_status, detail=result.code)`.
 - **i18n keys**, not English strings, flow through `Failure`/`HTTPException.detail`. Defined as
   nested classes in `i18n/keys.py`, accessed as `Keys.<entity>.<key>` (e.g. `Keys.project.not_found`).
   Add matching entries to both `i18n/locales/en.json` and `ar.json`.
-- **Security model** (single-user desktop app, no per-user auth): `require_launch_token`
-  (`api/security.py`) proves a request came from this app's own PyWebView window; `require_unlocked`
-  additionally requires the encryption vault to be unlocked (423 otherwise). Applied per-router in
-  `api/routers/routers.py`, not per-endpoint. The vault unlocks by nothing, a master password, or the
-  Windows lock (Windows Hello via `IWindowsVerifier`; the backend itself raises the prompt, so the UI
-  cannot skip it).
+- **Security model** (single user, no per-user auth): `require_access` (`api/security.py`) proves
+  the caller may use the API. Desktop: `require_launch_token` proves a request came from this app's
+  own PyWebView window. Server: `require_session` needs the signed-in cookie (and, for state changes,
+  the `X-Requested-With: Uptime` header and a same-host Origin). `require_unlocked` additionally
+  requires the encryption vault to be unlocked (423 otherwise). Applied per-router in
+  `api/routers/routers.py`, not per-endpoint. The vault unlocks by nothing, a master password, or
+  (desktop only) the Windows lock (Windows Hello via `IWindowsVerifier`; the backend itself raises
+  the prompt, so the UI cannot skip it).
 - **`#region` / `#endregion` folding** — used in both backend (aggregates, `dependencies.py`,
   services) and frontend (components, services) once a file grows past ~60–100 lines. See the
   expert skills for the standard region names per file type.

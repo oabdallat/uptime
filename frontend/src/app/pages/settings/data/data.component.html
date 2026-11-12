@@ -31,48 +31,54 @@
     </div>
   </section>
 
-  <section class="settings-card">
-    <h2 class="card-title">{{ 'settings.dataGroup.backup' | translate }}</h2>
-    <div class="action-list">
-      <div class="action-row">
-        <span class="action-icon"><i class="pi pi-shield"></i></span>
-        <div class="action-text">
-          <span class="action-title">{{ 'settings.backup.title' | translate }}</span>
-          <span class="field-hint">{{ 'settings.backup.summary' | translate }}</span>
+  @if (runtime.hasBackups()) {
+    <section class="settings-card">
+      <h2 class="card-title">{{ 'settings.dataGroup.backup' | translate }}</h2>
+      <div class="action-list">
+        <div class="action-row">
+          <span class="action-icon"><i class="pi pi-shield"></i></span>
+          <div class="action-text">
+            <span class="action-title">{{ 'settings.backup.title' | translate }}</span>
+            <span class="field-hint">{{ 'settings.backup.summary' | translate }}</span>
+          </div>
+          <button pButton type="button" class="p-button-outlined" (click)="backupOpen.set(true)">
+            {{ 'settings.backup.createButton' | translate }}
+          </button>
         </div>
-        <button pButton type="button" class="p-button-outlined" (click)="backupOpen.set(true)">
-          {{ 'settings.backup.createButton' | translate }}
-        </button>
-      </div>
 
-      <div class="action-row">
-        <span class="action-icon"><i class="pi pi-history"></i></span>
-        <div class="action-text">
-          <span class="action-title">{{ 'settings.restore.title' | translate }}</span>
-          <span class="field-hint">{{ 'settings.restore.summary' | translate }}</span>
+        <div class="action-row">
+          <span class="action-icon"><i class="pi pi-history"></i></span>
+          <div class="action-text">
+            <span class="action-title">{{ 'settings.restore.title' | translate }}</span>
+            <span class="field-hint">{{ 'settings.restore.summary' | translate }}</span>
+          </div>
+          <button pButton type="button" class="p-button-outlined" (click)="restoreOpen.set(true)">
+            {{ 'settings.restore.action' | translate }}
+          </button>
         </div>
-        <button pButton type="button" class="p-button-outlined" (click)="restoreOpen.set(true)">
-          {{ 'settings.restore.action' | translate }}
-        </button>
       </div>
-    </div>
-  </section>
+    </section>
+  } @else {
+    <p class="field-hint">{{ 'settings.backup.unsupportedDatabase' | translate }}</p>
+  }
 
-  <section class="settings-card">
-    <h2 class="card-title">{{ 'settings.dataGroup.storage' | translate }}</h2>
-    <div class="action-list">
-      <div class="action-row">
-        <span class="action-icon"><i class="pi pi-folder-open"></i></span>
-        <div class="action-text">
-          <span class="action-title">{{ 'settings.openDataFolder' | translate }}</span>
-          <span class="field-hint">{{ 'settings.openDataFolderHint' | translate }}</span>
+  @if (runtime.isDesktop()) {
+    <section class="settings-card">
+      <h2 class="card-title">{{ 'settings.dataGroup.storage' | translate }}</h2>
+      <div class="action-list">
+        <div class="action-row">
+          <span class="action-icon"><i class="pi pi-folder-open"></i></span>
+          <div class="action-text">
+            <span class="action-title">{{ 'settings.openDataFolder' | translate }}</span>
+            <span class="field-hint">{{ 'settings.openDataFolderHint' | translate }}</span>
+          </div>
+          <button pButton type="button" class="p-button-outlined" (click)="openDataFolder()">
+            {{ 'settings.openDataFolderAction' | translate }}
+          </button>
         </div>
-        <button pButton type="button" class="p-button-outlined" (click)="openDataFolder()">
-          {{ 'settings.openDataFolderAction' | translate }}
-        </button>
       </div>
-    </div>
-  </section>
+    </section>
+  }
 </div>
 
 <app-export-dialog [(visible)]="exportOpen" [summary]="summary()" />
