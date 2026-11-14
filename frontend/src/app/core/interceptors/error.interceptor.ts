@@ -1,10 +1,20 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { catchError, from, map, mergeMap, retry, throwError, timer } from 'rxjs';
 
 const SILENT_STATUSES = new Set([423]);
-const SESSION_REQUIRED = 'session.required'; // the session interceptor sends the person to the login page
+/** A request that shows its own error message sets this, so no toast is added on top. */
+export const HANDLES_OWN_ERRORS = new HttpContextToken<boolean>(() => false);
+
+// Codes the app handles itself everywhere: the session interceptor sends the person to the login page,
+// and the credentials panel asks for the password again.
+const HANDLED_CODES = new Set([
+  'session.required',
+  'credentials.access_required',
+  'credentials.verification_failed',
+  'credentials.verification_unavailable',
+]);
 const NETWORK_FAILURE_RETRIES = 3;
 const NETWORK_FAILURE_RETRY_DELAY_MS = 400;
 const RETRYABLE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -38,7 +48,8 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((error: HttpErrorResponse) =>
       from(readBody(error)).pipe(
         map((body) => {
-          if (!SILENT_STATUSES.has(error.status) && body?.message_code !== SESSION_REQUIRED) {
+          const handled = req.context.get(HANDLES_OWN_ERRORS) || HANDLED_CODES.has(body?.message_code ?? '');
+          if (!SILENT_STATUSES.has(error.status) && !handled) {
             const detail = body?.message ?? error.message ?? 'Request failed';
             messageService.add({ severity: 'error', summary: 'Error', detail });
           }

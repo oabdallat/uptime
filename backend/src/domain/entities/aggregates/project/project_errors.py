@@ -32,3 +32,4 @@ class DuplicateEnvironmentNameError(Exception):
 class EnvironmentNotFoundError(Exception):
     def __init__(self, environment_id: str) -> None:
         super().__init__(f"No environment '{environment_id}' on this project.")
+

@@ -112,6 +112,6 @@ async def test_startup_drops_the_job_the_daily_report_left_behind(db_session: As
         await register_schedules(scheduler)
 
         job_ids = {job.id for job in scheduler._scheduler.get_jobs()}
-        assert job_ids == {"retention-prune"}
+        assert job_ids == {"retention-prune", "credential-expiry"}
     finally:
         scheduler.shutdown()

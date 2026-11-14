@@ -11,7 +11,8 @@ class VaultActivity:
         self._last_activity = self._clock()
 
     def idle_seconds(self, unlocked_at: float | None) -> float:
-        reference = max(self._last_activity, unlocked_at or 0.0)
+        # monotonic() has an arbitrary origin (uptime on Windows), so 0.0 is not "the beginning of time".
+        reference = self._last_activity if unlocked_at is None else max(self._last_activity, unlocked_at)
         return self._clock() - reference
 
 

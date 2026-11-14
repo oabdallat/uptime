@@ -49,6 +49,9 @@ class _FakeEmailService(IEmailService):
         self.sent.append((notification, recipients))
         return True
 
+    async def send_credentials_expiring(self, notification, recipients: list[str]) -> bool:
+        return True
+
 
 class _FakeChannelSender(IChannelSender):
     def __init__(self, ok: bool = True) -> None:

@@ -10,6 +10,10 @@ from src.domain.common.auth_holder import AuthHolderMixin
 from src.domain.common.base import Base
 from src.domain.common.base_aggregate import TimestampMixin
 from src.domain.entities.aggregates.endpoint.endpoint import Endpoint
+from src.domain.entities.project_credential_errors import (
+    DuplicateCredentialNameError,
+)
+from src.domain.entities.project_credential import ProjectCredential
 from src.domain.enums.endpoint_type_enum import EndpointTypeEnum
 
 if TYPE_CHECKING:
@@ -60,6 +64,11 @@ class ProjectEnvironment(Base, TimestampMixin, AuthHolderMixin):
         foreign_keys=lambda: [Endpoint.environment_id],
         uselist=False, cascade="all, delete-orphan", lazy="selectin",
         overlaps="token_request",
+    )
+
+    credentials: Mapped[list[ProjectCredential]] = relationship(
+        ProjectCredential, back_populates="environment",
+        cascade="all, delete-orphan", order_by="ProjectCredential.name", lazy="selectin",
     )
 
     monitoring_profile: Mapped["ProjectMonitoringProfile"] = relationship(
@@ -170,6 +179,22 @@ class ProjectEnvironment(Base, TimestampMixin, AuthHolderMixin):
         return self.refresh_request is not None and bool(self.refresh_request.path)
 
     # endregion Behaviour
+
+    # region Behaviour — credentials
+
+    def add_credential(self, credential: ProjectCredential) -> None:
+        if any(c.name == credential.name for c in self.credentials):
+            raise DuplicateCredentialNameError(credential.name)
+        self.credentials.append(credential)
+
+    def ensure_credential_name_free(self, name: str, *, excluding: UUID | None = None) -> None:
+        if any(c.name == name and c.id != excluding for c in self.credentials):
+            raise DuplicateCredentialNameError(name)
+
+    def remove_credential(self, credential: ProjectCredential) -> None:
+        self.credentials.remove(credential)
+
+    # endregion Behaviour — credentials
 
     def __repr__(self) -> str:
         return f"<ProjectEnvironment(name='{self.name}', base_url='{self.base_url}')>"

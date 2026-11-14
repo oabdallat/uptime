@@ -7,7 +7,8 @@ import aiosmtplib
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from src.application.common.app_configurations.email_provider_settings import EmailProviderSettings
-from src.application.dto.notification.responses import ProjectDownDTO
+from src.application.common.notification_text import credential_expiry_message
+from src.application.dto.notification.responses import CredentialExpiryNotificationDTO, ProjectDownDTO
 from src.application.interfaces.i_email_service import IEmailService
 from src.application.interfaces.i_email_test_service import EmailTestErrorCode
 from src.shared.logger import logger
@@ -45,6 +46,27 @@ class SmtpEmailService(IEmailService):
             return False
         except ValueError as exc:  # a header value the email package refuses (e.g. a newline)
             logger.warning("The project-down email could not be built: {error}", error=exc)
+            return False
+
+
+    async def send_credentials_expiring(
+        self, notification: CredentialExpiryNotificationDTO, recipients: list[str]
+    ) -> bool:
+        title, body = credential_expiry_message(notification)
+        try:
+            message = new_message(self._settings.sender_email, recipients, f"Uptime — {title}")
+            message.set_content(body)
+            message.add_alternative(
+                _env.get_template("credentials_expiring.html.j2").render(notification=notification),
+                subtype="html",
+            )
+            await deliver_message(message, recipients, self._settings)
+            return True
+        except (aiosmtplib.SMTPException, OSError) as exc:
+            logger.warning("Failed to send the credential-expiry email: {error}", error=exc)
+            return False
+        except ValueError as exc:
+            logger.warning("The credential-expiry email could not be built: {error}", error=exc)
             return False
 
 

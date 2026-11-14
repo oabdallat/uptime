@@ -6,12 +6,14 @@ from src.api.routers import (
     backup_upload,
     capabilities,
     check_run,
+    credential_access,
     cron_job,
     dashboard,
     data_transfer,
     endpoint,
     http_test,
     project,
+    project_credentials,
     project_monitoring,
     server_setup,
     session,
@@ -37,6 +39,8 @@ def build_api_router(mode: AppMode) -> APIRouter:
     api_router.include_router(setup.router, dependencies=_access_required)
     api_router.include_router(project.router, dependencies=_unlocked_required)
     api_router.include_router(project_monitoring.router, dependencies=_unlocked_required)
+    api_router.include_router(project_credentials.router, dependencies=_unlocked_required)
+    api_router.include_router(credential_access.router, dependencies=_unlocked_required)
     api_router.include_router(endpoint.router, dependencies=_unlocked_required)
     api_router.include_router(cron_job.router, dependencies=_unlocked_required)
     api_router.include_router(check_run.router, dependencies=_unlocked_required)
