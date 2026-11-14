@@ -26,6 +26,31 @@ from src.application.commands.endpoint import (
     DeleteEndpointCommandHandler,
     UpdateEndpointCommandHandler,
 )
+from src.application.commands.credential_access import (
+    GrantCredentialAccessCommandHandler,
+    RevokeCredentialAccessCommandHandler,
+)
+from src.application.commands.project.credential import (
+    AddCredentialCommandHandler,
+    RemoveCredentialCommandHandler,
+    UpdateCredentialCommandHandler,
+)
+from src.application.interfaces.i_certificate_inspector import ICertificateInspector
+from src.application.interfaces.i_credential_access_grants import ICredentialAccessGrants
+from src.application.interfaces.i_identity_verifier import IIdentityVerifier
+from src.application.queries.credential_access import GetCredentialAccessStatusQueryHandler
+from src.application.queries.project.credential import (
+    ExportEnvironmentSecretsQueryHandler,
+    ListEnvironmentCredentialsQueryHandler,
+    ListExpiringCredentialsQueryHandler,
+    RevealCredentialQueryHandler,
+)
+from src.infrastructure.services.security.certificate_inspector import CryptographyCertificateInspector
+from src.infrastructure.services.security.credential_access_grants import credential_access_grants
+from src.infrastructure.services.security.identity_verifiers import (
+    DesktopOwnerVerifier,
+    ServerAdminVerifier,
+)
 from src.application.commands.project import (
     AddProjectEnvironmentCommandHandler,
     CreateProjectCommandHandler,
@@ -136,7 +161,7 @@ from src.infrastructure.services.server_setup.server_setup_service import Server
 from src.infrastructure.services.security.vault_crypto_service import VaultCryptoService
 from src.infrastructure.services.security.windows_hello_verifier import WindowsHelloVerifier
 from src.infrastructure.services.system.autostart_service import WindowsAutostartService
-from src.shared.app_mode import get_app_mode
+from src.shared.app_mode import get_app_mode, is_server
 from src.shared.configuration import get_config
 
 
@@ -339,10 +364,15 @@ def get_complete_server_setup_command(
     return CompleteServerSetupCommandHandler(setup=setup, sessions=session_service)
 
 
+def get_credential_access_grants() -> ICredentialAccessGrants:
+    return credential_access_grants
+
+
 def get_logout_command(
     session_service: Annotated[ISessionService, Depends(get_session_service)],
+    grants: Annotated[ICredentialAccessGrants, Depends(get_credential_access_grants)],
 ) -> LogoutCommandHandler:
-    return LogoutCommandHandler(session_service=session_service)
+    return LogoutCommandHandler(session_service=session_service, grants=grants)
 
 
 def get_windows_verifier() -> IWindowsVerifier:
@@ -457,6 +487,90 @@ def get_delete_project_command(
 
 
 # endregion Project Command Handlers
+
+# region Credential Handlers
+def get_certificate_inspector() -> ICertificateInspector:
+    return CryptographyCertificateInspector()
+
+
+def get_identity_verifier(
+    vault_repo: Annotated[IAppVaultRepository, Depends(get_app_vault_repository)],
+    crypto: Annotated[IVaultCryptoService, Depends(get_vault_crypto_service)],
+    windows: Annotated[IWindowsVerifier, Depends(get_windows_verifier)],
+    users: Annotated[IAppUserRepository, Depends(get_app_user_repository)],
+    hasher: Annotated[IPasswordHasher, Depends(get_password_hasher)],
+) -> IIdentityVerifier:
+    """How the owner re-proves who they are is the one place the two deployments differ here."""
+    if is_server():
+        return ServerAdminVerifier(users=users, hasher=hasher)
+    return DesktopOwnerVerifier(vaults=vault_repo, crypto=crypto, windows=windows)
+
+
+def get_grant_credential_access_command(
+    verifier: Annotated[IIdentityVerifier, Depends(get_identity_verifier)],
+    grants: Annotated[ICredentialAccessGrants, Depends(get_credential_access_grants)],
+) -> GrantCredentialAccessCommandHandler:
+    return GrantCredentialAccessCommandHandler(verifier=verifier, grants=grants)
+
+
+def get_revoke_credential_access_command(
+    grants: Annotated[ICredentialAccessGrants, Depends(get_credential_access_grants)],
+) -> RevokeCredentialAccessCommandHandler:
+    return RevokeCredentialAccessCommandHandler(grants=grants)
+
+
+def get_credential_access_status_query(
+    verifier: Annotated[IIdentityVerifier, Depends(get_identity_verifier)],
+    grants: Annotated[ICredentialAccessGrants, Depends(get_credential_access_grants)],
+) -> GetCredentialAccessStatusQueryHandler:
+    return GetCredentialAccessStatusQueryHandler(verifier=verifier, grants=grants)
+
+
+def get_add_credential_command(
+    project_repo: Annotated[IProjectRepository, Depends(get_project_repository)],
+    inspector: Annotated[ICertificateInspector, Depends(get_certificate_inspector)],
+) -> AddCredentialCommandHandler:
+    return AddCredentialCommandHandler(project_repository=project_repo, inspector=inspector)
+
+
+def get_update_credential_command(
+    project_repo: Annotated[IProjectRepository, Depends(get_project_repository)],
+    inspector: Annotated[ICertificateInspector, Depends(get_certificate_inspector)],
+) -> UpdateCredentialCommandHandler:
+    return UpdateCredentialCommandHandler(project_repository=project_repo, inspector=inspector)
+
+
+def get_remove_credential_command(
+    project_repo: Annotated[IProjectRepository, Depends(get_project_repository)],
+) -> RemoveCredentialCommandHandler:
+    return RemoveCredentialCommandHandler(project_repository=project_repo)
+
+
+def get_list_environment_credentials_query(
+    project_repo: Annotated[IProjectRepository, Depends(get_project_repository)],
+) -> ListEnvironmentCredentialsQueryHandler:
+    return ListEnvironmentCredentialsQueryHandler(project_repository=project_repo)
+
+
+def get_list_expiring_credentials_query(
+    project_repo: Annotated[IProjectRepository, Depends(get_project_repository)],
+) -> ListExpiringCredentialsQueryHandler:
+    return ListExpiringCredentialsQueryHandler(project_repository=project_repo)
+
+
+def get_reveal_credential_query(
+    project_repo: Annotated[IProjectRepository, Depends(get_project_repository)],
+) -> RevealCredentialQueryHandler:
+    return RevealCredentialQueryHandler(project_repository=project_repo)
+
+
+def get_export_environment_secrets_query(
+    project_repo: Annotated[IProjectRepository, Depends(get_project_repository)],
+) -> ExportEnvironmentSecretsQueryHandler:
+    return ExportEnvironmentSecretsQueryHandler(project_repository=project_repo)
+
+
+# endregion Credential Handlers
 
 # region Endpoint Command Handlers
 def get_create_endpoint_command(

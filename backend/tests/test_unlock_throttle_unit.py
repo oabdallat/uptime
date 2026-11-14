@@ -36,3 +36,15 @@ async def test_success_clears_the_failure_count(monkeypatch: pytest.MonkeyPatch)
 
     assert sleeps == [2.0]
     assert throttle.failures == 0
+
+
+def test_old_failures_are_forgotten(monkeypatch: pytest.MonkeyPatch):
+    now = [1000.0]
+    monkeypatch.setattr("src.infrastructure.services.security.unlock_throttle.time.monotonic", lambda: now[0])
+    throttle = UnlockThrottle()
+    throttle.failures, throttle.last_failure = 5, now[0]
+    assert throttle.delay_seconds() == 4.0
+
+    now[0] += 16 * 60
+    assert throttle.delay_seconds() == 0.0
+    assert throttle.failures == 0

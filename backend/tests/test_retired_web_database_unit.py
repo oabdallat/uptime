@@ -26,6 +26,7 @@ def _web_build_database(revision: str) -> bytes:
         with engine.begin() as connection:
             get_migrator().migrate_connection(connection)
             connection.exec_driver_sql("DROP TABLE app_users")  # added after the web build was retired
+            connection.exec_driver_sql("DROP TABLE project_environment_credentials")  # so was this one
             connection.exec_driver_sql("ALTER TABLE app_vault DROP COLUMN windows_lock")
             if revision == "c3a1d7e5b902":  # that build had not yet added the base URL override
                 connection.exec_driver_sql("ALTER TABLE endpoints DROP COLUMN base_url_override")

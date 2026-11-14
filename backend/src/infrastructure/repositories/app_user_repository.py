@@ -12,6 +12,13 @@ class SQLAppUserRepository:
         result = await self._db.execute(select(AppUser).where(AppUser.username == normalize_username(username)))
         return result.scalar_one_or_none()
 
+    async def get_primary(self) -> AppUser | None:
+        """The owner of a single-user server: the account created first."""
+        result = await self._db.execute(
+            select(AppUser).order_by(AppUser.created_at, AppUser.username).limit(1)
+        )
+        return result.scalar_one_or_none()
+
     async def count(self) -> int:
         return (await self._db.execute(select(func.count()).select_from(AppUser))).scalar_one()
 

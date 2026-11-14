@@ -13,6 +13,7 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
+import { CredentialsPanelComponent } from './credentials/credentials-panel.component';
 import { AuthEditorComponent } from '../../../core/components/auth-editor/auth-editor.component';
 import { KeyValueEditorComponent } from '../../../core/components/key-value-editor/key-value-editor.component';
 import { ValidationMessageComponent } from '../../../core/components/validation-message/validation-message.component';
@@ -73,6 +74,7 @@ const _MAX_SUGGESTED_FIELD_DEPTH = 2;
     ValidationMessageComponent,
     KeyValueEditorComponent,
     AuthEditorComponent,
+    CredentialsPanelComponent,
   ],
   templateUrl: './project-detail.component.html',
   styleUrl: './project-detail.component.scss',

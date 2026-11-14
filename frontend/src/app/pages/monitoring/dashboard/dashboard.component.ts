@@ -5,7 +5,9 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { CheckRunListItemDto } from '../../../core/dtos/check-run.dto';
+import { ExpiringCredentialDto } from '../../../core/dtos/credential.dto';
 import { DashboardSummaryDto, EndpointUptimeDto } from '../../../core/dtos/dashboard.dto';
+import { CredentialService } from '../../../core/services/credential.service';
 import { DashboardService } from '../../../core/services/dashboard.service';
 
 @Component({
@@ -17,12 +19,16 @@ import { DashboardService } from '../../../core/services/dashboard.service';
 })
 export class DashboardComponent implements OnInit {
   // #region DI
-  constructor(private readonly _dashboardService: DashboardService) {}
+  constructor(
+    private readonly _dashboardService: DashboardService,
+    private readonly _credentialService: CredentialService,
+  ) {}
   // #endregion
 
   // #region State
   summary = signal<DashboardSummaryDto | null>(null);
   isLoading = signal(false);
+  expiring = signal<ExpiringCredentialDto[]>([]);
   uptimeRows = computed(() =>
     (this.summary()?.endpointUptime ?? []).map((row) => ({
       ...row,
@@ -99,6 +105,8 @@ export class DashboardComponent implements OnInit {
       },
       error: () => this.isLoading.set(false),
     });
+    // A side note: the dashboard stays useful if this one call fails.
+    this._credentialService.getExpiring().subscribe({ next: (items) => this.expiring.set(items), error: () => {} });
   }
   // #endregion
 

@@ -52,4 +52,9 @@ class ISchedulerService(ABC):
         ...
 
     @abstractmethod
+    def schedule_hourly_system_job(
+        self, job_id: str, func: Callable[[], None], minute: int, timezone: str
+    ) -> None: ...
+
+    @abstractmethod
     def remove_system_job(self, job_id: str) -> None: ...

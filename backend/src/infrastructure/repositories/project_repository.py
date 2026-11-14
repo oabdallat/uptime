@@ -7,6 +7,7 @@ from sqlalchemy.orm import selectinload
 
 from src.domain.entities.aggregates.project.project import Project
 from src.domain.entities.aggregates.project.project_errors import DuplicateEnvironmentNameError
+from src.domain.entities.project_credential_errors import DuplicateCredentialNameError
 from src.domain.entities.project_environment import ProjectEnvironment
 from src.domain.entities.project_monitoring_profile import ProjectMonitoringProfile
 from src.domain.interfaces.i_project_repository import ProjectCapability
@@ -62,7 +63,7 @@ class SQLProjectRepository:
         items = list(result.scalars().all())
         return items, total
 
-    async def list_active_monitoring(self) -> list[Project]:
+    async def list_with_monitoring(self) -> list[Project]:
         stmt = (
             select(Project)
             .options(
@@ -72,7 +73,6 @@ class SQLProjectRepository:
             )
             .where(
                 Project.active_filter(),
-                Project.is_active.is_(True),
                 Project.monitoring.has(),
             )
         )
@@ -108,6 +108,8 @@ class SQLProjectRepository:
             message = str(exc.orig)
             if "UNIQUE constraint failed" not in message:
                 raise
+            if "project_environment_credentials" in message:
+                raise DuplicateCredentialNameError("") from exc
             if "project_environments" in message:
                 raise DuplicateEnvironmentNameError("") from exc
             raise

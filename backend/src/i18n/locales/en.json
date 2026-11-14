@@ -31,6 +31,20 @@
     "environment_in_use": "This environment is still used by one or more endpoints.",
     "auth_secret_required": "A secret (password, token, key or client secret) is required for this authentication method."
   },
+  "credentials": {
+    "not_found": "Credential not found on this environment.",
+    "duplicate_name": "A credential with this name already exists on this environment.",
+    "expiry_required": "An expiry date is required for a certificate.",
+    "invalid_certificate": "The certificate could not be read. Paste it in PEM format.",
+    "expiry_from_certificate": "This certificate's expiry comes from the certificate itself. Paste the renewed certificate to change it.",
+    "invalid_secret_name": "A secret's name must be a valid variable name: letters, digits and underscores, not starting with a digit.",
+    "value_required": "A value is required.",
+    "no_value": "This credential has no stored value.",
+    "nothing_to_export": "This environment has no secrets with a value to export.",
+    "access_required": "Confirm it's you to view or change secrets.",
+    "verification_failed": "Verification failed.",
+    "verification_unavailable": "No way to verify you is available. Set a master password in Settings first."
+  },
   "endpoints": {
     "not_found": "Endpoint not found.",
     "already_exists": "An endpoint with this name already exists in this project.",

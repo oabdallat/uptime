@@ -195,6 +195,35 @@
     </p-table>
   }
 
+  @if (expiring().length > 0) {
+    <div class="section-header">
+      <h2>{{ 'credentials.expiringTitle' | translate }}</h2>
+    </div>
+    <ul class="runs">
+      @for (item of expiring(); track item.credentialId) {
+        <li class="run">
+          <span
+            class="dot"
+            [class.dot-bad]="item.status === 'expired'"
+            [class.dot-warn]="item.status !== 'expired'"
+            aria-hidden="true"
+          ></span>
+          <a class="run-time" [routerLink]="['/monitoring/projects', item.projectId]">
+            <bdi dir="ltr">{{ item.name }}</bdi>
+          </a>
+          <span class="run-summary">{{ item.projectName }} / {{ item.environmentName }}</span>
+          <span [class.run-bad]="item.status === 'expired'">
+            @if (item.status === 'expired') {
+              {{ 'credentials.expiredLabel' | translate }}
+            } @else {
+              {{ 'credentials.daysLeft' | translate: { count: item.daysLeft } }}
+            }
+          </span>
+        </li>
+      }
+    </ul>
+  }
+
   @if (s.recentCheckRuns.length > 0) {
     <div class="section-header">
       <h2>{{ 'dashboard.recentRuns' | translate }}</h2>

@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 from fastapi import Depends, HTTPException, Request, Response, status
 
 from src.i18n.keys import Keys
+from src.infrastructure.services.security.credential_access_grants import credential_access_grants
 from src.infrastructure.services.security.key_holder import key_holder
 from src.infrastructure.services.security.launch_token import get_launch_token
 from src.infrastructure.services.security.session_service import SessionService
@@ -82,6 +83,18 @@ async def require_unlocked(_: Annotated[None, Depends(require_access)]) -> None:
     if not key_holder.is_unlocked():
         raise HTTPException(status_code=status.HTTP_423_LOCKED, detail=Keys.vault.locked)
     vault_activity.touch()
+
+
+CREDENTIAL_GRANT_HEADER = "X-Credential-Grant"
+
+
+async def require_credential_access(request: Request) -> None:
+    """Step-up check for secret values: the caller must have re-authenticated moments ago.
+
+    A 403, not a 401, so the frontend asks for the password again instead of signing the user out.
+    """
+    if not credential_access_grants.is_valid(request.headers.get(CREDENTIAL_GRANT_HEADER)):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=Keys.credential.access_required)
 
 
 # endregion Guards used by the routers

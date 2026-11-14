@@ -52,6 +52,21 @@ class ProjectKeys:
     auth_secret_required       = "projects.auth_secret_required"
 
 
+class CredentialKeys:
+    not_found                = "credentials.not_found"
+    duplicate_name           = "credentials.duplicate_name"
+    expiry_required          = "credentials.expiry_required"
+    invalid_certificate      = "credentials.invalid_certificate"
+    invalid_secret_name      = "credentials.invalid_secret_name"
+    expiry_from_certificate  = "credentials.expiry_from_certificate"
+    value_required           = "credentials.value_required"
+    no_value                 = "credentials.no_value"
+    nothing_to_export        = "credentials.nothing_to_export"
+    access_required          = "credentials.access_required"
+    verification_failed      = "credentials.verification_failed"
+    verification_unavailable = "credentials.verification_unavailable"
+
+
 class EndpointKeys:
     not_found      = "endpoints.not_found"
     already_exists = "endpoints.already_exists"
@@ -111,6 +126,7 @@ class Keys:
     vault       = VaultKeys()
     autostart   = AutostartKeys()
     project     = ProjectKeys()
+    credential  = CredentialKeys()
     endpoint    = EndpointKeys()
     cron_job    = CronJobKeys()
     check_run   = CheckRunKeys()

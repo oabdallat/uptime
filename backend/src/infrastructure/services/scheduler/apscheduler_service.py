@@ -17,7 +17,7 @@ from src.domain.enums.trigger_type_enum import TriggerTypeEnum
 from src.infrastructure.services.scheduler.apscheduler_trigger_builder import build_trigger, resolve_timezone
 from src.shared.logger import logger
 
-SYSTEM_JOB_IDS = frozenset({"retention-prune"})
+SYSTEM_JOB_IDS = frozenset({"retention-prune", "credential-expiry"})
 _FREQUENCY_SAMPLE_SIZE = 10
 
 
@@ -129,6 +129,18 @@ class APSchedulerService(ISchedulerService):
         self._scheduler.add_job(
             func,
             trigger=CronTrigger(hour=hour, minute=minute, timezone=resolve_timezone(timezone)),
+            id=job_id,
+            replace_existing=True,
+            misfire_grace_time=self._misfire_grace_time,
+            coalesce=True,
+        )
+
+    def schedule_hourly_system_job(
+        self, job_id: str, func: Callable[[], None], minute: int, timezone: str
+    ) -> None:
+        self._scheduler.add_job(
+            func,
+            trigger=CronTrigger(minute=minute, timezone=resolve_timezone(timezone)),
             id=job_id,
             replace_existing=True,
             misfire_grace_time=self._misfire_grace_time,
