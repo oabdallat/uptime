@@ -107,6 +107,11 @@ export class CredentialsPanelComponent implements OnDestroy {
       notes: ['', Validators.maxLength(1024)],
     });
 
+    this.quickForm = this._fb.group({
+      name: ['', [Validators.required, Validators.maxLength(128), Validators.pattern(ENV_VAR_NAME)]],
+      value: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(65536)]],
+    });
+
     this.access.refresh().subscribe({ error: () => {} });
 
     // Load the list whenever access is (re)gained or another environment is picked.
@@ -134,6 +139,7 @@ export class CredentialsPanelComponent implements OnDestroy {
   items = signal<CredentialDto[]>([]);
   isLoading = signal(false);
   isSaving = signal(false);
+  isAdding = signal(false);
   isVerifying = signal(false);
   isExporting = signal(false);
   verifyError = signal<string | null>(null);
@@ -157,6 +163,8 @@ export class CredentialsPanelComponent implements OnDestroy {
 
   // #region Form
   form: FormGroup;
+  /** The inline row for adding a secret: just a name and a value. */
+  quickForm: FormGroup;
   // #endregion
 
   // #region Modal
@@ -259,6 +267,34 @@ export class CredentialsPanelComponent implements OnDestroy {
     this.form.controls['expiresAt'][item.fingerprintSha256 ? 'disable' : 'enable']();
     this._applyKindRules();
     this.showEditor.set(true);
+  }
+
+  addSecret(): void {
+    const environmentId = this.activeEnvironmentId();
+    if (!environmentId || this.isAdding() || !validateOnSubmit(this.quickForm)) return;
+    const raw = this.quickForm.getRawValue() as { name: string; value: string };
+    this.isAdding.set(true);
+    this._credentials
+      .create(this.projectId(), environmentId, {
+        kind: 'secret',
+        name: raw.name.trim(),
+        value: raw.value,
+        notes: null,
+        expiresAt: null,
+        notifyDaysBefore: [],
+      })
+      .subscribe({
+        next: () => {
+          this._messageService.add({ severity: 'success', summary: this._translate.instant('credentials.saved') });
+          this.isAdding.set(false);
+          this.quickForm.reset({ name: '', value: '' });
+          this.load();
+        },
+        error: (error: HttpErrorResponse) => {
+          this.isAdding.set(false);
+          this._handleAccessError(error);
+        },
+      });
   }
 
   save(): void {
