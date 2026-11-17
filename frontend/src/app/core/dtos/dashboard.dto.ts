@@ -7,7 +7,7 @@ export interface EndpointUptimeDto {
   readonly uptimeWeek: number | null;
   readonly uptimeMonth: number | null;
   readonly avgLatencyMs: number | null;
-  readonly latencyByHour: (number | null)[];
+  readonly recentLatencyMs: number[];
 }
 
 export interface DashboardSummaryDto {

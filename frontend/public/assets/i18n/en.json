@@ -131,7 +131,7 @@
     "uptime24h": "Uptime 24h",
     "uptime7d": "Uptime 7d",
     "uptime30d": "Uptime 30d",
-    "latency24h": "Latency (24h)",
+    "latency24h": "Latency (last 20 calls)",
     "lastCheck": "Last check",
     "allOperational": "All systems operational",
     "needAttention": "Needs attention: {{count}}",

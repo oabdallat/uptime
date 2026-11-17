@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import Integer, case, cast, func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.entities.endpoint_check_result import EndpointCheckResult
@@ -51,25 +51,24 @@ class SQLEndpointCheckResultRepository:
         rows = (await self._db.execute(stmt)).all()
         return {row[0]: EndpointUptimeCounts(*row[1:]) for row in rows}
 
-    async def hourly_duration_totals(
-        self, now: datetime, hours: int
-    ) -> list[tuple[UUID, int, int, int]]:
-        if self._db.get_bind().dialect.name == "sqlite":
-            created_epoch = cast(func.strftime("%s", EndpointCheckResult.created_at), Integer)
-        else:
-            created_epoch = cast(func.extract("epoch", EndpointCheckResult.created_at), Integer)
-        hours_ago = ((int(now.timestamp()) - created_epoch) // 3600).label("hours_ago")
-        stmt = (
-            select(
-                EndpointCheckResult.endpoint_id,
-                hours_ago,
-                func.sum(EndpointCheckResult.duration_ms),
-                func.count(),
+    async def recent_durations(self, limit: int) -> dict[UUID, list[int]]:
+        rank = (
+            func.row_number()
+            .over(
+                partition_by=EndpointCheckResult.endpoint_id,
+                order_by=(EndpointCheckResult.created_at.desc(), EndpointCheckResult.id.desc()),
             )
-            .where(
-                EndpointCheckResult.created_at >= now - timedelta(hours=hours),
-                EndpointCheckResult.duration_ms.is_not(None),
-            )
-            .group_by(EndpointCheckResult.endpoint_id, hours_ago)
+            .label("rank")
         )
-        return [(row[0], row[1], row[2], row[3]) for row in (await self._db.execute(stmt)).all()]
+        ranked = (
+            select(EndpointCheckResult.endpoint_id, EndpointCheckResult.duration_ms, rank)
+            .where(EndpointCheckResult.duration_ms.is_not(None))
+            .subquery()
+        )
+        stmt = select(ranked.c.endpoint_id, ranked.c.duration_ms).where(ranked.c.rank <= limit).order_by(
+            ranked.c.endpoint_id, ranked.c.rank.desc()
+        )  # oldest first, so the newest call is last
+        durations: dict[UUID, list[int]] = {}
+        for endpoint_id, duration_ms in (await self._db.execute(stmt)).all():
+            durations.setdefault(endpoint_id, []).append(duration_ms)
+        return durations

@@ -15,7 +15,7 @@ class EndpointUptimeDTO(BaseModel):
     uptime_week: float | None
     uptime_month: float | None
     avg_latency_ms: int | None
-    latency_by_hour: list[int | None]
+    recent_latency_ms: list[int]
 
 
 class DashboardSummaryDTO(BaseModel):

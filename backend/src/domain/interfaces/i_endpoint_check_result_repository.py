@@ -23,7 +23,6 @@ class IEndpointCheckResultRepository(Protocol):
 
     async def uptime_counts(self, now: datetime) -> dict[UUID, EndpointUptimeCounts]: ...
 
-    async def hourly_duration_totals(
-        self, now: datetime, hours: int
-    ) -> list[tuple[UUID, int, int, int]]:
+    async def recent_durations(self, limit: int) -> dict[UUID, list[int]]:
+        """Each endpoint's last `limit` call durations (ms), oldest first."""
         ...
