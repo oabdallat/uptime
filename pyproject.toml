@@ -1,6 +1,6 @@
 [project]
 name = "uptime"
-version = "0.2.0"
+version = "0.2.1"
 description = "Uptime — a personal control panel for your projects: scheduled endpoint health checks and more"
 readme = "README.md"
 requires-python = ">=3.12"

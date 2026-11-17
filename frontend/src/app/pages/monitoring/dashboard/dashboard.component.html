@@ -177,11 +177,7 @@
               @if (row.bars.length > 0) {
                 <span class="bars" aria-hidden="true">
                   @for (bar of row.bars; track $index) {
-                    <span
-                      class="bar"
-                      [class.bar-empty]="bar === null"
-                      [style.height.%]="bar ?? 14"
-                    ></span>
+                    <span class="bar" [style.height.%]="bar"></span>
                   }
                 </span>
               }

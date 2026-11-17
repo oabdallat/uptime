@@ -368,12 +368,6 @@ td.num {
   border-radius: 2px;
   background: var(--app-accent);
   opacity: 0.85;
-
-  &.bar-empty {
-    height: 2px !important;
-    background: var(--p-content-border-color);
-    opacity: 1;
-  }
 }
 // #endregion
 

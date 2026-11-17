@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from uuid import UUID
 
 from src.application.dto.check_run.responses import CheckRunListItemDTO
 from src.application.dto.dashboard.responses import DashboardSummaryDTO, EndpointUptimeDTO
@@ -18,7 +17,7 @@ from src.domain.interfaces.i_endpoint_repository import IEndpointRepository
 from src.domain.interfaces.i_project_repository import IProjectRepository
 
 _RECENT_CHECK_RUNS_LIMIT = 5
-_LATENCY_BUCKETS = 24  # hourly, newest last
+_RECENT_LATENCY_CALLS = 20  # last calls per endpoint, newest last
 
 
 @dataclass(frozen=True)
@@ -81,22 +80,12 @@ class GetDashboardSummaryQueryHandler:
     async def _endpoint_uptime(self, endpoints: list[Endpoint]) -> list[EndpointUptimeDTO]:
         now = datetime.now(timezone.utc)
         counts = await self._check_results.uptime_counts(now)
-        buckets: dict[UUID, list[list[int]]] = {}
-        for endpoint_id, hours_ago, total_ms, samples in await self._check_results.hourly_duration_totals(
-            now, _LATENCY_BUCKETS
-        ):
-            if 0 <= hours_ago < _LATENCY_BUCKETS:
-                buckets.setdefault(endpoint_id, [[0, 0] for _ in range(_LATENCY_BUCKETS)])[
-                    _LATENCY_BUCKETS - 1 - hours_ago
-                ] = [total_ms, samples]
+        recent = await self._check_results.recent_durations(_RECENT_LATENCY_CALLS)
 
         rows = []
         for endpoint in endpoints:
             c = counts.get(endpoint.id)
-            endpoint_buckets = buckets.get(endpoint.id, [])
-            hourly = [round(total / count) if count else None for total, count in endpoint_buckets]
-            total_ms = sum(total for total, _ in endpoint_buckets)
-            total_samples = sum(count for _, count in endpoint_buckets)
+            durations = recent.get(endpoint.id, [])
             rows.append(
                 EndpointUptimeDTO(
                     endpoint_id=endpoint.id,
@@ -104,8 +93,8 @@ class GetDashboardSummaryQueryHandler:
                     uptime_day=_percent(c, "24h"),
                     uptime_week=_percent(c, "7d"),
                     uptime_month=_percent(c, "30d"),
-                    avg_latency_ms=round(total_ms / total_samples) if total_samples else None,
-                    latency_by_hour=hourly or [None] * _LATENCY_BUCKETS,
+                    avg_latency_ms=round(sum(durations) / len(durations)) if durations else None,
+                    recent_latency_ms=durations,
                 )
             )
         return sorted(rows, key=lambda r: (r.uptime_day is None, r.uptime_day or 0.0, r.name))

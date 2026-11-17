@@ -131,16 +131,16 @@ export class DashboardComponent implements OnInit {
   // #endregion
 }
 
-const MIN_BAR_PERCENT = 14; // an hour with a check never rounds down to an invisible sliver
+const MIN_BAR_PERCENT = 14; // a call never rounds down to an invisible sliver
 
 function average(values: (number | null)[]): number | null {
   const known = values.filter((v): v is number => v !== null);
   return known.length === 0 ? null : known.reduce((a, b) => a + b, 0) / known.length;
 }
 
-function latencyBars(row: EndpointUptimeDto): (number | null)[] {
-  const max = Math.max(0, ...row.latencyByHour.filter((v): v is number => v !== null));
-  return row.latencyByHour.map((v) =>
-    v === null ? null : Math.max(MIN_BAR_PERCENT, max === 0 ? MIN_BAR_PERCENT : (v / max) * 100),
+function latencyBars(row: EndpointUptimeDto): number[] {
+  const max = Math.max(0, ...row.recentLatencyMs);
+  return row.recentLatencyMs.map((v) =>
+    Math.max(MIN_BAR_PERCENT, max === 0 ? MIN_BAR_PERCENT : (v / max) * 100),
   );
 }

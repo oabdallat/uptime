@@ -45,4 +45,13 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" .build/dist/installer/Uptime-Setup-*.exe --title "Uptime ${GITHUB_REF_NAME#v}" --generate-notes
+        # Creates the release, or just attaches the installer when one already exists for the tag
+        # (e.g. drafted in the GitHub UI, or this job is being re-run).
+        run: |
+          files=(.build/dist/installer/Uptime-Setup-*.exe)
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "Uptime ${GITHUB_REF_NAME#v}" --generate-notes
+          fi
