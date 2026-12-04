@@ -23,9 +23,7 @@ class _Keyring:
 
 class _DeadKeyring(_Keyring):
     def get_password(self, service: str, user: str) -> str | None:
-        from keyring.errors import KeyringLocked
-
-        raise KeyringLocked("locked")
+        raise RuntimeError("locked")  # not keyring.errors: keyring is not installed on Windows, where ty runs
 
 
 def _protector(keyring: Any):
