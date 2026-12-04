@@ -233,3 +233,6 @@ backend/frontend_dist/
 
 # Server-mode data when run locally (database, secret key, logs)
 backend/storage/
+
+# Local, never committed (raw screenshots and scratch files)
+/.local/

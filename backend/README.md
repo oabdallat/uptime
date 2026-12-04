@@ -19,9 +19,10 @@ Serves the API at `http://127.0.0.1:47291` (see `configurations.json`). Swagger 
 
 ## Database & data location
 
-Everything the app writes at runtime lives under `Documents/Uptime` (not in this
+On Windows everything the app writes at runtime lives under `Documents/Uptime`, on
+Linux under `~/.local/share/Uptime` (not in this
 repo), in two named subfolders: `Data/` (SQLite DB, scheduler jobstore, vault key
-material) and `Logs/`. Resolved via `platformdirs.user_documents_dir()`, so it follows
+material) and `Logs/`. On Windows it is resolved via `platformdirs.user_documents_dir()`, so it follows
 Documents wherever it's actually configured (including OneDrive redirection). Override
 the root with `UPTIME_DATA_DIR`.
 
