@@ -4,6 +4,7 @@
   },
   "validation": {},
   "vault": {
+    "keyring_unavailable": "The system keyring is locked or unavailable. Unlock it and try again.",
     "invalid_launch_token": "This request did not come from the application window.",
     "locked": "The vault is locked. Unlock it to continue.",
     "already_setup": "A master password is already set. Use change-password to update it.",
@@ -15,11 +16,11 @@
     "windows_lock_not_enabled": "The Windows lock is not turned on.",
     "windows_unavailable": "Windows Hello is not set up on this PC. Set up a PIN, fingerprint or face in Windows Settings, then try again.",
     "windows_denied": "Windows could not confirm that it is you.",
-    "key_unreadable": "The vault key cannot be read here: it was sealed to a different Windows account, or with a different server secret key."
+    "key_unreadable": "The vault key cannot be read here: it was sealed to a different user account, or with a different server secret key."
   },
   "autostart": {
-    "unavailable": "Starting with Windows is only available in the installed app.",
-    "failed": "Could not update the Windows startup setting."
+    "unavailable": "Starting at sign-in is only available in the installed app.",
+    "failed": "Could not update the start-at-sign-in setting."
   },
   "projects": {
     "not_found": "Project not found.",
@@ -72,6 +73,7 @@
     "import_conflict": "The import was cancelled because it conflicts with existing data. Nothing was changed."
   },
   "backup": {
+    "windows_lock": "This backup uses Windows lock, which cannot be opened here. On Windows, turn Windows lock off, then make a new backup.",
     "invalid_file": "This file is not a valid Uptime backup, or it is damaged.",
     "unsupported_version": "This backup was created by a newer version of Uptime. Update the app to restore it.",
     "decryption_failed": "Wrong password, or the backup has been modified or damaged.",

@@ -1,5 +1,6 @@
 import base64
 import secrets
+import sys
 
 from argon2.low_level import Type, hash_secret_raw
 from cryptography.fernet import Fernet, InvalidToken
@@ -18,11 +19,15 @@ DEFAULT_KDF_PARALLELISM = 4
 
 
 def create_machine_key_protector() -> IMachineKeyProtector:
-    # Imported here so a server never loads the Windows-only module, and a desktop never needs a server secret.
+    # Imported here so no platform loads another's module, and a desktop never needs a server secret.
     if is_server():
         from src.infrastructure.services.security.server_key_protector import ServerKeyProtector
 
         return ServerKeyProtector()
+    if sys.platform != "win32":
+        from src.infrastructure.services.security.secret_service_key_protector import SecretServiceKeyProtector
+
+        return SecretServiceKeyProtector()
     from src.infrastructure.services.security.dpapi_key_protector import DpapiKeyProtector
 
     return DpapiKeyProtector()
@@ -57,7 +62,7 @@ class VaultCryptoService(IVaultCryptoService):
         )
         return base64.urlsafe_b64encode(raw)
 
-    # region Machine key — an unprotected vault's DEK, sealed to this Windows account or this server
+    # region Machine key — an unprotected vault's DEK, sealed to this user account or this server
 
     def protect_with_machine_key(self, data: bytes) -> str:
         return self._protector.protect(data)

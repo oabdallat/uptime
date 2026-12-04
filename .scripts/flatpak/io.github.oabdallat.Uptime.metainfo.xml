@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.oabdallat.Uptime</id>
+  <name>Uptime</name>
+  <summary>Monitor your projects and get told when one goes down</summary>
+  <developer id="io.github.oabdallat">
+    <name>oabdallat</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <!-- Follows the repository's LICENSE file. -->
+  <project_license>MIT</project_license>
+  <url type="homepage">https://github.com/oabdallat/uptime</url>
+  <description>
+    <p>A personal control panel for your projects. It schedules HTTP health checks against your
+    endpoints and notifies you on the desktop, by email or in chat when one fails.</p>
+  </description>
+  <launchable type="desktop-id">io.github.oabdallat.Uptime.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

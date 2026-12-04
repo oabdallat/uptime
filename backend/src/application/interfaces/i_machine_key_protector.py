@@ -5,7 +5,7 @@ from pathlib import Path
 class IMachineKeyProtector(ABC):
     """Seals the vault's data key to the place the app runs, so an unprotected vault needs no password.
 
-    A desktop seals it to the Windows account (DPAPI); a server seals it with its own secret key.
+    A desktop seals it to the Windows account (DPAPI) or the Linux keyring; a server seals it with its own secret key.
     """
 
     @property

@@ -20,18 +20,21 @@ class RuntimeReloader(IRuntimeReloader):
         async with db_core.SessionLocal() as db:
             vaults = SQLAppVaultRepository(db)
             vault = await vaults.get()
-            if (
-                vault is not None
-                and not vault.is_protected
-                and vault_dek is not None
-                and self._crypto.unprotect_with_machine_key(vault.wrapped_dek) is None
-            ):
-                vault.rekey_unprotected(
-                    wrapped_dek=self._crypto.protect_with_machine_key(vault_dek.encode("ascii")),
-                    key_check=self._crypto.make_machine_key_check(),
-                )
-                await vaults.save(vault)
-                logger.info("Restored vault re-protected for this machine")
+            try:
+                if (
+                    vault is not None
+                    and not vault.is_protected
+                    and vault_dek is not None
+                    and self._crypto.unprotect_with_machine_key(vault.wrapped_dek) is None
+                ):
+                    vault.rekey_unprotected(
+                        wrapped_dek=self._crypto.protect_with_machine_key(vault_dek.encode("ascii")),
+                        key_check=self._crypto.make_machine_key_check(),
+                    )
+                    await vaults.save(vault)
+                    logger.info("Restored vault re-protected for this machine")
+            except OSError:
+                logger.exception("Could not re-protect the restored vault for this machine")
 
         async with db_core.SessionLocal() as db:
             await BootstrapVaultCommandHandler(

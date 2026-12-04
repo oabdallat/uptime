@@ -1,7 +1,7 @@
 # Architecture & Coding Standards
 
 > **Context**: Uptime — a single-user personal control panel for your projects, shipped from **one
-> codebase in two modes**: a Windows desktop app (PyWebView) and a hosted server (Docker, one admin
+> codebase in two modes**: a Windows or Linux desktop app (PyWebView) and a hosted server (Docker, one admin
 > account). Its Monitoring capability schedules HTTP health checks against user-defined
 > endpoints and notifies you (OS notification, email, chat) when a project goes down. More capabilities are expected over time.
 > Python 3.12 backend (Clean Architecture · DDD · CQRS) + Angular 21 frontend. See `docs/deployment.md`.
@@ -53,13 +53,15 @@ in one place:
 - **What the UI may show**: `GET /api/v1/capabilities` (public) returns `CapabilitiesDTO`; the
   frontend's `RuntimeService` exposes it as signals (`runtime.isDesktop()`, `hasWindowsLock()`,
   `hasNativeFileAccess()` ...). Gate UI on a capability, not on "is it desktop?", where one exists.
+- **Desktop OS**: Windows shell is `desktop/app.py` + `win32/`; Linux is `desktop/linux/` (Qt, PySide6 only,
+  never PyQt). Linux-only modules start with `assert sys.platform != "win32"`. See `docs/linux.md`.
 - **Imports**: nothing outside `src/desktop/` and `dpapi_key_protector.py` may need PyWebView,
   pystray or Win32 at import time. The server image does not install the `desktop` dependency group
   (`uv sync --no-group desktop`). CI builds the image and runs it on Linux to prove it.
 - **Config**: `configurations.json` holds the desktop defaults; deployments override with `UPTIME_*`
   env vars (see `shared/configuration.py::_ENV_OVERRIDES`).
 - **Tests**: desktop is the default; use `server_client` + `auth_headers` (or `server_mode`) to run
-  a test as a server. Run the whole suite on Windows.
+  a test as a server. Run the whole suite on Windows and Linux.
 - **New feature checklist**: does it behave differently per mode? If yes, add it to
   `CapabilitiesDTO`, gate the router, and gate the UI; if no, nothing to do.
 
@@ -176,7 +178,8 @@ HTTPException(status_code=result.http_status, detail=result.code)`.
   snake_case JSON blob. TypeScript DTOs mirror the camelCase shape directly.
 - **Versioning**: bump `version.json` at the repo root, then run
   `uv run python .scripts/sync_version.py` — it propagates the version into `pyproject.toml`,
-  `backend/configurations.json`, and `frontend/package.json`, and renders every installer script
+  `backend/configurations.json`, and `frontend/package.json`, refreshes `uv.lock` and
+  `frontend/package-lock.json`, and renders every installer script
   in `.scripts/templates/installer/*.template` into `.build/installer/` with the version
   substituted (currently Inno Setup and NSIS). Never hand-edit a generated
   `.build/installer/*.iss`/`*.nsi` file or the version in more than one place — edit the template

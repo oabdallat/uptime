@@ -8,7 +8,9 @@ from src.shared.app_mode import is_server
 
 APP_NAME = "Uptime"
 
-IS_PACKAGED: bool = hasattr(sys, "_MEIPASS")
+# Only our own Flatpak: running from source inside another app's (an IDE terminal) is not "packaged".
+FLATPAK_ID: str | None = "io.github.oabdallat.Uptime" if os.getenv("FLATPAK_ID") == "io.github.oabdallat.Uptime" else None
+IS_PACKAGED: bool = hasattr(sys, "_MEIPASS") or FLATPAK_ID is not None
 
 BACKEND_DIR: Path = (
     Path(sys._MEIPASS)
@@ -18,9 +20,12 @@ BACKEND_DIR: Path = (
 CONFIG_FILE = "configurations.json"
 ALEMBIC_DIR: Path = BACKEND_DIR / "alembic"
 
-# Desktop keeps data in the user's Documents; a server keeps it beside the backend (or in UPTIME_DATA_DIR,
+# Desktop keeps data in the user's Documents (Linux: the XDG data folder, which Flatpak can write to); a server keeps it beside the backend (or in UPTIME_DATA_DIR,
 # which the Docker image points at a volume).
-_DEFAULT_ROOT_DIR: Path = BACKEND_DIR / "storage" if is_server() else Path(user_documents_dir()) / APP_NAME
+_DESKTOP_ROOT_DIR: Path = (
+    Path(user_documents_dir()) / APP_NAME if sys.platform == "win32" else Path(user_data_dir(APP_NAME))
+)
+_DEFAULT_ROOT_DIR: Path = BACKEND_DIR / "storage" if is_server() else _DESKTOP_ROOT_DIR
 ROOT_DIR: Path = Path(os.getenv("UPTIME_DATA_DIR") or _DEFAULT_ROOT_DIR)
 
 DATA_DIR: Path = ROOT_DIR / "Data"

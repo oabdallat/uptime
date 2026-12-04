@@ -1,6 +1,7 @@
 [project]
 name = "uptime"
-version = "0.2.1"
+version = "0.2.11"
+license = "MIT"
 description = "Uptime — a personal control panel for your projects: scheduled endpoint health checks and more"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -37,6 +38,11 @@ desktop = [
 testpaths = ["tests"]
 pythonpath = ["src"]
 
+[tool.ruff.lint.per-file-ignores]
+# The platform assert has to come before the imports it protects.
+"backend/src/desktop/linux/*.py" = ["E402"]
+"backend/src/infrastructure/services/security/secret_service_key_protector.py" = ["E402"]
+
 [tool.uv]
 # A plain `uv sync` sets up a desktop dev machine. The server image opts out: `uv sync --no-group desktop`.
 default-groups = ["dev", "desktop"]
@@ -45,8 +51,12 @@ default-groups = ["dev", "desktop"]
 # Only the desktop shell imports these, so a hosted server never installs them.
 desktop = [
     "pillow>=11.0.0",
-    "pystray>=0.19.5",
+    "pystray>=0.19.5 ; sys_platform == 'win32'",
     "pywebview>=6.2.1",
+    "jeepney>=0.9 ; sys_platform == 'linux'",
+    "keyring>=25.6 ; sys_platform == 'linux'",
+    "pyside6>=6.9 ; sys_platform == 'linux'",
+    "qtpy>=2.4 ; sys_platform == 'linux'",
     "winrt-runtime>=3.2.1 ; sys_platform == 'win32'",
     "winrt-windows-foundation>=3.2.1 ; sys_platform == 'win32'",
     "winrt-windows-foundation-collections>=3.2.1 ; sys_platform == 'win32'",

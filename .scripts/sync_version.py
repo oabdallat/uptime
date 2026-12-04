@@ -9,6 +9,8 @@ Usage:
 
 import json
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -89,6 +91,19 @@ def _generate_installers(version: str) -> dict[str, str]:
     return results
 
 
+def _run(command: list[str], cwd: Path) -> None:
+    # which() resolves npm to npm.cmd on Windows.
+    executable = shutil.which(command[0])
+    if executable is None:
+        raise FileNotFoundError(f"{command[0]} not found on PATH; lock files are not synced")
+    subprocess.run([executable, *command[1:]], cwd=cwd, check=True)
+
+
+def _update_lock_files() -> None:
+    _run(["uv", "lock"], ROOT)
+    _run(["npm", "install", "--package-lock-only", "--ignore-scripts"], ROOT / "frontend")
+
+
 def main() -> None:
     version = _read_version()
 
@@ -102,6 +117,9 @@ def main() -> None:
     print(f"Version: {version}")
     for name, status in updates.items():
         print(f"  {status:<20} {name}")
+
+    print("Syncing lock files...", flush=True)
+    _update_lock_files()
 
 
 if __name__ == "__main__":

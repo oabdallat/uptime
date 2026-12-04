@@ -50,10 +50,12 @@ class RemoveVaultPasswordCommandHandler:
         if dek is None:
             return Failure.unauthorized(Keys.vault.incorrect_password)
 
-        vault.remove_password(
-            wrapped_dek=self._crypto.protect_with_machine_key(dek),
-            key_check=self._crypto.make_machine_key_check(),
-        )
+        try:
+            wrapped_dek = self._crypto.protect_with_machine_key(dek)
+            key_check = self._crypto.make_machine_key_check()
+        except OSError:
+            return Failure(Keys.vault.keyring_unavailable, http_status=503)
+        vault.remove_password(wrapped_dek=wrapped_dek, key_check=key_check)
         await self._vaults.save(vault)
         key_holder.set_key(dek)
 

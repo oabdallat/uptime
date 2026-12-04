@@ -1,5 +1,7 @@
 """An unprotected vault's key is sealed to where the app runs: a Windows account, or a server's secret."""
 
+import sys
+
 import pytest
 
 from src.infrastructure.services.security.dpapi_key_protector import DpapiKeyProtector
@@ -22,8 +24,16 @@ def server_secret(monkeypatch: pytest.MonkeyPatch):
     _load_secret.cache_clear()
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="DPAPI is Windows only")
 def test_desktop_seals_to_the_windows_account():
     assert isinstance(create_machine_key_protector(), DpapiKeyProtector)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the keyring protector is for Linux")
+def test_linux_desktop_seals_with_the_system_keyring():
+    from src.infrastructure.services.security.secret_service_key_protector import SecretServiceKeyProtector
+
+    assert isinstance(create_machine_key_protector(), SecretServiceKeyProtector)
 
 
 def test_server_seals_with_its_own_secret(server_mode: None):

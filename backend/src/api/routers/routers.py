@@ -1,3 +1,5 @@
+import sys
+
 from fastapi import APIRouter, Depends, FastAPI
 
 from src.api.routers import (
@@ -56,7 +58,8 @@ def build_api_router(mode: AppMode) -> APIRouter:
     else:
         api_router.include_router(backup.router, dependencies=_unlocked_required)
         api_router.include_router(autostart.router, dependencies=_unlocked_required)
-        api_router.include_router(windows_lock.router, dependencies=_access_required)
+        if sys.platform == "win32":
+            api_router.include_router(windows_lock.router, dependencies=_access_required)
 
     return api_router
 

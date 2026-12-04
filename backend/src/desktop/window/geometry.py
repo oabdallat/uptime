@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING
 
 import webview
 
-from src.desktop.win32.screen import work_area
 
 if TYPE_CHECKING:
     from webview import Window
@@ -49,6 +48,8 @@ def is_on_a_screen(x: int, y: int) -> bool:
 
 
 def center_in_work_area(window: Window) -> None:
+    from src.desktop.win32.screen import work_area  # Windows only
+
     try:
         left, top, right, bottom = work_area()
         scale = webview.screens[0].scale

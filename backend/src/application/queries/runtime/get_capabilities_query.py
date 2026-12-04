@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from dataclasses import dataclass
 
 from src.application.dto.runtime.responses import CapabilitiesDTO
@@ -25,7 +26,7 @@ class GetCapabilitiesQueryHandler:
             database="postgresql" if self._setup.database_kind() == "postgresql" else "sqlite",
             backups=self._setup.database_kind() == "sqlite",
             login_required=not is_desktop,
-            windows_lock=is_desktop,
+            windows_lock=is_desktop and sys.platform == "win32",
             os_notifications=is_desktop,
             autostart=is_desktop,
             native_file_access=is_desktop,
