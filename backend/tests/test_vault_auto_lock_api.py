@@ -1,10 +1,11 @@
 import asyncio
 import time
 from collections.abc import Generator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.ext.asyncio import async_sessionmaker
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from src.api import app as app_module
 from src.api.app import create_app
@@ -99,8 +100,13 @@ def test_idle_vault_is_locked_by_the_background_loop(
 
 @pytest.fixture
 def client_with_fast_auto_lock(
-    monkeypatch: pytest.MonkeyPatch, session_factory: async_sessionmaker
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> Generator[TestClient, None, None]:
+    # A file database: the in-memory one is a single connection, so the loop closing its session
+    # could roll back a request's uncommitted write.
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'auto_lock.db'}")
+    monkeypatch.setattr(db_core, "engine", engine)
+    monkeypatch.setattr(db_core, "SessionLocal", async_sessionmaker(expire_on_commit=False, autoflush=False, bind=engine))
     monkeypatch.setattr(
         app_module, "run_auto_lock_loop", lambda: executor.run_auto_lock_loop(interval_seconds=0.05)
     )
