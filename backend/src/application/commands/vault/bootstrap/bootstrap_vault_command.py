@@ -24,6 +24,12 @@ class BootstrapVaultCommandHandler:
         self._crypto = crypto
 
     async def handle(self, _: BootstrapVaultCommand) -> None:
+        try:
+            await self._bootstrap()
+        except OSError:  # the app still starts; the unlock page reports the key problem
+            logger.exception("The machine key is not available — leaving the vault locked until a restart")
+
+    async def _bootstrap(self) -> None:
         vault = await self._vaults.get()
 
         if vault is None:

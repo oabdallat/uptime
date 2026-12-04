@@ -5,10 +5,9 @@ import pystray
 from PIL import Image
 
 from src.desktop.win32.constants import WM_RBUTTONUP
+from src.desktop.tray.text import LOCKED_MESSAGE, LOCKED_TITLE, TRAY_TITLE
 from src.desktop.win32.menu import apply_menu_theme, track_popup_menu
 
-TRAY_TITLE = "Uptime"
-TRAY_TITLE_LOCKED = "Uptime — locked"
 
 
 class _TrayIcon(pystray.Icon):
@@ -33,10 +32,7 @@ class _TrayIcon(pystray.Icon):
 
 
 def announce_locked(icon: pystray.Icon) -> None:
-    icon.notify(
-        "Open Uptime and unlock it to resume checks that use stored credentials and email notifications. Choose Unlock from the tray menu.",
-        "Uptime is locked",
-    )
+    icon.notify(LOCKED_MESSAGE, LOCKED_TITLE)
 
 
 def build_tray_icon(

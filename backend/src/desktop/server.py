@@ -14,6 +14,8 @@ def bind_open_socket(host: str, start_port: int) -> socket.socket:
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):  # Windows: refuse to share the port
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        else:  # take the same port again right after a restart; a live listener still blocks it
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             sock.bind((host, port))
             sock.listen(socket.SOMAXCONN)
@@ -39,7 +41,8 @@ def start_api_server(sock: socket.socket) -> uvicorn.Server:
 
 
 class BackendBoot:
-    def __init__(self, sock: socket.socket) -> None:
+    def __init__(self, sock: socket.socket, ready_timeout_seconds: float = _READY_TIMEOUT_SECONDS) -> None:
+        self._ready_timeout = ready_timeout_seconds
         self._socket = sock
         self._host, self._port = sock.getsockname()[:2]
         self.ready = threading.Event()
@@ -58,7 +61,7 @@ class BackendBoot:
 
         try:
             self.server = start_api_server(self._socket)
-            wait_until_ready(self._host, self._port)
+            wait_until_ready(self._host, self._port, self._ready_timeout)
         except Exception:
             self.failed = True
             logger.exception("Backend failed to start")

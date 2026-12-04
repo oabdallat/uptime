@@ -7,8 +7,9 @@ import webview
 from src.desktop.api_client import call_api, is_setup_completed
 from src.desktop.bridge.launch_api import LaunchApi
 from src.desktop.server import BackendBoot, bind_open_socket
-from src.desktop.tray.icon import TRAY_TITLE, TRAY_TITLE_LOCKED, announce_locked, build_tray_icon
+from src.desktop.tray.icon import announce_locked, build_tray_icon
 from src.desktop.tray.images import as_locked, load_tray_image
+from src.desktop.tray.text import TRAY_TITLE, TRAY_TITLE_LOCKED
 from src.desktop.win32.single_instance import acquire_single_instance, on_second_launch
 from src.desktop.window.geometry import MIN_SIZE, is_on_a_screen
 from src.desktop.window.host import WindowHost

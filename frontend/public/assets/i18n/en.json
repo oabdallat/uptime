@@ -89,7 +89,7 @@
     "issues": "Feedback",
     "issuesLink": "Report an issue or suggest an idea",
     "license": "License",
-    "licenseName": "PolyForm Noncommercial License 1.0.0"
+    "licenseName": "MIT License"
   },
   "unlock": {
     "connectionErrorTitle": "Can't reach the backend",
@@ -109,7 +109,7 @@
     "skipSetup": "Skip for now",
     "skipHint": "Your data is still encrypted at rest — just without a password prompt.",
     "keyErrorTitle": "Vault key problem",
-    "keyErrorMessage": "Your saved credentials were encrypted using a Windows security key tied to this user account, and it couldn't be unlocked (a different Windows account, or its key material was reset). Refreshing won't fix this — check the app logs for details, or contact support.",
+    "keyErrorMessage": "Your saved credentials were encrypted with a security key tied to this user account, and it couldn't be unlocked (a different user account, or its key material was reset). Refreshing won't fix this — check the app logs for details, or contact support. If your system keyring is locked or not running, unlock it and restart Uptime.",
     "windowsTitle": "Unlock Uptime",
     "windowsSubtitle": "Confirm it's you with Windows Hello: your PIN, fingerprint or face.",
     "windowsButton": "Unlock",
@@ -391,8 +391,8 @@
     "notificationsSection": "Notifications",
     "notificationsSubtitle": "Be told when a project goes down. Each project is announced once, then Uptime stays quiet about it for the pause you choose below.",
     "notificationChannelsTitle": "On this computer",
-    "osNotifications": "Show a Windows notification",
-    "osNotificationsHint": "Shown from the Uptime tray icon. If you don't see it, check that Windows notifications and Focus assist allow it.",
+    "osNotifications": "Show a desktop notification",
+    "osNotificationsHint": "Shown from the Uptime tray icon. If you don't see it, check that your system's notification settings and Do Not Disturb allow it.",
     "emailNotificationsNeedsSetup": "Needs the server and sender address above.",
     "preferencesTitle": "Preferences",
     "themeLabel": "Theme",
@@ -526,7 +526,7 @@
     "generalSection": "General",
     "generalSubtitle": "How Uptime behaves on this computer.",
     "startupTitle": "Startup",
-    "startWithWindows": "Start Uptime when I sign in to Windows",
+    "startWithWindows": "Start Uptime when I sign in",
     "startWithWindowsHint": "Uptime starts quietly in the system tray, without opening a window, so monitoring keeps running. Open it any time from the tray icon.",
     "startWithWindowsUnavailable": "This is only available in the installed app, not in a development run.",
     "currentPasswordRequired": "Enter your current password first.",

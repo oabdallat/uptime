@@ -1,3 +1,4 @@
+import sys
 from collections.abc import Generator
 from typing import cast
 
@@ -9,6 +10,9 @@ from src.api.dependencies import get_windows_verifier
 from src.application.interfaces.i_windows_verifier import IWindowsVerifier, WindowsVerification
 from src.i18n.keys import Keys
 from src.infrastructure.services.security.key_holder import key_holder
+
+if sys.platform != "win32":
+    pytest.skip("The Windows lock routes exist only on Windows", allow_module_level=True)
 
 
 class _FakeVerifier(IWindowsVerifier):

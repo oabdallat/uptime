@@ -1,3 +1,4 @@
+import sys
 from functools import lru_cache
 from typing import Annotated
 
@@ -161,6 +162,7 @@ from src.infrastructure.services.server_setup.server_setup_service import Server
 from src.infrastructure.services.security.vault_crypto_service import VaultCryptoService
 from src.infrastructure.services.security.windows_hello_verifier import WindowsHelloVerifier
 from src.infrastructure.services.system.autostart_service import WindowsAutostartService
+from src.infrastructure.services.system.linux_autostart_service import LinuxAutostartService
 from src.shared.app_mode import get_app_mode, is_server
 from src.shared.configuration import get_config
 
@@ -207,7 +209,9 @@ def get_data_transfer_repository(db: DbSession) -> IDataTransferRepository:
 
 # region Services
 def get_autostart_service() -> IAutostartService:
-    return WindowsAutostartService()
+    if sys.platform == "win32":
+        return WindowsAutostartService()
+    return LinuxAutostartService()
 
 
 def get_session_service() -> ISessionService:

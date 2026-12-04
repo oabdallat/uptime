@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Uptime
+Comment=Monitor your projects and get told when one goes down
+Exec=uptime
+Icon=io.github.oabdallat.Uptime
+Terminal=false
+Categories=Network;Monitor;
+StartupWMClass=io.github.oabdallat.Uptime

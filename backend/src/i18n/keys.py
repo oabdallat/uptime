@@ -34,6 +34,7 @@ class VaultKeys:
     windows_unavailable    = "vault.windows_unavailable"
     windows_denied         = "vault.windows_denied"
     key_unreadable         = "vault.key_unreadable"
+    keyring_unavailable    = "vault.keyring_unavailable"
 
 
 class AutostartKeys:
@@ -105,6 +106,7 @@ class BackupKeys:
     password_required    = "backup.password_required"
     schema_mismatch      = "backup.schema_mismatch"
     newer_schema         = "backup.newer_schema"
+    windows_lock = "backup.windows_lock"
     migration_failed     = "backup.migration_failed"
     integrity_failed     = "backup.integrity_failed"
     invalid_path         = "backup.invalid_path"

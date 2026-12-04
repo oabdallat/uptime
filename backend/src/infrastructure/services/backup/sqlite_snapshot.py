@@ -18,6 +18,7 @@ class DatabaseFacts:
     schema_revision: str | None
     counts: BackupCounts
     vault_protected: bool | None
+    windows_lock: bool = False
 
 
 def snapshot(db_path: Path) -> bytes:
@@ -67,6 +68,7 @@ def read_facts(db_bytes: bytes) -> DatabaseFacts:
                     check_runs=_count(connection, "check_runs"),
                 ),
                 vault_protected=_vault_protected(connection),
+                windows_lock=_windows_lock(connection),
             )
         except sqlite3.DatabaseError:
             return DatabaseFacts(
@@ -104,5 +106,13 @@ def _count(
 def _vault_protected(connection: sqlite3.Connection) -> bool | None:
     row = connection.execute("SELECT is_protected FROM app_vault LIMIT 1").fetchone()
     return None if row is None else bool(row[0])
+
+
+def _windows_lock(connection: sqlite3.Connection) -> bool:
+    try:
+        row = connection.execute("SELECT windows_lock FROM app_vault LIMIT 1").fetchone()
+    except sqlite3.OperationalError:
+        return False  # older than the column
+    return row is not None and bool(row[0])
 
 # endregion Helpers

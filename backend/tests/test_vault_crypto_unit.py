@@ -1,3 +1,6 @@
+import sys
+
+import pytest
 from src.infrastructure.services.security.dpapi_key_protector import DpapiKeyProtector
 from src.infrastructure.services.security.vault_crypto_service import (
     DEFAULT_KDF_MEMORY_COST_KIB,
@@ -80,6 +83,7 @@ class TestVaultCryptoService:
         assert self._svc.migrate_legacy_keyfile_dek("gAAAAA-doesnt-matter") is None
         assert not any(path.exists() for path in _LEGACY_KEYFILE_PATHS)
 
+    @pytest.mark.skipif(sys.platform != "win32", reason="the loose keyfile only ever existed on Windows")
     def test_migrate_legacy_keyfile_dek_reads_and_deletes_a_matching_keyfile(self):
         dek = self._svc.generate_dek()
         legacy_kek = self._svc.generate_dek()  # any Fernet-format key works as a KEK

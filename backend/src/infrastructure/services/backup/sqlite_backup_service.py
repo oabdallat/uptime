@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import os
 import sqlite3
+import sys
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
 from datetime import datetime, timezone
@@ -22,6 +23,7 @@ from src.i18n.keys import Keys
 from src.infrastructure.database.migrations import MigrationError, MigrationFailure, Migrator
 from src.infrastructure.services.backup import sqlite_snapshot
 from src.infrastructure.services.security.key_holder import key_holder
+from src.shared.app_mode import is_server
 from src.shared.logger import logger
 
 _BACKUP_PREFIX = "uptime-backup"
@@ -239,6 +241,9 @@ class SqliteBackupService(IBackupService):
             return Failure(Keys.backup.io_failed)
         if migrated_facts.schema_signature != live_signature:
             return Failure(Keys.backup.schema_mismatch)
+        # Only the Windows desktop can open a Windows-locked vault; restoring it elsewhere is a lockout.
+        if migrated_facts.windows_lock and (sys.platform != "win32" or is_server()):
+            return Failure(Keys.backup.windows_lock)
         return replace(contents, db_bytes=migrated.db_bytes), migrated.outcome.upgraded
 
     # endregion Helpers

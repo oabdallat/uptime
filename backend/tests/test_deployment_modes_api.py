@@ -1,5 +1,7 @@
 """One codebase, two deployments: what each mode exposes, and how each one guards the API."""
 
+import sys
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -26,7 +28,7 @@ def test_desktop_capabilities_are_public_and_describe_the_desktop_app(client: Te
         "database": "sqlite",
         "backups": True,
         "loginRequired": False,
-        "windowsLock": True,
+        "windowsLock": sys.platform == "win32",
         "osNotifications": True,
         "autostart": True,
         "nativeFileAccess": True,

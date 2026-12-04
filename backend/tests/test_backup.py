@@ -626,3 +626,19 @@ def test_backup_api_requires_unlocked_vault(client: TestClient, launch_headers: 
     assert response.status_code == 423
 
 # endregion API
+
+
+@pytest.mark.anyio
+async def test_a_windows_locked_backup_is_refused_where_it_could_never_be_unlocked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    db_path = tmp_path / "uptime.db"
+    _make_database(db_path)
+    with sqlite3.connect(db_path) as connection:
+        connection.execute("UPDATE app_vault SET windows_lock = 1")
+    service = _service(tmp_path, db_path)
+    created = await service.create(str(tmp_path), None)
+    assert not isinstance(created, Failure)
+    monkeypatch.setattr("src.infrastructure.services.backup.sqlite_backup_service.sys.platform", "linux")
+
+    assert await service.restore(created.path, None) == Failure(Keys.backup.windows_lock)

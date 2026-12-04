@@ -1,0 +1,42 @@
+# Built by .scripts/build_flatpak.py, which stages the sources into .build/flatpak/src and copies this there.
+id: io.github.oabdallat.Uptime
+runtime: org.kde.Platform
+runtime-version: '6.11'
+sdk: org.kde.Sdk
+base: io.qt.PySide.BaseApp # PySide6, shiboken and QtWebEngine (all LGPL)
+base-version: '6.11'
+command: uptime
+cleanup-commands:
+  - /app/cleanup-BaseApp.sh
+
+finish-args:
+  - --share=network # health checks, and the window talking to the app's own local API
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --filesystem=xdg-documents # backups and exports
+  - --talk-name=org.freedesktop.secrets # the vault key, in KWallet or GNOME Keyring
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.kde.StatusNotifierWatcher # tray icon
+  # QtWebEngine comes from the base app under /app, not from the runtime.
+  - --env=QTWEBENGINEPROCESS_PATH=/app/bin/QtWebEngineProcess
+  - --env=QTWEBENGINE_RESOURCES_PATH=/app/resources
+  - --env=QTWEBENGINE_LOCALES_PATH=/app/translations/qtwebengine_locales
+
+modules:
+  - python-deps.json
+  - name: uptime
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib/uptime
+      - cp -r backend/. /app/lib/uptime/
+      - cp -r frontend_dist /app/lib/uptime/frontend_dist
+      - install -Dm755 uptime.sh /app/bin/uptime
+      - install -Dm644 io.github.oabdallat.Uptime.desktop -t /app/share/applications
+      - install -Dm644 io.github.oabdallat.Uptime.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 icon.png /app/share/icons/hicolor/256x256/apps/io.github.oabdallat.Uptime.png
+      - install -Dm644 LICENSE -t /app/share/licenses/io.github.oabdallat.Uptime
+    sources:
+      - type: dir
+        path: .

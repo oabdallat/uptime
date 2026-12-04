@@ -3,13 +3,13 @@
 
 <h1>Uptime</h1>
 
-<p><strong>A personal control panel for your projects — scheduled API health checks, response validation, and a daily failure report, all running on your Windows desktop or on a server you host.</strong></p>
+<p><strong>A personal control panel for your projects — scheduled API health checks, response validation, and a daily failure report, all running on your Windows or Linux desktop or on a server you host.</strong></p>
 
-[![PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm--Noncommercial--1.0.0-blue.svg?style=flat-square)](LICENSE)
+[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
 
 </div>
 
-Uptime is a single-user app that runs as a Windows desktop app or as a hosted server (one Docker image, one admin account) from the same codebase. You group your APIs into **projects**, describe what each **endpoint** should return, and let **cron jobs** check them on a schedule. Anything that stops matching is flagged, and a morning email tells you what broke. Everything — data, credentials, schedules — stays on your machine or your server.
+Uptime is a single-user app that runs as a Windows or Linux desktop app or as a hosted server (one Docker image, one admin account) from the same codebase. You group your APIs into **projects**, describe what each **endpoint** should return, and let **cron jobs** check them on a schedule. Anything that stops matching is flagged, and a morning email tells you what broke. Everything — data, credentials, schedules — stays on your machine or your server.
 
 ## Features
 
@@ -26,7 +26,7 @@ Uptime is a single-user app that runs as a Windows desktop app or as a hosted se
 
 ## Requirements
 
-- Windows to run or build the desktop app (the shell uses Win32 APIs). The hosted server runs anywhere Docker does
+- Windows or Linux to run or build the desktop app ([Linux notes](docs/linux.md)). The hosted server runs anywhere Docker does
 - [Python](https://www.python.org/) 3.12+ and [uv](https://docs.astral.sh/uv/)
 - [Node.js](https://nodejs.org/) with npm (the frontend pins `npm@10.9.8`)
 - Optional, for the installer: [Inno Setup](https://jrsoftware.org/isinfo.php) (`ISCC.exe`) and/or [NSIS](https://nsis.sourceforge.io/) (`makensis.exe`) on `PATH`
@@ -134,4 +134,4 @@ npm test
 
 ## License
 
-Uptime is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+Uptime is open source under the [MIT License](LICENSE).

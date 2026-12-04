@@ -16,6 +16,15 @@ jobs:
       - run: uv run ty check backend
       - run: uv run pytest
 
+  # The Linux desktop support (keyring, autostart, single instance) is only exercised off Windows.
+  backend-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: uv run pytest
+
   frontend:
     runs-on: ubuntu-latest
     steps:

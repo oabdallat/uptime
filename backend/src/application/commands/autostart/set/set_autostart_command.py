@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 
 from src.application.common.failure import Failure
@@ -23,9 +24,9 @@ class SetAutostartCommandHandler:
             return Failure.conflict(Keys.autostart.unavailable)
 
         try:
-            self._autostart.set_enabled(command.enabled)
+            await asyncio.to_thread(self._autostart.set_enabled, command.enabled)  # the portal can block
         except OSError as error:
-            logger.warning("Could not update the start-with-Windows entry: {error}", error=error)
+            logger.warning("Could not update the start-at-sign-in entry: {error}", error=error)
             return Failure(Keys.autostart.failed, http_status=500)
 
         return AutostartDTO(is_available=True, is_enabled=self._autostart.is_enabled())

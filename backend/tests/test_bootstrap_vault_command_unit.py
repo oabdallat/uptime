@@ -1,3 +1,5 @@
+import sys
+
 import pytest
 
 from src.application.commands.vault.bootstrap.bootstrap_vault_command import (
@@ -65,6 +67,7 @@ class TestBootstrapVaultCommandHandler:
 
         assert key_holder.is_unlocked() is True
 
+    @pytest.mark.skipif(sys.platform != "win32", reason="the loose keyfile only ever existed on Windows")
     @pytest.mark.anyio
     async def test_legacy_keyfile_wrapped_dek_migrates_to_dpapi_and_unlocks(self):
         dek = self._crypto.generate_dek()

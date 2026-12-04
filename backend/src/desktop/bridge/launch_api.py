@@ -8,7 +8,6 @@ from urllib.parse import urlparse
 
 import webview
 
-from src.desktop.win32.pointer import drag_with_cursor, resize_with_cursor
 from src.desktop.window.geometry import primary_screen_scale
 from src.desktop.window.loading import Theme
 from src.desktop.window.session import WindowSession
@@ -134,6 +133,8 @@ class LaunchApi:
         window = self._session.window
         if self._session.hwnd is None or window is None:
             return
+        from src.desktop.win32.pointer import drag_with_cursor  # Windows only
+
         threading.Thread(
             target=drag_with_cursor,
             args=(self._session.hwnd, self._session.maximized, window.restore),
@@ -144,6 +145,8 @@ class LaunchApi:
     def window_begin_resize(self, edge: str) -> None:
         if self._session.hwnd is None or self._session.maximized or edge not in _RESIZE_EDGES:
             return
+        from src.desktop.win32.pointer import resize_with_cursor  # Windows only
+
         scale = primary_screen_scale()
         min_width, min_height = self._session.min_size
         threading.Thread(

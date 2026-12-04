@@ -69,6 +69,19 @@ def anyio_backend() -> str:
 
 
 @pytest.fixture(autouse=True)
+def in_memory_keyring(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Off Windows the desktop vault key lives in the system keyring; tests must never touch the real one."""
+    if sys.platform == "win32":
+        return
+    from keyring.backends.SecretService import Keyring
+
+    entries: dict[tuple[str, str], str] = {}
+    monkeypatch.setattr(Keyring, "__init__", lambda self: None)
+    monkeypatch.setattr(Keyring, "get_password", lambda self, service, user: entries.get((service, user)))
+    monkeypatch.setattr(Keyring, "set_password", lambda self, service, user, value: entries.__setitem__((service, user), value))
+
+
+@pytest.fixture(autouse=True)
 def vault_key():
     """Encrypted columns need an unlocked vault to write; tests that exercise the locked
     state clear the key themselves."""
